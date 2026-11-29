@@ -235,26 +235,31 @@ const xuLy = async (req, res) => {
   // 26/11/2026: chạy 8 lệnh cùng lúc — lần lượt từng dòng dễ chạm hạn 60 giây của Vercel khi lô lớn.
   await chayGioi(capNhat, 8, u => supa('receipts?id=eq.' + enc(u.id), { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(u.patch) }));
 
-  // ---- 6. Đối chiếu tự động với ảnh BP đã quét trước khi số SAP về (bảng doi_chieu_nhap, trạng thái cho_sap)
+  // ---- 6. Đối chiếu tự động với ảnh BP đã quét (bảng doi_chieu_nhap).
+  //  29/11/2026: xét lại CẢ dòng chi_anh / lech, không chỉ cho_sap — agent đẩy nhiều lô, lô đầu về thì mã ở lô sau bị gắn
+  //  'chỉ có trên ảnh' rồi nằm im mãi (BHARATA 83/87 mã thực ra đã khớp).
   let khop = 0, lech = 0;
   const khoaNgay = [...new Set(ds.map(r => r.plant + '|' + r.sloc + '|' + r.ngay))];
   try {
     await chayGioi(khoaNgay, 4, async kn => {
       const [p, s, d] = kn.split('|');
-      const cho = await supa('doi_chieu_nhap?select=id,code,sl_anh&trang_thai=eq.cho_sap&plant_code=eq.' + enc(p) + '&sloc_code=eq.' + enc(s) + '&date=eq.' + d, { method: 'GET' });
+      const cho = await supa('doi_chieu_nhap?select=id,code,sl_anh,trang_thai&trang_thai=in.(cho_sap,chi_anh,lech)&plant_code=eq.' + enc(p) + '&sloc_code=eq.' + enc(s) + '&date=eq.' + d, { method: 'GET' });
       if (!cho || !cho.length) return;
       const sap = await supa('receipts?select=code,sap_sl,qty&sap_ct=not.is.null&plant_code=eq.' + enc(p) + '&sloc_code=eq.' + enc(s) + '&date=eq.' + d, { method: 'GET' });
       const tong = {};
       (sap || []).forEach(x => { tong[x.code] = (tong[x.code] || 0) + Number(x.sap_sl == null ? x.qty : x.sap_sl); });
+      // Cộng các dòng ảnh cùng mã (một phiếu có thể ghi một mã hai dòng) rồi mới so với tổng SAP
+      const anh = {};
+      cho.forEach(c => { anh[c.code] = Math.round(((anh[c.code] || 0) + Number(c.sl_anh)) * 1e6) / 1e6; });
+      const ttMoi = c => { const t = tong[c.code]; return t == null ? 'chi_anh' : (Math.abs(t - anh[c.code]) < 1e-6 ? 'khop' : 'lech'); };
       await chayGioi(cho, 8, c => {
-        const t = tong[c.code];
-        const tt = t == null ? 'chi_anh' : (Math.abs(t - Number(c.sl_anh)) < 1e-6 ? 'khop' : 'lech');
+        const t = tong[c.code], tt = ttMoi(c);
         if (tt === 'khop') khop++; else if (tt === 'lech') lech++;
-        return supa('doi_chieu_nhap?id=eq.' + enc(c.id) + '&trang_thai=eq.cho_sap', { method: 'PATCH', headers: { Prefer: 'return=minimal' },
+        return supa('doi_chieu_nhap?id=eq.' + enc(c.id) + '&trang_thai=eq.' + enc(c.trang_thai), { method: 'PATCH', headers: { Prefer: 'return=minimal' },
           body: JSON.stringify({ trang_thai: tt, sl_sap: t == null ? null : Math.round(t * 1e6) / 1e6, updated_at: new Date().toISOString() }) });
       });
-      // Báo BP kho đó khi có dòng lệch / ảnh có mà SAP không có
-      const can = cho.filter(c => tong[c.code] == null || Math.abs(tong[c.code] - Number(c.sl_anh)) >= 1e-6).length;
+      // Báo BP kho đó khi dòng VỪA chuyển từ chờ SAP sang lệch / ảnh có mà SAP không có (dòng đã báo trước đó thì thôi)
+      const can = cho.filter(c => c.trang_thai === 'cho_sap' && ttMoi(c) !== 'khop').length;
       if (can) {
         try {
           await supa('notifications', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({
