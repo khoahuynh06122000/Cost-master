@@ -2644,7 +2644,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='0112-04';
+const APP_VER='0112-05';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -3251,11 +3251,18 @@ function soGiongNhau(a,b){
    Trả null (chưa có) | {cuaToi, giong, status}. */
 async function phieuTrenMayChu(sub){
   if(!sb)return null;
-  const {data,error}=await sb.from('submissions').select('id,user_name,plant_code,sloc_code,period,status,items').eq('id',sub.id).limit(1);
+  const {data,error}=await sb.from('submissions').select('id,user_name,plant_code,sloc_code,period,status,items,chu_ky').eq('id',sub.id).limit(1);
   if(error)throw error;
-  const x=data&&data[0];if(!x)return null;
+  const x=data&&data[0];
+  if(!x){
+    /* Kho + kỳ đã có phiếu KHÁC trên máy chủ (kế toán đưa lên thay, hoặc gửi từ máy khác) -> bản trong máy này thừa (01/12/2026). */
+    const k=await sb.from('submissions').select('id,status').eq('plant_code',sub.plant).eq('sloc_code',sub.sloc).eq('period',sub.period).limit(1);
+    if(k.error)throw k.error;
+    const y=k.data&&k.data[0];return y?{khac:y.id,status:y.status||''}:null;
+  }
   const cuaToi=x.user_name===sub.user&&x.plant_code===sub.plant&&x.sloc_code===sub.sloc&&String(x.period||'')===String(sub.period||'');
-  return {cuaToi,giong:cuaToi&&soGiongNhau(x.items,sub.items),status:x.status||''};
+  const daKy=!!(x.chu_ky&&typeof x.chu_ky==='object'&&Object.keys(x.chu_ky).length);
+  return {cuaToi,giong:cuaToi&&soGiongNhau(x.items,sub.items),status:x.status||'',daKy};
 }
 async function outboxFlush(){
   if(_dangFlush||!outbox.length||!sb)return;
@@ -3387,6 +3394,18 @@ async function outboxFlush(){
         if(_ex&&_ex.giong){      // gửi được từ lần trước, chỉ chưa kịp dọn
           (xongMuc(it),xong.push(it.id));daCoSan.push(it.id);nhan.push(it.sub.id);
           const s1=submissions.find(x=>x._choGui&&(x.id===it.id||x.id===it.sub.id));if(s1){s1.id=it.sub.id;delete s1._choGui;}
+          continue;
+        }
+        /* HỦY bản trong máy (Khoa 01/12/2026, vụ Maison Kayser-NH kỳ 11): phiếu kho + kỳ này đã có trên hệ thống mà
+           (a) là phiếu khác, hoặc (b) đã có chữ ký / đã qua tay kế toán -> bản đang kẹt trong máy đã cũ, KHÔNG gửi,
+           KHÔNG ghi đè số. Lần gửi đầu mất phản hồi thì phiếu chưa có chữ ký nên vẫn đi nhánh sửa bên dưới như cũ. */
+        if(_ex&&(_ex.khac||(!_ex.giong&&(_ex.daKy||_ex.status!=='Chờ duyệt')))){
+          (xongMuc(it),bo.push(it.id));
+          submissions=submissions.filter(x=>!(x._choGui&&(x.id===it.id||x.id===it.sub.id)));
+          const _ma=_ex.khac||it.sub.id;
+          log('Hủy phiếu kiểm kê chờ gửi trên máy (đã có phiếu trên hệ thống)',it.sub.id+' · '+whName(it.sub.plant,it.sub.sloc)+' · phiếu trên hệ thống: '+_ma);
+          const t='Phiếu kiểm kê trên máy này đã hủy',b=whName(it.sub.plant,it.sub.sloc)+' kỳ '+periodVN(it.sub.period)+' đã có phiếu '+_ma+' trên hệ thống — bản đếm còn lưu trong máy này không gửi lên nữa. Cần sửa số thì báo kế toán.';
+          if(typeof document!=='undefined'&&document.visibilityState==='visible')toast(t+' — '+b);else{try{pushLocal(t,b,'kk-outbox-loi');}catch(e){}}
           continue;
         }
         if(_ex&&_ex.cuaToi){
