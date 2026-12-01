@@ -2644,7 +2644,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='0112-03';
+const APP_VER='0112-04';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -17213,14 +17213,14 @@ async function _duyetKK(s,md){
     if(!soGiongNhau(x.items,s.items)||(x.edits||[]).length!==(s.edits||[]).length)
       return {ok:false,ly:'Bộ phận vừa sửa số phiếu này sau lúc màn hình được tải — bản đang xem đã cũ. Tải lại trang, xem bản mới rồi mới duyệt.'};
     items={...(x.items||{})};
-    let u;try{u=await sb.from('submissions').update({status:'Đã duyệt',approved_by:session.name,approved_at:ld.date.toISOString(),prev_opening:md.prev})
+    let u;try{u=await sb.from('submissions').update({status:'Đã duyệt',approved_by:session.name,approved_at:new Date().toISOString(),prev_opening:md.prev})   /* giờ duyệt THẬT (01/12/2026) — trước ghi 00:00 ngày chốt kỳ nên chữ ký kế toán hiện trước giờ bộ phận gửi */
       .match({id:s.id,status:'Chờ duyệt'}).select();}catch(e){u={error:e};}
     if(u.error){if(laLoiMang(u.error))datMang(false);return {ok:false,ly:'Máy chủ chưa nhận lệnh duyệt — phiếu vẫn Chờ duyệt.',chiTiet:String(u.error.message||u.error)};}
     if(!Array.isArray(u.data)||!u.data.length)return {ok:false,ly:'Máy chủ không đổi phiếu nào — phiếu vừa được xử lý ở nơi khác, hoặc tài khoản này chưa được phép duyệt kho đó.'};
   }
   const moc={items,fromId:s.id,at:ld.str,by:session.name};
   // Phiếu đã duyệt trên máy chủ -> cập nhật trên máy ngay, kể cả khi bước tồn đầu kỳ trượt (đừng hiện "Chờ duyệt" sai)
-  s.status='Đã duyệt';s.approvedBy=session.name;s.approvedAt=ld.str;s.prevOpening=md.prev;s.items=items;
+  s.status='Đã duyệt';s.approvedBy=session.name;s.approvedAt=now();s.prevOpening=md.prev;s.items=items;
   if(md.ghiDe){
     if(sb){const op=await dbUpsertOpening(s.plant,s.sloc,moc);if(op&&op.ok===false)return {ok:false,daDuyet:true};}
     openingStock[key]=moc;}
