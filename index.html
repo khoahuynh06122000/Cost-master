@@ -2644,7 +2644,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='3011-02';
+const APP_VER='0112-01';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -6163,6 +6163,56 @@ async function fetchAllRows(table,cols,orderCol){
   if(orderCol&&!Array.isArray(orderCol))ra.reverse();
   return {data:ra};
 }
+/* ===== BỘ NHỚ ĐỆM BẢNG LỚN TRÊN MÁY (01/12/2026 — Vercel khoá vì lưu lượng, Supabase báo sắp vượt hạn mức) =====
+   Mọi lệnh đọc Supabase đi vòng qua Vercel (/sb). Mỗi lần mở / tải lại app, mỗi máy kéo lại TOÀN BỘ nhập kho
+   (~12.000 dòng, 4 MB, tăng ~300 dòng/ngày từ agent SAP) + phiếu, sổ ĐC… ~8 MB. Nay giữ bản dòng thô trong IndexedDB:
+   mở app chỉ kéo dòng có updated_at mới (lùi 15 phút) + dòng đã xoá (xoa_log), rồi so TỔNG SỐ DÒNG với máy chủ —
+   lệch là tải lại đủ như cũ. Bản đệm quá 20 ngày không dùng, khác tài khoản, đọc lỗi -> tải đủ. Đăng xuất xoá sạch. */
+const _DEM_DB='kk_dem_v1',_DEM_TUOI=20*864e5;
+function _demMo(){return new Promise((ok,no)=>{try{const r=indexedDB.open(_DEM_DB,1);r.onupgradeneeded=()=>{try{r.result.createObjectStore('b');}catch(e){}};
+  r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);r.onblocked=()=>no(new Error('blocked'));}catch(e){no(e);}});}
+async function demDoc(k){try{const db=await _demMo();return await new Promise(ok=>{try{const q=db.transaction('b').objectStore('b').get(k);
+  q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null);}catch(e){ok(null);}});}catch(e){return null;}}
+async function demGhi(k,v){try{const db=await _demMo();await new Promise(ok=>{try{const tx=db.transaction('b','readwrite');tx.objectStore('b').put(v,k);
+  tx.oncomplete=()=>ok();tx.onerror=()=>ok();tx.onabort=()=>ok();}catch(e){ok();}});}catch(e){}}
+function demXoaHet(){try{if(typeof indexedDB!=='undefined')indexedDB.deleteDatabase(_DEM_DB);}catch(e){}}
+function _demMoc(rows){let m='1970-01-01T00:00:00Z';(rows||[]).forEach(r=>{if(r&&r.updated_at&&String(r.updated_at)>m)m=String(r.updated_at);});return m;}
+async function _demXoaMax(){try{const q=await sb.from('xoa_log').select('id').order('id',{ascending:false}).limit(1);
+  if(q.error)return null;return (q.data&&q.data[0])?Number(q.data[0].id)||0:0;}catch(e){return null;}}
+/* Trả {data,error} y như fetchAllRows(table,'*','created_at'): mới nhất trước (created_at, id giảm dần). */
+async function fetchCoCache(table){
+  const uid=session&&session.uid;
+  if(!uid||typeof indexedDB==='undefined')return fetchAllRows(table,'*','created_at');
+  const k=uid+'|'+table;
+  const daDu=async()=>{
+    const xm=await _demXoaMax();                       /* lấy mốc xoá TRƯỚC khi tải, để không sót dòng xoá trong lúc tải */
+    const x=await fetchAllRows(table,'*','created_at');
+    if(xm!=null&&!x.error&&x.data&&(!x.data.length||Object.prototype.hasOwnProperty.call(x.data[0],'updated_at')))
+      demGhi(k,{rows:x.data,xoa:xm,luc:Date.now(),moc:_demMoc(x.data)});
+    return x;};
+  const d=await demDoc(k);
+  if(!d||!Array.isArray(d.rows)||!d.moc||d.xoa==null||Date.now()-(d.luc||0)>_DEM_TUOI)return daDu();
+  try{
+    const tu=new Date(new Date(d.moc).getTime()-15*60e3).toISOString();
+    const moi=[];let from=0;
+    for(;;){const {data,error}=await sb.from(table).select('*').gte('updated_at',tu).order('updated_at',{ascending:true}).order('id',{ascending:true}).range(from,from+999);
+      if(error){if(laLoiMang(error))return {data:null,error};return daDu();}
+      moi.push(...(data||[]));if(!data||data.length<1000)break;from+=1000;}
+    const xo=[];let xm=Number(d.xoa)||0;
+    for(;;){const {data,error}=await sb.from('xoa_log').select('id,khoa').eq('bang',table).gt('id',xm).order('id',{ascending:true}).limit(1000);
+      if(error){if(laLoiMang(error))return {data:null,error};return daDu();}
+      (data||[]).forEach(r=>{xo.push(String(r.khoa));xm=Math.max(xm,Number(r.id)||0);});if(!data||data.length<1000)break;}
+    const m=new Map(d.rows.map(r=>[String(r.id),r]));
+    xo.forEach(id=>m.delete(id));                       /* xoá trước, rồi mới áp dòng mới (dòng xoá rồi tạo lại vẫn còn) */
+    moi.forEach(r=>m.set(String(r.id),r));
+    const ra=[...m.values()].sort((x,y)=>{const c=String(y.created_at||'').localeCompare(String(x.created_at||''));return c||String(y.id).localeCompare(String(x.id));});
+    const c=await sb.from(table).select('id',{count:'exact',head:true});
+    if(c.error){if(laLoiMang(c.error))return {data:null,error:c.error};return daDu();}
+    if(c.count!=null&&c.count!==ra.length){console.warn('Bộ đệm '+table+' lệch số dòng — tải lại đủ',ra.length,c.count);return daDu();}
+    demGhi(k,{rows:ra,xoa:xm,luc:Date.now(),moc:_demMoc(ra)});
+    return {data:ra};
+  }catch(e){if(laLoiMang(e))return {data:null,error:e};return daDu();}
+}
 /* Dòng TẠO trên máy trong lúc đang tải (nhập kho, phiếu ĐC, phiếu kiểm kê…) chưa có trong bản máy chủ
    vừa đọc -> giữ lại; dòng XOÁ trên máy trong lúc đang tải mà bản đọc vẫn còn -> bỏ. Trước đây gán đè
    nguyên mảng: dòng vừa nhập biến mất tới 45 giây, BP tưởng chưa lưu nên nhập lại (rà soát 26/10/2026). */
@@ -6285,9 +6335,14 @@ async function dbLoadDelta(){
    thay đổi (tăng dần, rất nhẹ); cần tải toàn bộ thì KHÔNG tự tải mà hiện nút "Có dữ liệu cần đồng bộ" để người dùng bấm. */
 // Tự hủy phiếu điều chuyển quá hạn 48 giờ (23/11/2026): lịch GitHub trễ nhiều giờ nên máy đang mở app gọi máy chủ làm thay,
 // tối đa 5 phút/lần mỗi máy; máy chủ tự giãn chung (api/het-han-dc.js). Lỗi thì bỏ qua — không ảnh hưởng đồng bộ.
+/* Máy mở app mà không ai chạm 15 phút (màn hình để sáng qua đêm) thì vòng 2 phút chỉ kiểm thông báo như lúc chạy nền —
+   trước đây mỗi máy vẫn gửi ~17 yêu cầu / 2 phút suốt đêm, đi vòng qua Vercel (01/12/2026). Chạm / gõ lại là chạy đủ. */
+let _lanCham=Date.now();
+['pointerdown','keydown','wheel','touchstart'].forEach(ev=>{try{document.addEventListener(ev,()=>{_lanCham=Date.now();},{passive:true,capture:true});}catch(e){}});
+function mayDeKhong(){return Date.now()-_lanCham>15*60e3;}
 let _lanHetHan=0;
 async function goiHetHan(){
-  if(!mangOK||Date.now()-_lanHetHan<5*60e3)return;
+  if(!mangOK||mayDeKhong()||Date.now()-_lanHetHan<15*60e3)return;   /* 15 phút/máy (trước 5) — giảm số lần gọi hàm Vercel */
   _lanHetHan=Date.now();
   try{const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);
     const tk=((await sb.auth.getSession()).data.session||{}).access_token;if(!tk){clearTimeout(t);return;}
@@ -6338,27 +6393,27 @@ async function dbLoadAll(){
        "lỗi chưa xử lý" — await ở chỗ dùng vẫn nhận được lỗi. */
     const _pp=f=>{const q=Promise.resolve().then(f);q.catch(()=>{});return q;};
     const _laAdGs=!!(session&&(session.role==='admin'||session.role==='giam_sat'));
-    const _pRp=_pp(()=>fetchAllRows('receipts','*','created_at'));
-    const _pTq=_pp(()=>fetchAllRows('transfer_requests','*','created_at'));
+    const _pRp=_pp(()=>fetchCoCache('receipts'));
+    const _pTq=_pp(()=>fetchCoCache('transfer_requests'));
     const _pSug=_tinh?_pp(()=>fetchAllRows('sales_usage','*',['plant_code','sloc_code','period'])):null;
     const _pVn=_tinh?_pp(()=>fetchAllRows('variance_notes','*',['plant_code','sloc_code','period','code'])):null;
     const _pKd=_pp(()=>sb.from('kho_dong').select('plant_code,sloc_code,dong,ly_do,updated_by,updated_at'));
     const _pCz=_pp(()=>sb.from('count_zones').select('*'));
-    const _pWk=_pp(()=>fetchAllRows('weekly_counts','*','created_at'));
+    const _pWk=_pp(()=>fetchCoCache('weekly_counts'));
     const _pCl2=_pp(()=>fetchAllRows('count_lists','*',['plant_code','sloc_code','period']));
     const _pPr=_laAdGs?_pp(()=>fetchAllRows('profiles','*','created_at')):null;
     const _pUp=_laAdGs?_pp(()=>fetchAllRows('user_plants','*',['user_id','plant_code','sloc_code'])):null;
     const [su,tr,sh,op,pm,al,sc,mt,nt,rc]=await Promise.all([
-      fetchAllRows('submissions','*','created_at'),
-      fetchAllRows('transfers','*','created_at'),
-      fetchAllRows('shifts','*','created_at'),
+      fetchCoCache('submissions'),
+      fetchCoCache('transfers'),
+      fetchCoCache('shifts'),
       fetchAllRows('opening_stock','*',['plant_code','sloc_code']),
       _tinh?fetchAllRows('plant_materials','plant_code,code',['plant_code','code']):_boQua,
       _tinh?sb.from('audit_log').select('*').order('at',{ascending:false}).limit(500):_boQua,
-      fetchAllRows('spot_checks','*','created_at'),
+      fetchCoCache('spot_checks'),
       _tinh?fetchAllRows('materials','code,name,uom,name_en',['code']):_boQua,
       sb.from('notifications').select('*').order('created_at',{ascending:false}).limit(200),
-      fetchAllRows('closing_stock','*','created_at'),
+      fetchCoCache('closing_stock'),
     ]);
     /* Lượt tải này bắt đầu TRƯỚC một lượt đã gán xong -> dữ liệu cũ hơn, bỏ (vòng 45 giây + quay lại tab có
        thể tải chồng; lượt cũ xong sau từng đè lên lượt mới). */
@@ -6478,7 +6533,7 @@ function dbSubscribe(){
     }
     // App chạy nền (đổi tab / khóa màn): KHÔNG tải lại toàn bộ, chỉ kiểm thông báo.
     // Trước đây thoát luôn nên thông báo chỉ đến khi đang nhìn màn hình — gần như vô dụng.
-    if(document.visibilityState!=='visible'){
+    if(document.visibilityState!=='visible'||mayDeKhong()){
       try{if(await loadNotifsOnly())notifyTodoChange();}catch(e){}
       return;
     }
@@ -7136,7 +7191,7 @@ async function pinXong(){
   await pinSai(L('Sai mã PIN — còn')+' '+(PIN_SAI_TOI_DA-n)+' '+L('lần thử'));
 }
 /* Thoát về màn đăng nhập. KHÔNG xóa hàng đợi phiếu chưa gửi (số của chủ máy), chỉ bỏ phiên. */
-async function pinDangXuat(){try{await sb.auth.signOut();}catch(e){}try{location.reload();}catch(e){}}
+async function pinDangXuat(){demXoaHet();try{await sb.auth.signOut();}catch(e){}try{location.reload();}catch(e){}}
 window.addEventListener('online',()=>{try{if(_pinMode==='mang'&&_pinRes&&!$('#login').classList.contains('hidden'))location.reload();}catch(e){}});
 function pinLinkBam(){
   const uid=pinUid();
@@ -7845,6 +7900,7 @@ async function doLogout(){
   /* Xoá dữ liệu kho khỏi máy: ảnh chụp và hàng đợi là số liệu của điểm bán,
      máy dùng chung thì người sau không được thấy. */
   try{snapXoa();localStorage.removeItem(OUTBOX_LS);}catch(e){}
+  demXoaHet();
   try{const u=pinUid();pinOkXoa(u);const o=pinDoc();delete o[u];pinGhi(o);}catch(e){}   /* bỏ cả bản kiểm PIN ngoại tuyến của người này */
   try{await sb.auth.signOut();}catch(e){}
   location.reload();
