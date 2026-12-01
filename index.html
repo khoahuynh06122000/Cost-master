@@ -2644,7 +2644,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='0112-02';
+const APP_VER='0112-03';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -14991,8 +14991,7 @@ function dcPhieuHtml(r){
     +'<th rowspan="2">Giá chuyển</th><th rowspan="2">Giá bán</th><th rowspan="2">Cộng</th></tr><tr><th>SL</th><th>Đvt</th><th>SL</th><th>Đvt</th></tr></thead>'
     +'<tbody>'+dong+'<tr><td></td><td></td><td></td><td><b>Tổng cộng ('+codes.length+' mã)</b></td><td></td><td></td><td></td><td></td><td></td></tr></tbody></table>'
     +'<table class="ky" style="margin-top:12px"><tr>'+kyHtml+'</tr></table>'
-    +'<div class="chan">Chứng từ điện tử — ký số trên app Kiểm kê F&amp;B (người ký đăng nhập bằng mật khẩu và nhập mã PIN lúc ký; mã băm là dấu vân tay nội dung phiếu lúc ký, sửa số sau khi ký thì mã không còn khớp).'
-    +(dcCanKySo(r)||Object.keys(ck).length?'':' Phiếu lập trước ngày áp dụng ký số 27/11/2026.')+(r.by?' Người lập phiếu: '+e(r.by)+'.':'')+' In lúc '+e(now())+'.</div></section>';
+    +(r.approvedAt?'<div class="chan">Thời gian duyệt: '+e(r.approvedAt)+'</div>':'')+'</section>';
 }
 /* TẢI PDF THẬT (Khoa 26/11/2026: "mở ra không tải về được" — trang in + "Lưu thành PDF" không chạy trên điện thoại / bản cài app).
    Dựng file .pdf ngay trên máy: mỗi <section class="ph"> vẽ thành ảnh (html2canvas) rồi xếp vào trang A4 (jsPDF); trang dài thì cắt
@@ -15276,7 +15275,7 @@ async function inBienBanPDF(s,byZone){
     +'<th>'+(zList.length?'Cộng':'Số lượng kiểm kê')+'</th><th>Ghi chú</th></tr></thead><tbody>'+body+'</tbody></table>'
     +'<div class="l" style="margin-top:8px">Có/Không có hàng hóa kém phẩm chất, hết hạn, gần hết hạn theo xác nhận của bp quản lý kho: .................</div>'
     +'<table class="ky"><tr>'+oKy('kt','ĐẠI DIỆN KẾ TOÁN')+oKy('bp','ĐẠI DIỆN KIỂM KÊ')+'</tr></table>'
-    +'<div class="chan">Chứng từ điện tử — ký số trên app Kiểm kê F&amp;B (người ký đăng nhập bằng mật khẩu và nhập mã PIN lúc ký; mã băm là dấu vân tay số kiểm kê lúc ký, sửa số sau khi ký thì chữ ký tự hết hiệu lực). In lúc '+e(now())+'.</div>'
+    +(s.approvedAt?'<div class="chan">Thời gian duyệt: '+e(s.approvedAt)+'</div>':'')
     +'</section>';
   await pdfTaiVe(css,than,'Bien-ban-kiem-ke-'+s.id+(byZone?'-tieu-kho':''));
 }
