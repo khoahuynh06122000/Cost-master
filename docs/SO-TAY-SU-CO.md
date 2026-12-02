@@ -3,7 +3,7 @@
 > File này do bot **tự xuất** từ bảng `so_tay` + `su_co` sau mỗi lượt kiểm (8h, 17h). **Đừng sửa tay** — sửa trong app:
 > *Sự cố hệ thống → Sổ tay & bài học* (chỉ admin). Bài học có **dấu hiệu nhận diện** thì bot tự báo ♻️ TÁI PHÁT khi lỗi quay lại.
 
-Cập nhật: 16:14 01/12/2026 · 10 hướng dẫn · 35 bài học · 23 sự cố 30 ngày
+Cập nhật: 22:55 02/12/2026 · 10 hướng dẫn · 36 bài học · 23 sự cố 30 ngày
 
 ## Mục lục
 - [Hướng dẫn xử lý](#hướng-dẫn-xử-lý)
@@ -19,14 +19,6 @@ Cập nhật: 16:14 01/12/2026 · 10 hướng dẫn · 35 bài học · 23 sự 
 - **Kiểm tra:** Hỏi số "Phiên bản" cuối thanh bên; so với APP_VER mới nhất. Tin tóm tắt 8h có mục "Phiên bản" liệt kê ai còn bản cũ.
 - **Xử lý:** Điện thoại: vuốt tắt hẳn app rồi mở lại. Máy tính: Ctrl+Shift+R. Vẫn không lên thì xem Vercel đã deploy xong chưa (1–2 phút sau khi đẩy).
 - **Chặn tái phát:** Mỗi lần đẩy phải tăng APP_VER. Bật thông báo cho bộ phận mẫu "phiên bản app" khi có bản sửa quan trọng.
-
-### Không gửi được phiếu: "JWT expired" / phiên hết hạn
-
-- **Mức:** 🟠 NẶNG
-- **Triệu chứng:** Hộp lỗi có chữ JWT expired hoặc PGRST301, thường sau khi máy khoá màn lâu.
-- **Kiểm tra:** Lỗi ghi nhận 24 giờ: có nhiều người cùng lỗi không; họ đang chạy bản nào (bản cũ trước 3010-06 chưa có tự gia hạn).
-- **Xử lý:** Bảo BP đóng hẳn app mở lại (số vẫn ở nháp, đừng nhập lại). Nếu vẫn lỗi: đăng xuất rồi đăng nhập lại.
-- **Chặn tái phát:** fetchGiaHan tự gia hạn phiên một lần rồi gửi lại — đừng gỡ khi sửa phần kết nối Supabase.
 
 ### Cần quay lại bản trước gấp
 
@@ -92,7 +84,25 @@ Cập nhật: 16:14 01/12/2026 · 10 hướng dẫn · 35 bài học · 23 sự 
 - **Xử lý:** Nâng gói Pro ngay (có hiệu lực tức thì). Bật thông báo cho bộ phận mẫu "đăng nhập".
 - **Chặn tái phát:** Theo dõi dự báo Egress mỗi sáng; >80% thì xem bảng egress_ngay để giảm tải trước khi vượt.
 
+### Không gửi được phiếu: "JWT expired" / phiên hết hạn
+
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Hộp lỗi có chữ JWT expired hoặc PGRST301, thường sau khi máy khoá màn lâu.
+- **Kiểm tra:** Lỗi ghi nhận 24 giờ: có nhiều người cùng lỗi không; họ đang chạy bản nào (bản cũ trước 3010-06 chưa có tự gia hạn).
+- **Xử lý:** Bảo BP đóng hẳn app mở lại (số vẫn ở nháp, đừng nhập lại). Nếu vẫn lỗi: đăng xuất rồi đăng nhập lại.
+- **Chặn tái phát:** fetchGiaHan tự gia hạn phiên một lần rồi gửi lại — đừng gỡ khi sửa phần kết nối Supabase.
+
 ## Bài học đã sửa
+
+### Mã mới agent SAP đã tự khai tên vẫn hiện ở "Mã mới chờ duyệt" trên máy đang mở app
+
+- **Sửa:** 02/12/2026 · bản `0212-01`
+- **Mức:** 🟡 NHẸ
+- **Triệu chứng:** Danh mục VT → Mã mới chờ duyệt hiện mã do agent SAP đẩy 17h (VD 10141312, 10265349, 10274008) với tên trống, bắt kế toán duyệt tay, dù tên đã có trên máy chủ
+- **Nguyên nhân gốc:** Danh mục mã (materials) chỉ tải lúc mở app; từ 02/11 bỏ tải toàn bộ định kỳ nên mã agent khai giữa phiên không về máy, còn dòng nhập kho mới thì về qua đồng bộ tăng dần
+- **Cách sửa:** Sau mỗi lượt đồng bộ, hỏi máy chủ đúng các mã đang thiếu tên (mỗi mã tối đa 1 lần / 30 phút), có tên thật thì ghép vào danh mục và vẽ lại (bản 0212-01)
+- **Chặn tái phát:** Bảng chỉ tải lúc mở app mà dữ liệu đồng bộ tăng dần có tham chiếu tới nó thì phải có đường kéo phần thiếu giữa phiên
+- **Dấu hiệu nhận diện (bot canh):** `Mã mới chờ duyệt`
 
 ### Biên bản kiểm kê ghi giờ duyệt 00:00 ngày chốt kỳ, chữ ký kế toán hiện trước giờ bộ phận gửi
 
@@ -150,15 +160,6 @@ Cập nhật: 16:14 01/12/2026 · 10 hướng dẫn · 35 bài học · 23 sự 
 - **Chặn tái phát:** Mọi lần tải lại do app tự gọi phải bỏ qua beforeunload và có đường thử lại; cờ "đang làm" phải có lối gỡ khi việc không xảy ra.
 - **Dấu hiệu nhận diện (bot canh):** `Số kiểm chưa được đưa lên hệ thống do mạng không ổn định`
 
-### Bấm Phiếu PDF / Biên bản PDF mở ra mà không tải về được
-
-- **Sửa:** 26/11/2026 · bản `2611-14`
-- **Mức:** 🟡 NHẸ
-- **Triệu chứng:** Bấm nút PDF chỉ mở trang in, trên điện thoại và bản cài app không có cách lưu file
-- **Nguyên nhân gốc:** PDF làm bằng cửa sổ in (window.print + Lưu thành PDF) — điện thoại / PWA không có bước đó, cửa sổ mới còn hay bị chặn
-- **Cách sửa:** Dựng file .pdf ngay trên máy (html2canvas + jsPDF tải lười từ cdnjs), mỗi phiếu một trang A4, trang dài ngắt đúng ranh giới dòng; máy tính tải thẳng, điện thoại hiện hộp Tải về máy / Chia sẻ
-- **Chặn tái phát:** Tính năng "tải file" phải ra file thật (Blob + tải về / chia sẻ), không dựa vào hộp in của trình duyệt
-
 ### Tải PDF biên bản / phiếu thì chữ ký bị mất, chỉ còn một nét nhỏ
 
 - **Sửa:** 26/11/2026 · bản `2611-15`
@@ -204,6 +205,15 @@ Cập nhật: 16:14 01/12/2026 · 10 hướng dẫn · 35 bài học · 23 sự 
 - **Cách sửa:** pinQua hỏi ver_toi_thieu TRƯỚC khi hiện màn PIN, có bản mới thì tải lại ngay; nếu vẫn phải tải lại lúc đang ở màn PIN thì khoá bàn phím và báo rõ lý do
 - **Chặn tái phát:** Mọi bước có thể tự tải lại trang phải chạy trước khi người dùng bắt đầu nhập liệu, không chen ngang lúc đang gõ
 - **Dấu hiệu nhận diện (bot canh):** `Có bản mới — app đang tải lại`
+
+### Bấm Phiếu PDF / Biên bản PDF mở ra mà không tải về được
+
+- **Sửa:** 26/11/2026 · bản `2611-14`
+- **Mức:** 🟡 NHẸ
+- **Triệu chứng:** Bấm nút PDF chỉ mở trang in, trên điện thoại và bản cài app không có cách lưu file
+- **Nguyên nhân gốc:** PDF làm bằng cửa sổ in (window.print + Lưu thành PDF) — điện thoại / PWA không có bước đó, cửa sổ mới còn hay bị chặn
+- **Cách sửa:** Dựng file .pdf ngay trên máy (html2canvas + jsPDF tải lười từ cdnjs), mỗi phiếu một trang A4, trang dài ngắt đúng ranh giới dòng; máy tính tải thẳng, điện thoại hiện hộp Tải về máy / Chia sẻ
+- **Chặn tái phát:** Tính năng "tải file" phải ra file thật (Blob + tải về / chia sẻ), không dựa vào hộp in của trình duyệt
 
 ### Cổng gửi thông báo nhận địa chỉ bất kỳ + vài chỗ dễ thiếu dữ liệu
 
@@ -278,15 +288,6 @@ Cập nhật: 16:14 01/12/2026 · 10 hướng dẫn · 35 bài học · 23 sự 
 - **Cách sửa:** Bỏ mix-blend-mode và filter blur/drop-shadow trên lớp chuyển động (gradient vốn đã mờ; cột sáng dùng mask), vệt sáng chạy bằng transform, will-change cho lớp dịch theo chuột, JS đặt transform thẳng lên 6 lớp nền và biến đèn chuột lên đúng phần tử đèn
 - **Chặn tái phát:** Hiệu ứng chạy liên tục chỉ animate transform/opacity; không đặt mix-blend-mode hay filter blur lên lớp toàn màn đang chuyển động; không đổi biến CSS trên phần tử cha lớn mỗi khung hình
 
-### Bot báo 18 phiếu sổ thiếu dòng oan vì chỉ đọc 1.000 dòng sổ
-
-- **Sửa:** 17/11/2026 · bản `1611-22`
-- **Mức:** 🟠 NẶNG
-- **Triệu chứng:** Tin KHẨN 18 phiếu đã duyệt mà sổ thiếu dòng cùng lúc; tin bot tự huỷ phiếu không chạy
-- **Nguyên nhân gốc:** Bot đọc transfers một lần — Supabase chỉ trả tối đa 1.000 dòng nên phần sổ còn lại bị coi là thiếu; GitHub chạy lịch mỗi giờ thực tế 5–9 tiếng một lần nhưng ngưỡng báo là 3 tiếng
-- **Cách sửa:** Hàm qDu đọc đủ mọi trang (limit 1000 + offset, sắp theo khoá ổn định) cho sổ, phiếu, lỗi, Egress; ngưỡng bot tự huỷ phiếu 14 giờ
-- **Chặn tái phát:** Mọi truy vấn bảng có thể quá 1.000 dòng — kể cả trong bot / agent — phải phân trang; ngưỡng giám sát lịch GitHub phải tính độ trễ thực tế
-
 ### Bot cảnh báo báo lúc 3h sáng, một phiếu báo thành nhiều tin, gắn nhầm nhãn tái phát
 
 - **Sửa:** 17/11/2026 · bản `1611-22`
@@ -295,6 +296,15 @@ Cập nhật: 16:14 01/12/2026 · 10 hướng dẫn · 35 bài học · 23 sự 
 - **Nguyên nhân gốc:** GitHub chạy lịch trễ (lịch 17h chạy lúc 3h); sổ trùng gom theo từng dòng mã thay vì theo phiếu; bài học khớp theo đầu mã dấu hiệu (so_trung|, so_thieu|) nên mọi sổ trùng / thiếu đều bị gắn tái phát; sổ lấy theo ngày ghi sổ nên phiếu ghi lùi kỳ cũ bị coi là thiếu dòng; insert nhiều bài học thiếu khoá
 - **Cách sửa:** Lượt chạy theo lịch ngoài khung 7–12h và 16–21h thì bỏ qua; gom sổ trùng theo phiếu (một tin, liệt kê các mã); lấy sổ theo lúc ghi + hỏi lại sổ của đúng phiếu trước khi báo thiếu; bài học chỉ khớp câu lỗi người dùng; chuẩn hoá đủ khoá khi ghi bài học
 - **Chặn tái phát:** Báo động phải gom theo đối tượng nghiệp vụ (phiếu, kho), không theo từng dòng; nhãn tái phát chỉ dùng khi đúng câu lỗi cũ quay lại; bot theo lịch phải tự kiểm khung giờ
+
+### Bot báo 18 phiếu sổ thiếu dòng oan vì chỉ đọc 1.000 dòng sổ
+
+- **Sửa:** 17/11/2026 · bản `1611-22`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Tin KHẨN 18 phiếu đã duyệt mà sổ thiếu dòng cùng lúc; tin bot tự huỷ phiếu không chạy
+- **Nguyên nhân gốc:** Bot đọc transfers một lần — Supabase chỉ trả tối đa 1.000 dòng nên phần sổ còn lại bị coi là thiếu; GitHub chạy lịch mỗi giờ thực tế 5–9 tiếng một lần nhưng ngưỡng báo là 3 tiếng
+- **Cách sửa:** Hàm qDu đọc đủ mọi trang (limit 1000 + offset, sắp theo khoá ổn định) cho sổ, phiếu, lỗi, Egress; ngưỡng bot tự huỷ phiếu 14 giờ
+- **Chặn tái phát:** Mọi truy vấn bảng có thể quá 1.000 dòng — kể cả trong bot / agent — phải phân trang; ngưỡng giám sát lịch GitHub phải tính độ trễ thực tế
 
 ### Bản kiểm PIN lưu trên máy có thể bị dò offline
 
@@ -424,7 +434,7 @@ Cập nhật: 16:14 01/12/2026 · 10 hướng dẫn · 35 bài học · 23 sự 
 
 | Mã | Mức | Sự cố | Mở lúc | Đóng | Trạng thái |
 |---|---|---|---|---|---|
-| SC-3011-01 | 🟠 NẶNG | Egress Supabase dự báo vượt 80% hạn mức | 17:30 30/11/2026 |  | **Đang mở** |
+| SC-3011-01 | 🟠 NẶNG | Egress Supabase dự báo vượt 80% hạn mức | 17:30 30/11/2026 | 08:45 02/12/2026 | Đã ổn lại |
 | SC-2911-01 | 🟠 NẶNG | Agent nhập kho SAP chưa đẩy số ngày 28/11/2026 | 08:45 29/11/2026 | 17:30 29/11/2026 | Đã ổn lại |
 | SC-2611-01 | 🟠 NẶNG | Nhiều người cùng gặp một lỗi (chi tiết trong app) | 17:30 26/11/2026 | 08:45 27/11/2026 | Đã ổn lại |
 | SC-2411-01 | 🟠 NẶNG | Tái phát: Quét ảnh lỗi 504 vì quá giờ | 17:38 24/11/2026 | 09:09 26/11/2026 | Đã xử lý |
