@@ -2644,7 +2644,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='0112-05';
+const APP_VER='0212-01';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -4242,6 +4242,23 @@ function maChoDuyetBP(){
   (receipts||[]).forEach(r=>{if(r&&r.code&&!ok(r.code))set.add(String(r.code));});
   [...(submissions||[]),...(weeklyCounts||[])].forEach(x=>Object.keys((x&&x.items)||{}).forEach(c=>{if(!ok(c))set.add(c);}));
   return set;
+}
+/* KÉO TÊN MÃ MỚI GIỮA PHIÊN (02/12/2026): agent SAP đẩy nhập kho 17h và tự khai tên mã mới vào bảng materials, nhưng
+   danh mục chỉ tải lúc mở app (bỏ tải toàn bộ định kỳ từ 02/11) -> máy đang mở app vẫn thấy mã đó "chờ duyệt" dù tên đã có.
+   Sau mỗi lượt đồng bộ: hỏi máy chủ đúng các mã đang thiếu tên (mỗi mã tối đa 1 lần / 30 phút). */
+let _hoiTen={};
+async function keoTenMaMoi(){
+  if(!sb||!mangOK)return 0;
+  const bay=Date.now();const ds=[...maChoDuyetBP()].filter(c=>!_hoiTen[c]||bay-_hoiTen[c]>30*60e3);
+  if(!ds.length)return 0;
+  ds.forEach(c=>{_hoiTen[c]=bay;});let n=0;
+  for(let i=0;i<ds.length;i+=150){
+    const {data,error}=await sb.from('materials').select('code,name,uom').in('code',ds.slice(i,i+150));
+    if(error){if(laLoiMang(error))ds.slice(i).forEach(c=>{delete _hoiTen[c];});return n;}
+    (data||[]).forEach(r=>{const c=String(r.code||'').trim(),nm=String(r.name||'').trim();
+      if(c&&nm&&nm!=='?'&&nm!==c){apTenMa({code:c,name:nm,uom:String(r.uom||'').trim()});n++;}});
+  }
+  return n;
 }
 function deXuatMaMoi(){
   const o={};
@@ -6346,6 +6363,7 @@ async function dbLoadDelta(){
     try{outboxGan();}catch(e){}
     locTheoKho();
     if(!mangOK)datMang(true);
+    keoTenMaMoi().then(n=>{if(n){try{renderNav();}catch(e){}if(!dangNhapDo())try{renderView();}catch(e){}}}).catch(()=>{});
   }catch(e){console.warn('dbLoadDelta',e);if(laLoiMang(e)){datMang(false);kq='mang';}else kq='du';}
   finally{_dangTai=Math.max(0,_dangTai-1);if(!_dangTai&&_flushCho){_flushCho=false;setTimeout(()=>{try{outboxFlush();}catch(e){}},0);}}
   return kq;
