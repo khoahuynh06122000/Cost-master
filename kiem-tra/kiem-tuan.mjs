@@ -137,7 +137,9 @@ async function kiemSoLieu() {
 
   // 4a. App phải tải các bảng lớn bằng fetchAllRows (phân trang 1.000 dòng/lần — bản 1910-02, 2610-13).
   // Trước đây đếm số dòng rồi so ngưỡng 1.000/2.000 — ngưỡng đó đã hết ý nghĩa từ khi app phân trang, báo đỏ OAN (23/11/2026).
-  const thieuPT = ['transfers', 'submissions', 'receipts'].filter(t => !HTML.includes("fetchAllRows('" + t + "'"));
+  // Từ bản 0112-01 các bảng này tải qua fetchCoCache (bộ nhớ đệm IndexedDB) — hàm đó tải đủ bằng fetchAllRows và tải dần có .range() phân trang.
+  const coCachePT = /async function fetchCoCache[\s\S]{0,3000}?fetchAllRows\(table[\s\S]{0,3000}?\.range\(/.test(HTML);
+  const thieuPT = ['transfers', 'submissions', 'receipts'].filter(t => !HTML.includes("fetchAllRows('" + t + "'") && !(coCachePT && HTML.includes("fetchCoCache('" + t + "'")));
   if (thieuPT.length) ghi('Số liệu', 'do', 'App tải bảng ' + thieuPT.join(', ') + ' KHÔNG phân trang', 'quá 1.000 dòng là mất dữ liệu cũ khỏi Xuất (tính) / tồn ước tính');
   else ghi('Số liệu', 'ok', `App tải đủ các bảng lớn (receipts ${rc.length}, sổ ĐC ${tr.length}, phiếu KK ${su.length} dòng)`);
   // 4b. Phiếu đã duyệt mà sổ thiếu / thừa dòng (khớp ĐUÔI CHÍNH XÁC mã phiếu — bài học 24/09)
@@ -185,11 +187,12 @@ function kiemNhung() {
   try {
     const a = HTML.indexOf('const TXT={'), b = HTML.indexOf('function L(s){');
     const ctx = {}; vm.createContext(ctx); vm.runInContext(HTML.slice(a, b).replace(/^(const|let) /gm, 'var '), ctx);
-    const en = Object.keys(ctx.TXT.en), hi = Object.keys(ctx.TXT.hi);
-    const lech = en.filter(k => !(k in ctx.TXT.hi)).length + hi.filter(k => !(k in ctx.TXT.en)).length;
+    // Tiếng Ấn đã bỏ từ bản 2711-08 (app chỉ còn VI · EN) — chỉ soát bản tiếng Anh.
+    const en = Object.keys(ctx.TXT.en);
+    const rong = en.filter(k => typeof ctx.TXT.en[k] !== 'string' || !ctx.TXT.en[k].trim()).length;
     const lo = ctx.TXT_RE.filter(x => !x || !x.re || typeof x.re.test !== 'function').length;
-    if (lech || lo) ghi('Ngôn ngữ', 'do', 'Từ điển hỏng', `khoá Anh/Ấn lệch ${lech} · mẫu hỏng ${lo} (mẫu hỏng làm cả app mất dịch)`);
-    else ghi('Ngôn ngữ', 'ok', `${en.length} khoá Anh = Ấn, ${ctx.TXT_RE.length} mẫu đều chạy`);
+    if (rong || lo) ghi('Ngôn ngữ', 'do', 'Từ điển hỏng', `khoá Anh rỗng ${rong} · mẫu hỏng ${lo} (mẫu hỏng làm cả app mất dịch)`);
+    else ghi('Ngôn ngữ', 'ok', `${en.length} khoá Anh, ${ctx.TXT_RE.length} mẫu đều chạy`);
   } catch (e) { ghi('Ngôn ngữ', 'do', 'Không chạy được khối từ điển', e.message); }
 }
 
