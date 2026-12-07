@@ -227,3 +227,125 @@ end $fn$;
 
 -- Kiểm: ra 1
 select count(*) as da_doi from pg_proc where proname = 'dc_chu_ky_rao' and prosrc like '%elsif new.kind = ''xin''%';
+
+-- ============================================================
+-- PHẦN 52 — XỬ LÝ LỆCH SAU CHỐT TỒN (KT không chấp nhận) — 07/12/2026, bản 0712-01
+-- Khoa: dòng lệch KT không chịu xuất -> giải trình trên app, báo ĐỎ, BP đề xuất / chốt phương án xử lý ngay trên app.
+-- Chưa có phương án thì mỗi ngày nhắc kho 1 lần (cron 17h); quá hạn (cuối tháng) vẫn chưa xử lý -> chuyển "Đền hàng".
+-- trang_thai: cho_bp (chờ BP) · bp_de_xuat (BP đã ghi phương án, chờ KT) · da_chot (KT chốt phương án)
+--             · den_hang (quá hạn / KT kết luận đền) · kt_xu_ly (lỗi phía KT, BP không phải làm gì) · xong
+-- BP (người được gán kho) chỉ sửa được phần phương án của mình; mọi cột khác chỉ KT / admin / máy chủ.
+-- Chạy lại nhiều lần vẫn an toàn.
+-- ============================================================
+create table if not exists public.xu_ly_lech (
+  id            text primary key,          -- 'XL-<kỳ>-<plant>-<sloc>-<mã>'
+  plant_code    text not null,
+  sloc_code     text not null,
+  period        text not null,             -- kỳ chốt tồn (2026-11)
+  code          text not null,
+  ten_hang      text,
+  dvt           text,
+  so_chot       numeric,                   -- chốt tồn KT (SAP)
+  so_bp         numeric,                   -- kiểm kê sau thẩm định
+  lech          numeric,                   -- chốt − kiểm kê: phần KT không chấp nhận, dương = BP thiếu
+  gia_tri       numeric,
+  nhan_kt       text,                      -- Lệch SAP − kiểm kê
+  ly_do_kt      text,
+  giai_trinh_bp text,
+  han           date,
+  trang_thai    text not null default 'cho_bp',
+  bp_phuong_an  text,
+  bp_by         text,
+  bp_at         timestamptz,
+  kt_ket_luan   text,
+  kt_by         text,
+  kt_at         timestamptz,
+  nhac_lan      int not null default 0,
+  nhac_cuoi     date,
+  tao_boi       text,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now()
+);
+create index if not exists xu_ly_lech_kho_idx on public.xu_ly_lech (plant_code, sloc_code, period);
+alter table public.xu_ly_lech enable row level security;
+
+create or replace function public.xu_ly_lech_rao() returns trigger
+language plpgsql as $fn$
+begin
+  new.updated_at := now();
+  if coalesce(auth.role(), '') = 'service_role' or public.is_privileged() then return new; end if;
+  -- BP: chỉ được ghi phương án của mình, trạng thái chỉ sang "bp_de_xuat"
+  if (new.id, new.plant_code, new.sloc_code, new.period, new.code, new.so_chot, new.so_bp, new.lech, new.gia_tri,
+      new.nhan_kt, new.ly_do_kt, new.han, new.kt_ket_luan, new.kt_by, new.kt_at, new.nhac_lan, new.nhac_cuoi)
+     is distinct from
+     (old.id, old.plant_code, old.sloc_code, old.period, old.code, old.so_chot, old.so_bp, old.lech, old.gia_tri,
+      old.nhan_kt, old.ly_do_kt, old.han, old.kt_ket_luan, old.kt_by, old.kt_at, old.nhac_lan, old.nhac_cuoi) then
+    raise exception 'XU_LY_LECH_CHI_KT: bộ phận chỉ ghi được phương án xử lý' using errcode = '42501';
+  end if;
+  if new.trang_thai is distinct from old.trang_thai and not (new.trang_thai = 'bp_de_xuat' and old.trang_thai in ('cho_bp', 'bp_de_xuat', 'den_hang')) then
+    raise exception 'XU_LY_LECH_TRANG_THAI' using errcode = '42501';
+  end if;
+  return new;
+end $fn$;
+drop trigger if exists xu_ly_lech_rao on public.xu_ly_lech;
+create trigger xu_ly_lech_rao before update on public.xu_ly_lech for each row execute function public.xu_ly_lech_rao();
+
+do $$
+begin
+  execute 'drop policy if exists xll_read on public.xu_ly_lech';
+  execute 'create policy xll_read on public.xu_ly_lech for select to authenticated using (true)';
+  execute 'drop policy if exists xll_kt on public.xu_ly_lech';
+  execute 'create policy xll_kt on public.xu_ly_lech for all to authenticated using (public.is_privileged()) with check (public.is_privileged())';
+  execute 'drop policy if exists xll_bp on public.xu_ly_lech';
+  execute 'create policy xll_bp on public.xu_ly_lech for update to authenticated using (public.can_plant(plant_code)) with check (public.can_plant(plant_code))';
+  execute 'drop policy if exists pin_cong on public.xu_ly_lech';
+  execute 'create policy pin_cong on public.xu_ly_lech as restrictive for all to authenticated using ((select public.pin_mo())) with check ((select public.pin_mo()))';
+  execute 'drop policy if exists ver_cong on public.xu_ly_lech';
+  execute 'create policy ver_cong on public.xu_ly_lech as restrictive for all to authenticated using ((select public.ver_ok())) with check ((select public.ver_ok()))';
+end $$;
+
+-- Kiểm: ra 5 policy · 1 trigger
+select (select count(*) from pg_policies where tablename = 'xu_ly_lech') as so_policy,
+       (select count(*) from pg_trigger where tgname = 'xu_ly_lech_rao') as so_trigger;
+
+-- ============================================================
+-- PHẦN 52b — XỬ LÝ LỆCH: chỉnh quyền theo Khoa (07/12/2026)
+-- · Bộ phận chỉ XEM dòng lệch của điểm bán mình (bếp + nhà hàng cùng điểm bán xem / ghi hộ nhau được).
+-- · Kế toán định lượng: xem + chốt phương án / kết luận đền hàng ở kho được gán (can_ktdl).
+-- · Quá hạn (hết ngày 25) đã chuyển "Đền hàng" thì bộ phận KHÔNG gỡ lại được nữa.
+-- ============================================================
+create or replace function public.xu_ly_lech_rao() returns trigger
+language plpgsql as $fn$
+begin
+  new.updated_at := now();
+  if auth.uid() is null or coalesce(auth.role(), '') = 'service_role' or public.is_privileged() or public.can_ktdl(old.plant_code) then return new; end if;
+  if (new.id, new.plant_code, new.sloc_code, new.period, new.code, new.so_chot, new.so_bp, new.lech, new.gia_tri,
+      new.nhan_kt, new.ly_do_kt, new.han, new.kt_ket_luan, new.kt_by, new.kt_at, new.nhac_lan, new.nhac_cuoi)
+     is distinct from
+     (old.id, old.plant_code, old.sloc_code, old.period, old.code, old.so_chot, old.so_bp, old.lech, old.gia_tri,
+      old.nhan_kt, old.ly_do_kt, old.han, old.kt_ket_luan, old.kt_by, old.kt_at, old.nhac_lan, old.nhac_cuoi) then
+    raise exception 'XU_LY_LECH_CHI_KT: bộ phận chỉ ghi được phương án xử lý' using errcode = '42501';
+  end if;
+  if old.trang_thai not in ('cho_bp', 'bp_de_xuat') then
+    raise exception 'XU_LY_LECH_DA_CHOT: dòng này đã chốt / đã chuyển đền hàng' using errcode = '42501';
+  end if;
+  if new.trang_thai is distinct from old.trang_thai and new.trang_thai <> 'bp_de_xuat' then
+    raise exception 'XU_LY_LECH_TRANG_THAI' using errcode = '42501';
+  end if;
+  return new;
+end $fn$;
+
+do $$
+begin
+  execute 'drop policy if exists xll_read on public.xu_ly_lech';
+  execute 'create policy xll_read on public.xu_ly_lech for select to authenticated using (public.is_privileged() or public.can_plant(plant_code) or public.can_ktdl(plant_code))';
+  execute 'drop policy if exists xll_ktdl on public.xu_ly_lech';
+  execute 'create policy xll_ktdl on public.xu_ly_lech for update to authenticated using (public.can_ktdl(plant_code)) with check (public.can_ktdl(plant_code))';
+end $$;
+
+-- Hạn kỳ 11/2026: hết ngày 25/12/2026
+update public.xu_ly_lech set han = '2026-12-25' where period = '2026-11';
+
+-- Kiểm: 6 policy · hạn 25/12 cho 137 dòng
+select (select count(*) from pg_policies where tablename = 'xu_ly_lech') as so_policy,
+       (select count(*) from public.xu_ly_lech where han = '2026-12-25') as so_dong_han_25;
