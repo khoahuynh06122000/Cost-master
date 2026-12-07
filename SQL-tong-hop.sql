@@ -379,3 +379,232 @@ end $$;
 
 -- Kiểm: phải ra 5
 select count(*) as so_bang_da_khoa from pg_policies where policyname = 'doc_kho' and permissive = 'RESTRICTIVE';
+
+-- ============================================================
+-- PHẦN 54 — FILE HÀNG 0Đ BẮT BUỘC + GIẢI TRÌNH CHÊNH LỆCH TRÊN APP — 07/12/2026, bản 0712-05
+-- · kho_0d: kho phải nạp file hàng 0đ trước khi gửi kiểm kê (NH 1901 + buffet). Admin tick / sửa mẫu sheet trên app.
+-- · file_0d: file 0đ bộ phận nạp theo kỳ (lưu file gốc base64 cho agent lấy về) + cờ "miễn" do kế toán bật.
+-- · cl_kho / cl_dong: bảng chênh lệch agent đổ sau khi kế toán duyệt kiểm kê (service key ghi), bộ phận giải trình.
+-- · cl_chung_tu: ảnh / file chứng từ bộ phận đính kèm từng dòng.
+-- Bộ phận chỉ ghi phần giải trình / bổ sung của mình; mọi cột số chỉ agent (service role), kế toán, admin.
+-- Chạy lại nhiều lần vẫn an toàn.
+-- ============================================================
+create table if not exists public.kho_0d (
+  plant_code text not null,
+  sloc_code  text not null,
+  bat        boolean not null default true,
+  mau_sheet  text,            -- tên sheet bắt buộc, cách nhau dấu ; — {M} = tháng của kỳ, {YYYY} = năm
+  ghi_chu    text,
+  updated_by text,
+  updated_at timestamptz not null default now(),
+  primary key (plant_code, sloc_code)
+);
+insert into public.kho_0d (plant_code, sloc_code, bat, mau_sheet, ghi_chu, updated_by) values
+  ('2329', '1000', true, 'khách lên cáp tháng {M};kèm bia tháng {M};xả vòi tháng {M}', 'NH Beer 1901', 'SQL PHẦN 54'),
+  ('2228', '2001', true, 'tháng {M}.{YYYY}', 'Buffet Bốn Mùa', 'SQL PHẦN 54'),
+  ('1035', '2007', true, null, 'Buffet Beer Plaza', 'SQL PHẦN 54'),
+  ('1034', '2005', true, null, 'Buffet BHARATA', 'SQL PHẦN 54')
+on conflict (plant_code, sloc_code) do nothing;
+
+create table if not exists public.file_0d (
+  id          text primary key,     -- '<kỳ>|<plant>|<sloc>'
+  period      text not null,
+  plant_code  text not null,
+  sloc_code   text not null,
+  ten_file    text,
+  kich_thuoc  int,
+  du_lieu     text,                 -- file gốc, base64
+  kiem_tra    jsonb,
+  nop_by      text,
+  nop_uid     uuid,
+  nop_at      timestamptz,
+  mien        boolean not null default false,
+  mien_by     text,
+  mien_ly_do  text,
+  mien_at     timestamptz,
+  updated_at  timestamptz not null default now()
+);
+create index if not exists file_0d_kho_idx on public.file_0d (plant_code, sloc_code, period);
+
+create table if not exists public.cl_kho (
+  id          text primary key,     -- '<kỳ>|<plant>|<sloc>'
+  period      text not null,
+  plant_code  text not null,
+  sloc_code   text not null,
+  trang_thai  text not null default 'cho_gt',   -- cho_gt · da_gui · dang_td · da_chot
+  han         date,
+  so_dong     int,
+  so_ban      jsonb,                -- [{mon, sl, sl0d}]
+  nguon       text,
+  day_by      text,
+  day_at      timestamptz,
+  gui_by      text,
+  gui_at      timestamptz,
+  updated_at  timestamptz not null default now()
+);
+create index if not exists cl_kho_ky_idx on public.cl_kho (period);
+
+create table if not exists public.cl_dong (
+  id            text primary key,   -- '<kỳ>|<plant>|<sloc>|<mã hoặc NHOM:tên>'
+  kho_id        text not null,
+  period        text not null,
+  plant_code    text not null,
+  sloc_code     text not null,
+  khoa          text not null,
+  thu_tu        int,
+  la_nhom       boolean not null default false,
+  nhom          text,
+  code          text,
+  ten_hang      text,
+  dvt           text,
+  ton_dau       numeric, nhap numeric, dieu_chuyen numeric, hang_0d numeric, xuat_ban numeric,
+  ton_so        numeric, kiem_ke numeric, chenh_lech numeric,
+  ghi_chu_kt    text,
+  giai_trinh    text, gt_by text, gt_at timestamptz,
+  de_xuat       jsonb,              -- agent thẩm định: {loai, nhan, bang_chung, phan_hoi, yeu_cau, hoi, so_sau}
+  nhan          text, phan_hoi text, yeu_cau text, y_kien text, chot_by text, chot_at timestamptz,
+  bp_bo_sung    text, bs_by text, bs_at timestamptz,
+  ct_trang_thai text,               -- '' · cho · da_gui · da_xac_nhan
+  updated_at    timestamptz not null default now()
+);
+create index if not exists cl_dong_kho_idx on public.cl_dong (kho_id);
+
+create table if not exists public.cl_chung_tu (
+  id          text primary key default gen_random_uuid()::text,
+  kho_id      text not null,
+  dong_id     text not null,
+  period      text not null,
+  plant_code  text not null,
+  sloc_code   text not null,
+  ten         text,
+  loai        text,
+  kich_thuoc  int,
+  du_lieu     text,
+  nop_by      text,
+  nop_uid     uuid default auth.uid(),
+  nop_at      timestamptz not null default now()
+);
+create index if not exists cl_chung_tu_kho_idx on public.cl_chung_tu (kho_id);
+
+alter table public.kho_0d enable row level security;
+alter table public.file_0d enable row level security;
+alter table public.cl_kho enable row level security;
+alter table public.cl_dong enable row level security;
+alter table public.cl_chung_tu enable row level security;
+
+-- Bộ phận không tự bật / tắt cờ miễn file 0đ
+create or replace function public.file_0d_rao() returns trigger
+language plpgsql as $fn$
+begin
+  new.updated_at := now();
+  if auth.uid() is null or coalesce(auth.role(), '') = 'service_role' or public.is_privileged() then return new; end if;
+  if tg_op = 'INSERT' then
+    if new.mien then raise exception 'FILE_0D_CHI_KT: chỉ kế toán bật miễn file 0đ' using errcode = '42501'; end if;
+    return new;
+  end if;
+  if (new.mien, new.mien_by, new.mien_ly_do, new.mien_at) is distinct from (old.mien, old.mien_by, old.mien_ly_do, old.mien_at) then
+    raise exception 'FILE_0D_CHI_KT: chỉ kế toán bật miễn file 0đ' using errcode = '42501';
+  end if;
+  return new;
+end $fn$;
+drop trigger if exists file_0d_rao on public.file_0d;
+create trigger file_0d_rao before insert or update on public.file_0d for each row execute function public.file_0d_rao();
+
+-- Bộ phận chỉ được chuyển bảng của mình từ "chờ giải trình" sang "đã gửi"
+create or replace function public.cl_kho_rao() returns trigger
+language plpgsql as $fn$
+begin
+  new.updated_at := now();
+  if auth.uid() is null or coalesce(auth.role(), '') = 'service_role' or public.is_privileged() or public.can_ktdl(old.plant_code) then return new; end if;
+  if (new.id, new.period, new.plant_code, new.sloc_code, new.han, new.so_dong, new.so_ban, new.nguon, new.day_by, new.day_at)
+     is distinct from (old.id, old.period, old.plant_code, old.sloc_code, old.han, old.so_dong, old.so_ban, old.nguon, old.day_by, old.day_at) then
+    raise exception 'CL_CHI_KT: bộ phận chỉ gửi được giải trình' using errcode = '42501';
+  end if;
+  if new.trang_thai is distinct from old.trang_thai and not (old.trang_thai = 'cho_gt' and new.trang_thai = 'da_gui') then
+    raise exception 'CL_TRANG_THAI' using errcode = '42501';
+  end if;
+  return new;
+end $fn$;
+drop trigger if exists cl_kho_rao on public.cl_kho;
+create trigger cl_kho_rao before update on public.cl_kho for each row execute function public.cl_kho_rao();
+
+-- Bộ phận chỉ ghi giải trình (khi bảng còn "chờ giải trình") và phần bổ sung (dòng kế toán yêu cầu chứng từ / trả lại)
+create or replace function public.cl_dong_rao() returns trigger
+language plpgsql as $fn$
+declare tt text;
+begin
+  new.updated_at := now();
+  if auth.uid() is null or coalesce(auth.role(), '') = 'service_role' or public.is_privileged() or public.can_ktdl(old.plant_code) then return new; end if;
+  if (new.id, new.kho_id, new.period, new.plant_code, new.sloc_code, new.khoa, new.thu_tu, new.la_nhom, new.nhom, new.code, new.ten_hang, new.dvt,
+      new.ton_dau, new.nhap, new.dieu_chuyen, new.hang_0d, new.xuat_ban, new.ton_so, new.kiem_ke, new.chenh_lech, new.ghi_chu_kt,
+      new.de_xuat, new.nhan, new.phan_hoi, new.yeu_cau, new.y_kien, new.chot_by, new.chot_at)
+     is distinct from
+     (old.id, old.kho_id, old.period, old.plant_code, old.sloc_code, old.khoa, old.thu_tu, old.la_nhom, old.nhom, old.code, old.ten_hang, old.dvt,
+      old.ton_dau, old.nhap, old.dieu_chuyen, old.hang_0d, old.xuat_ban, old.ton_so, old.kiem_ke, old.chenh_lech, old.ghi_chu_kt,
+      old.de_xuat, old.nhan, old.phan_hoi, old.yeu_cau, old.y_kien, old.chot_by, old.chot_at) then
+    raise exception 'CL_CHI_KT: bộ phận chỉ ghi được giải trình' using errcode = '42501';
+  end if;
+  select trang_thai into tt from public.cl_kho where id = old.kho_id;
+  if (new.giai_trinh, new.gt_by, new.gt_at) is distinct from (old.giai_trinh, old.gt_by, old.gt_at) and coalesce(tt, '') <> 'cho_gt' then
+    raise exception 'CL_DA_GUI: bảng đã gửi kế toán' using errcode = '42501';
+  end if;
+  if (new.bp_bo_sung, new.bs_by, new.bs_at, new.ct_trang_thai) is distinct from (old.bp_bo_sung, old.bs_by, old.bs_at, old.ct_trang_thai)
+     and not (coalesce(old.nhan, '') in ('Chấp nhận khi có chứng từ', 'Trả BP – giải trình lại') and coalesce(new.ct_trang_thai, '') in ('', 'cho', 'da_gui')) then
+    raise exception 'CL_BO_SUNG: dòng này không cần bổ sung' using errcode = '42501';
+  end if;
+  return new;
+end $fn$;
+drop trigger if exists cl_dong_rao on public.cl_dong;
+create trigger cl_dong_rao before update on public.cl_dong for each row execute function public.cl_dong_rao();
+
+do $$
+declare t text;
+begin
+  -- kho_0d: mọi người đọc (để app biết kho nào phải nạp), chỉ admin / kế toán ghi
+  execute 'drop policy if exists k0d_doc on public.kho_0d';
+  execute 'create policy k0d_doc on public.kho_0d for select to authenticated using (true)';
+  execute 'drop policy if exists k0d_kt on public.kho_0d';
+  execute 'create policy k0d_kt on public.kho_0d for all to authenticated using (public.is_privileged()) with check (public.is_privileged())';
+  -- file_0d
+  execute 'drop policy if exists f0d_doc on public.file_0d';
+  execute 'create policy f0d_doc on public.file_0d for select to authenticated using (public.is_privileged() or public.can_plant(plant_code) or public.can_ktdl(plant_code))';
+  execute 'drop policy if exists f0d_them on public.file_0d';
+  execute 'create policy f0d_them on public.file_0d for insert to authenticated with check (public.is_privileged() or public.can_plant(plant_code))';
+  execute 'drop policy if exists f0d_sua on public.file_0d';
+  execute 'create policy f0d_sua on public.file_0d for update to authenticated using (public.is_privileged() or public.can_plant(plant_code)) with check (public.is_privileged() or public.can_plant(plant_code))';
+  execute 'drop policy if exists f0d_xoa on public.file_0d';
+  execute 'create policy f0d_xoa on public.file_0d for delete to authenticated using (public.is_privileged())';
+  -- cl_kho
+  execute 'drop policy if exists clk_doc on public.cl_kho';
+  execute 'create policy clk_doc on public.cl_kho for select to authenticated using (public.is_privileged() or public.can_plant(plant_code) or public.can_ktdl(plant_code))';
+  execute 'drop policy if exists clk_kt on public.cl_kho';
+  execute 'create policy clk_kt on public.cl_kho for all to authenticated using (public.is_privileged()) with check (public.is_privileged())';
+  execute 'drop policy if exists clk_sua on public.cl_kho';
+  execute 'create policy clk_sua on public.cl_kho for update to authenticated using (public.can_plant(plant_code) or public.can_ktdl(plant_code)) with check (public.can_plant(plant_code) or public.can_ktdl(plant_code))';
+  -- cl_dong
+  execute 'drop policy if exists cld_doc on public.cl_dong';
+  execute 'create policy cld_doc on public.cl_dong for select to authenticated using (public.is_privileged() or public.can_plant(plant_code) or public.can_ktdl(plant_code))';
+  execute 'drop policy if exists cld_kt on public.cl_dong';
+  execute 'create policy cld_kt on public.cl_dong for all to authenticated using (public.is_privileged()) with check (public.is_privileged())';
+  execute 'drop policy if exists cld_sua on public.cl_dong';
+  execute 'create policy cld_sua on public.cl_dong for update to authenticated using (public.can_plant(plant_code) or public.can_ktdl(plant_code)) with check (public.can_plant(plant_code) or public.can_ktdl(plant_code))';
+  -- cl_chung_tu
+  execute 'drop policy if exists clct_doc on public.cl_chung_tu';
+  execute 'create policy clct_doc on public.cl_chung_tu for select to authenticated using (public.is_privileged() or public.can_plant(plant_code) or public.can_ktdl(plant_code))';
+  execute 'drop policy if exists clct_them on public.cl_chung_tu';
+  execute 'create policy clct_them on public.cl_chung_tu for insert to authenticated with check ((public.is_privileged() or public.can_plant(plant_code)) and nop_uid = auth.uid())';
+  execute 'drop policy if exists clct_xoa on public.cl_chung_tu';
+  execute 'create policy clct_xoa on public.cl_chung_tu for delete to authenticated using (public.is_privileged() or nop_uid = auth.uid())';
+  -- Cổng PIN (PHẦN 41) + cổng phiên bản (PHẦN 42)
+  foreach t in array array['kho_0d', 'file_0d', 'cl_kho', 'cl_dong', 'cl_chung_tu'] loop
+    execute format('drop policy if exists pin_cong on public.%I', t);
+    execute format('create policy pin_cong on public.%I as restrictive for all to authenticated using ((select public.pin_mo())) with check ((select public.pin_mo()))', t);
+    execute format('drop policy if exists ver_cong on public.%I', t);
+    execute format('create policy ver_cong on public.%I as restrictive for all to authenticated using ((select public.ver_ok())) with check ((select public.ver_ok()))', t);
+  end loop;
+end $$;
+
+-- Kiểm: 5 bảng · 4 kho phải nạp file 0đ · 3 trigger
+select (select count(*) from information_schema.tables where table_schema = 'public' and table_name in ('kho_0d', 'file_0d', 'cl_kho', 'cl_dong', 'cl_chung_tu')) as so_bang,
+       (select count(*) from public.kho_0d where bat) as so_kho_0d,
+       (select count(*) from pg_trigger where tgname in ('file_0d_rao', 'cl_kho_rao', 'cl_dong_rao')) as so_trigger;
