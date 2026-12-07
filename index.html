@@ -2664,7 +2664,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='0712-02';
+const APP_VER='0712-03';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -12023,10 +12023,11 @@ function closingDetailCard(cl){
   return c;
 }
 // DUYỆT bản chốt tồn: khóa + dùng làm tồn đầu kỳ kỳ sau
-async function approveClosing(cl,cb){
+async function approveClosing(cl,cb,tuDong){
+  /* tuDong: bản chốt do ADMIN nạp tự thành Đã duyệt, không hỏi lại (Khoa 07/12/2026) */
   const R=cl.recon||{};const done=Object.keys(cl.explain||{}).length;
-  if(R.diffCnt&&done<R.diffCnt){if(!confirm(`Còn ${R.diffCnt-done}/${R.diffCnt} mã lệch CHƯA giải trình. Vẫn duyệt?`))return;}
-  if(!confirm(`Duyệt bản chốt tồn tháng ${periodVN(cl.period)} — ${whName(cl.plant,cl.sloc)}?\n\nSau khi duyệt:\n• KHÔNG xóa được nữa (chỉ admin xóa).\n• Số kế toán này thành TỒN ĐẦU KỲ dùng cho kỳ sau.`))return;
+  if(!tuDong&&R.diffCnt&&done<R.diffCnt){if(!confirm(`Còn ${R.diffCnt-done}/${R.diffCnt} mã lệch CHƯA giải trình. Vẫn duyệt?`))return;}
+  if(!tuDong&&!confirm(`Duyệt bản chốt tồn tháng ${periodVN(cl.period)} — ${whName(cl.plant,cl.sloc)}?\n\nSau khi duyệt:\n• KHÔNG xóa được nữa (chỉ admin xóa).\n• Số kế toán này thành TỒN ĐẦU KỲ dùng cho kỳ sau.`))return;
   /* CHỜ MÁY CHỦ XÁC NHẬN rồi mới đổi số trên máy — bản chốt này trở thành tồn
      đầu kỳ của kỳ sau, ghi hụt là sai dây chuyền mọi kỳ về sau. */
   const key=cl.plant+'|'+cl.sloc;
@@ -12053,8 +12054,9 @@ async function approveClosing(cl,cb){
   cl.status='Đã duyệt';cl.approvedBy=session.name;cl.approvedAt=now();cl.prevOpening=prev;
   if(md.ghiDe)openingStock[key]=moc;
   log('Duyệt bản chốt tồn tháng',`${whName(cl.plant,cl.sloc)} · kỳ ${periodVN(cl.period)} → thành tồn đầu kỳ kỳ sau`);
-  toast('✓ Đã duyệt & khóa — đã dùng làm tồn đầu kỳ kỳ sau');
+  if(!tuDong)toast('✓ Đã duyệt & khóa — đã dùng làm tồn đầu kỳ kỳ sau');
   cb&&cb();
+  return true;
 }
 // XÓA bản chốt tồn (bản đã duyệt: chỉ admin)
 async function deleteClosing(cl,cb){
@@ -12135,7 +12137,10 @@ function renderReconcileCard(v){
       closings.unshift(cl);
       notifyReconcile(cl,true);   // chuông trong app + báo về máy cho kho đó
       log('Nạp bản chốt tồn tháng',`${whName(cl.plant,cl.sloc)} · kỳ ${periodVN(cl.period)} · lệch ${cl.recon.diffCnt}`);
-      toast('Đã nạp bản chốt tồn tháng — kiểm tra chênh lệch & giải trình');
+      /* Admin nạp = đã soát xong → tự duyệt, khỏi bấm thêm (Khoa 07/12/2026). Kế toán viên nạp vẫn Chờ duyệt. */
+      if(session.role==='admin'){const _ok=await approveClosing(cl,null,true);
+        toast(_ok?'✓ Đã nạp & tự duyệt bản chốt tồn tháng — đã thành tồn đầu kỳ kỳ sau':'Đã nạp bản chốt tồn tháng — chưa tự duyệt được, bấm Duyệt');}
+      else toast('Đã nạp bản chốt tồn tháng — kiểm tra chênh lệch & giải trình');
       refresh();
     });};
   function buildWork(cl){
