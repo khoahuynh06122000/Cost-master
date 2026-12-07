@@ -2664,7 +2664,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='0712-01';
+const APP_VER='0712-02';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -14156,26 +14156,34 @@ function dcRequestForm(v,kind){
       });
     }
     const per=curPeriod();
-    const dkNguon=tonDauKy(p,s,per);   // để nói rõ tồn đầu kỳ lấy từ đâu
-    const stock=stockNow(p,s,per);
+    /* Khoa 07/12/2026: bộ phận KHÔNG được xem tồn của kho khác (máy chủ đã khóa đọc — SQL PHẦN 53).
+       Xin hàng ở kho điểm bán khác thì không có số tồn: bày danh mục điểm bán của kho đó, cột tồn ghi "—",
+       người duyệt bên cho hạ số theo hàng thật. */
+    const _xemTon=isViewer()||(session&&session.wh?session.wh:[]).some(w=>w.plant===p);
+    const dkNguon=_xemTon?tonDauKy(p,s,per):{};   // để nói rõ tồn đầu kỳ lấy từ đâu
+    const stock=_xemTon?stockNow(p,s,per):{};
     // Hàng ĐANG CÓ ở kho nguồn — vẫn là danh sách chính, hiện sẵn.
-    const coHang=Object.keys(stock).filter(c=>Number(stock[c])>0)
+    const coHang=(_xemTon?Object.keys(stock).filter(c=>Number(stock[c])>0)
       .map(c=>{const m=masterByCode[c]||{name:c,uom:''};return {code:c,name:m.name||c,uom:m.uom||'',ton:stock[c],coTon:true};})
+      :[...new Set(plantMaterials[p]||[])].map(c=>{const m=masterByCode[c]||{name:c,uom:''};return {code:c,name:m.name||c,uom:m.uom||'',ton:null,coTon:true,anTon:true};}))
       .sort((a,b2)=>(a.name||'').localeCompare(b2.name||'','vi'));
     // Phần còn lại của DANH MỤC TỔNG — kho nguồn không có, nhưng vẫn phải tìm ra
     // được: BP gõ mã mà không thấy gì thì tưởng app hỏng, chứ không biết là kho hết.
     const daCo=new Set(coHang.map(x=>x.code));
     // CHỈ xin hàng mới mở cả danh mục. Hủy/hao hụt thì hàng phải đang có trong kho —
     // hủy mã kho không hề có là sai nghiệp vụ, không phải chuyện "vẫn gửi được".
-    const khongCo=kind!=='xin'?[]:DATA.materials.filter(m=>m&&m.code&&!daCo.has(m.code))
+    // Khoa 07/12/2026: hàng dư cũng mở cả danh mục — kho có hàng thật mà sổ không có (thường do nhập sai mã), chỉ cần báo.
+    const khongCo=(kind!=='xin'&&kind!=='du')?[]:DATA.materials.filter(m=>m&&m.code&&!daCo.has(m.code))
       .map(m=>({code:m.code,name:m.name||m.code,uom:m.uom||'',ton:0,coTon:false}))
       .sort((a,b2)=>(a.name||'').localeCompare(b2.name||'','vi'));
     // CHỈ dựng sẵn dòng cho hàng đang có. 1.501 dòng DOM mất ~1 giây trên máy tính,
     // điện thoại 2-4 giây — mã kho không có sẽ dựng lười khi người dùng gõ tìm.
     const rows=coHang;
-    listWrap.appendChild(el('div',null,`<div style="font-weight:800;font-size:13px;margin:16px 0 4px">Hàng đang có ở ${whName(p,s)} <span style="color:var(--muted);font-weight:500">· ${coHang.length} mã</span></div>
+    if(!_xemTon)listWrap.appendChild(el('div',null,`<div style="font-weight:800;font-size:13px;margin:16px 0 4px">Danh mục hàng của ${whName(p,s)} <span style="color:var(--muted);font-weight:500">· ${coHang.length} mã</span></div>
+      <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px">Không xem được tồn của kho khác. Chọn hàng theo danh mục của kho đó; bên cho hàng sẽ hạ số xuống theo hàng thật khi duyệt. Gõ ô tìm để lục thêm mã ngoài danh mục.</div>`));
+    else listWrap.appendChild(el('div',null,`<div style="font-weight:800;font-size:13px;margin:16px 0 4px">Hàng đang có ở ${whName(p,s)} <span style="color:var(--muted);font-weight:500">· ${coHang.length} mã</span></div>
       <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px">Tồn <b>ước tính</b> = tồn đầu kỳ + nhập mua + ĐC đến − ĐC đi. Chưa trừ phần đã bán ra, nên chỉ để tham khảo khi chọn hàng.${dkNguon.nguon?`<br>Tồn đầu kỳ lấy từ <b>${dkNguon.nguon}</b>${dkNguon.chuaDuyet?' — <b style="color:var(--accent-600)">bản này kế toán chưa duyệt</b>, số có thể còn đổi':''}.`:''}${kind==='xin'?`<br>Danh sách chỉ gồm <b>hàng kho này đang có</b>. Cần mã khác thì <b>gõ ô tìm</b> — app lục trong cả ${nq(DATA.materials.length,0)} mã của danh mục.`:''}</div>`));
-    if(!coHang.length){
+    if(!coHang.length&&_xemTon){
       /* Nói ĐÚNG lý do. Trước đây đoán "có thể kho chưa nạp tồn đầu kỳ" trong khi
          app biết chính xác: có bản chốt/phiếu kiểm kê kỳ trước hay không. */
       listWrap.appendChild(clNote(
@@ -14209,7 +14217,7 @@ function dcRequestForm(v,kind){
     const goiYHuy=el('div','empty');goiYHuy.hidden=true;
     const _gy1=el('div','big');_gy1.textContent=kind==='du'?'Gõ tên hoặc mã hàng dư':'Gõ tên hoặc mã hàng cần hủy';
     const _gy2=el('div');_gy2.textContent=kind==='du'
-      ?'Ô tìm phía trên lục trong hàng đang có ở kho. Chuyển vài lần thì những mã hay chuyển sẽ hiện sẵn ở đây.'
+      ?'Ô tìm phía trên lục cả danh mục — mã sổ kho không có tồn vẫn chọn được (hiện chữ đỏ). Chuyển vài lần thì những mã hay chuyển sẽ hiện sẵn ở đây.'
       :'Ô tìm phía trên lục trong hàng đang có ở kho. Mã đã điền số hủy luôn nằm lại trong danh sách.';
     goiYHuy.appendChild(_gy1);goiYHuy.appendChild(_gy2);
     function capNhatNhac(dangTim,soNoTon,conBo){
@@ -14217,7 +14225,7 @@ function dcRequestForm(v,kind){
       nhac.style.display='';nhac.innerHTML='';
       nhac.appendChild(clNote(
         (soNoTon?'<b>'+soNoTon+' mã</b> khớp từ khóa nhưng <b>'+whName(p,s)
-          +' không có tồn</b> (chữ đỏ). Vẫn xin được — tồn app hiện là ước tính, kho vừa nhận hàng mà chưa kịp ghi thì chưa hiện. Nên hỏi kho đó một câu trước khi gửi.':'')
+          +' không có tồn</b> (chữ đỏ). '+(kind==='du'?'Vẫn chuyển được — sổ kho có thể đang ghi sai mã; bếp nhận sẽ thấy cảnh báo này.':'Vẫn xin được — tồn app hiện là ước tính, kho vừa nhận hàng mà chưa kịp ghi thì chưa hiện. Nên hỏi kho đó một câu trước khi gửi.'):'')
         +(conBo?(soNoTon?'<br>':'')+'Còn <b>'+conBo+' mã nữa</b> khớp từ khóa — gõ thêm cho rõ để thu hẹp kết quả.':''),
         'var(--red)'));
     }
@@ -14231,15 +14239,15 @@ function dcRequestForm(v,kind){
     function dungDong(r){
       // Duoi 640px cac cot DVT / Ton bi an di, nen phai gop san vao dong phu duoi ten hang
       const tr=el('tr',null,`<td class="c-name"><div class="cell-strong">${r.name}</div>
-          <div class="cell-sub"><span class="tnum">${r.code}</span>${r.coTon?'':' · <b style="color:var(--red)">kho này không có</b>'}<span class="only-sm"> · ${r.uom||'—'}${r.coTon?' · tồn ~'+q3(r.ton):''}</span></div></td>
+          <div class="cell-sub"><span class="tnum">${r.code}</span>${r.coTon||!_xemTon?'':' · <b style="color:var(--red)">kho này không có</b>'}<span class="only-sm"> · ${r.uom||'—'}${r.coTon&&!r.anTon?' · tồn ~'+q3(r.ton):''}</span></div></td>
         <td class="c-uom"><span class="badge badge-uom">${r.uom}</span></td>
-        <td class="c-ton num tnum" style="color:var(--muted)">${r.coTon?q3(r.ton):'<span style="color:var(--red)">không có</span>'}</td>
+        <td class="c-ton num tnum" style="color:var(--muted)">${!_xemTon?'—':r.coTon?q3(r.ton):'<span style="color:var(--red)">không có</span>'}</td>
         <td class="c-qty num"><div class="qtybox">
           <button type="button" class="stepbtn minus" aria-label="Bớt">−</button>
           <input class="input q" type="number" step="any" min="0" inputmode="decimal" style="width:110px;text-align:right" placeholder="0">
           <button type="button" class="stepbtn plus" aria-label="Thêm">+</button></div></td>`);
       tr.dataset.k=vnNorm(r.code)+'|'+vnNorm(r.name);   // khoa tim khong dau (viec 4)
-      if(!r.coTon)tr.dataset.noton='1';
+      if(!r.coTon&&_xemTon)tr.dataset.noton='1';
       if(_hay.has(r.code))tr.dataset.hay='1';
       const q=tr.querySelector('.q');
       q.value=picked[r.code]?picked[r.code].qty:'';
@@ -14248,7 +14256,7 @@ function dcRequestForm(v,kind){
         else picked[r.code]={qty:Number(val),exp:'',name:r.name,uom:r.uom,ton:r.ton};
         tr.classList.toggle('on',!!picked[r.code]);
         tr.style.background=picked[r.code]?'var(--green-bg)':'';
-        if(picked[r.code]&&Number(val)>Number(r.ton))q.style.color='var(--red)';else q.style.color='';
+        if(_xemTon&&picked[r.code]&&Number(val)>Number(r.ton))q.style.color='var(--red)';else q.style.color='';
         updCnt();applyFilter();};
       // Nut −/+ chi hien tren dien thoai: ngon tay bam nut de hon go ban phim so
       const step=d=>{const cur=Number(q.value)||0;const nx=Math.round((cur+d)*1000)/1000;
@@ -14335,9 +14343,11 @@ function dcRequestForm(v,kind){
     // Xin mã kho nguồn KHÔNG CÓ: không cấm (có thể kho vừa nhập chưa kịp ghi sổ),
     // nhưng phải nói thẳng ra để người lập biết mình đang xin gì.
     {
-      const st=stockNow(fp,fs,curPeriod());
-      const thieu=codes.filter(c=>!(Number(st[c])>0));
-      const quaTon=codes.filter(c=>Number(st[c])>0&&picked[c].qty>Number(st[c]));
+      // Kho khác điểm bán: bộ phận không đọc được tồn (Khoa 07/12/2026) -> không cảnh báo theo số không có.
+      const _xt=isViewer()||(session&&session.wh?session.wh:[]).some(w=>w.plant===fp);
+      const st=_xt?stockNow(fp,fs,curPeriod()):{};
+      const thieu=_xt?codes.filter(c=>!(Number(st[c])>0)):[];
+      const quaTon=_xt?codes.filter(c=>Number(st[c])>0&&picked[c].qty>Number(st[c])):[];
       if(thieu.length||quaTon.length){
         const X='\n';
         const dt=kind==='huy'?'hủy':kind==='du'?'chuyển':'xin';   // trước đây câu nào cũng ghi "xin"

@@ -349,3 +349,33 @@ update public.xu_ly_lech set han = '2026-12-25' where period = '2026-11';
 -- Kiểm: 6 policy · hạn 25/12 cho 137 dòng
 select (select count(*) from pg_policies where tablename = 'xu_ly_lech') as so_policy,
        (select count(*) from public.xu_ly_lech where han = '2026-12-25') as so_dong_han_25;
+
+-- ============================================================
+-- PHẦN 53 — BỘ PHẬN KHÔNG ĐƯỢC XEM TỒN / KIỂM KÊ / NHẬP KHO CỦA KHO KHÁC (Khoa 07/12/2026)
+-- Thay cho việc mở đọc chéo kho ở PHẦN 6 (18/09/2026). Dùng policy RESTRICTIVE chỉ cho SELECT:
+-- AND với mọi policy đọc đang có, nên không cần biết policy cũ tên gì, và KHÔNG đụng quyền ghi.
+-- Được đọc: admin / kế toán viên (is_privileged) · người được gán điểm bán đó (can_plant — bếp + nhà hàng
+-- cùng điểm bán xem chung) · kế toán định lượng ở điểm bán được gán (can_ktdl).
+-- Riêng kiểm kê tuần: kế toán định lượng xem mọi kho (rule 12/10/2026).
+-- Hệ quả đã chấp nhận: màn Xin hàng của bộ phận không còn cột "Tồn ước tính" của kho điểm bán khác.
+-- Hoàn tác: drop policy doc_kho on <bảng>;
+-- ============================================================
+create or replace function public.la_ktdl() returns boolean
+language sql stable security definer set search_path = public as $fn$
+  select exists (select 1 from public.profiles where id = auth.uid() and role = 'ketoan_dl' and status = 'active')
+$fn$;
+grant execute on function public.la_ktdl() to authenticated;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['submissions', 'opening_stock', 'closing_stock', 'receipts'] loop
+    execute format('drop policy if exists doc_kho on public.%I', t);
+    execute format('create policy doc_kho on public.%I as restrictive for select to authenticated using (public.is_privileged() or public.can_plant(plant_code) or public.can_ktdl(plant_code))', t);
+  end loop;
+  execute 'drop policy if exists doc_kho on public.weekly_counts';
+  execute 'create policy doc_kho on public.weekly_counts as restrictive for select to authenticated using (public.is_privileged() or public.can_plant(plant_code) or public.la_ktdl())';
+end $$;
+
+-- Kiểm: phải ra 5
+select count(*) as so_bang_da_khoa from pg_policies where policyname = 'doc_kho' and permissive = 'RESTRICTIVE';
