@@ -2054,6 +2054,18 @@
   .xll-bt{display:flex;gap:6px;flex-wrap:wrap}
   .xll-den{color:var(--red)!important}
   tr.xll-tr td{background:var(--t-red)}
+
+/* Phân hệ theo người dùng + xem như (07/12/2026) */
+.ph-wrap{overflow-x:auto}.ph-tbl th,.ph-tbl td{white-space:nowrap}.ph-o{text-align:center}
+.ph-co{color:var(--ok-ink);font-weight:800}.ph-ko{color:var(--muted)}
+.ph-ng{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line)}
+.ph-ng-t{min-width:0;flex:1}.ph-ten{font-weight:700}.ph-phu{color:var(--muted);font-size:12.5px;margin-top:2px;overflow-wrap:anywhere}
+.ph-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.ph-chip{font-size:11.5px;padding:3px 8px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);color:var(--ink)}
+.ph-chip-ko{color:var(--red)}
+.xn-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:990;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100% - 24px);padding:10px 14px;border-radius:14px;background:var(--accent);color:#2A1A00;font-weight:700;box-shadow:0 10px 30px -8px rgba(0,0,0,.45)}
+.xn-bar .btn{background:#2A1A00;color:#fff;border:0}
+.xn-t{font-size:13px}
 </style>
 <script>try{if(localStorage.getItem('appDark')==='1')document.documentElement.classList.add('dark');}catch(e){}</script>
 </head>
@@ -2664,7 +2676,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='0712-03';
+const APP_VER='0712-04';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -3284,7 +3296,7 @@ async function phieuTrenMayChu(sub){
   const daKy=!!(x.chu_ky&&typeof x.chu_ky==='object'&&Object.keys(x.chu_ky).length);
   return {cuaToi,giong:cuaToi&&soGiongNhau(x.items,sub.items),status:x.status||'',daKy};
 }
-async function outboxFlush(){
+async function outboxFlush(){if(_xemNhu)return;
   if(_dangFlush||!outbox.length||!sb)return;
   if(_dangTai){_flushCho=true;return;}   // đang tải dữ liệu — gửi ngay sau khi tải xong
   if(typeof navigator!=='undefined'&&navigator.onLine===false)return;
@@ -3739,6 +3751,7 @@ let reports=[];        // báo cáo quản trị do Kế toán viên tạo (Clau
 let shifts=[];         // phiếu bàn giao ca (tồn cuối ca -> đầu ca sau)
 let profiles=[];       // tài khoản người dùng (đồng bộ từ Supabase, cho admin phân quyền)
 let userPlants={};     // { user_id: [plant_code,...] } — plant distinct (giữ cho các màn cũ)
+let _xemNhu=null;      // admin đang "xem như" người khác: {goc:session gốc, tab, hub} — chỉ đọc (07/12/2026)
 let userWh={};         // { user_id: [{plant,sloc}] } — quyền tới từng kho (sloc); sloc=null nghĩa cả plant
 let dashPlantKK='';    // plant đang lọc ở dashboard Kiểm kê ('' = tất cả)
 let dashPeriodKK='';   // kỳ (tháng) đang lọc ở dashboard Kiểm kê ('' = tất cả tháng)
@@ -6020,6 +6033,10 @@ let sb=null;
    đụng các yêu cầu đăng nhập (/auth/v1/). Gia hạn trượt (phiên đăng nhập đã hết hẳn) thì trả nguyên lỗi như cũ. */
 let _dangGiaHan=null;
 async function fetchGiaHan(input,init){
+  /* XEM NHƯ NGƯỜI DÙNG (admin thử phân hệ): chỉ cho ĐỌC — mọi lệnh ghi bảng bị chặn tại đây (07/12/2026) */
+  if(_xemNhu){try{const m=String((init&&init.method)||(input&&input.method)||'GET').toUpperCase(),u=typeof input==='string'?input:(input&&input.url)||'';
+    if(m!=='GET'&&m!=='HEAD'&&u.indexOf('/rest/v1/')>=0&&u.indexOf('/rest/v1/rpc/')<0)
+      return new Response(JSON.stringify({message:'Đang xem như người dùng khác — chế độ chỉ xem, không ghi được.',code:'XEM_NHU'}),{status:403,headers:{'Content-Type':'application/json'}});}catch(e){}}
   const res=await fetch(input,init);
   try{egDem(input,res);}catch(e){}
   try{if((res.status===401||res.status===403)&&!_dangKhoaLai){const u0=typeof input==='string'?input:(input&&input.url)||'';
@@ -7985,11 +8002,9 @@ const NAV_GROUPS=[
   {label:'Theo dõi vận hành',   keys:['dieuhanh','phantich','progress']},
   {label:'Hệ thống',            keys:['danhba','users','audit','suco']},
 ];
-function renderNav(){
-  try{veNutNgonNgu();}catch(e){}
-  const n=$('#sbNav');n.innerHTML='';
-  /* Ngoại tuyến: chỉ mở tab Kiểm kê. Các tab khác (điều chuyển, duyệt phiếu) làm
-     việc trên số liệu phải tươi — cho vào bằng ảnh chụp cũ là mời thao tác sai. */
+/* Danh sách tab người đang đăng nhập (session) thấy — dùng chung cho thanh bên và màn
+   "Phân hệ theo người dùng" của admin (07/12/2026). */
+function tabsHienThi(){
   let mine=dangNgoaiTuyen
     ? ROLES[session.role].tabs.filter(t=>t==='kiemke')
     : ROLES[session.role].tabs;
@@ -8000,6 +8015,15 @@ function renderNav(){
     if(!coKhoBep())mine=mine.filter(t=>t!=='kiemketuan');
     else if(toanKhoBep())mine=mine.filter(t=>t!=='shift');
   }catch(e){}
+  /* Bỏ tab nhóm tự giấu (VD kế toán không thấy Điều hành) — đúng thứ thanh bên vẽ */
+  return mine.filter(k=>TABS[k]&&!NAV_GROUPS.some(g=>g.keys.includes(k)&&g.boKhi&&g.boKhi(k)&&!NAV_GROUPS.some(h=>h!==g&&h.keys.includes(k)&&!(h.boKhi&&h.boKhi(k)))));
+}
+function renderNav(){
+  try{veNutNgonNgu();}catch(e){}
+  const n=$('#sbNav');n.innerHTML='';
+  /* Ngoại tuyến: chỉ mở tab Kiểm kê. Các tab khác (điều chuyển, duyệt phiếu) làm
+     việc trên số liệu phải tươi — cho vào bằng ảnh chụp cũ là mời thao tác sai. */
+  const mine=tabsHienThi();
   try{const bk=document.getElementById('sbDoiKho');if(bk){bk.hidden=!(session&&_ufield(session.role));
     bk.classList.toggle('co-cho',!!(session&&ycdkCuaToi()));}}catch(e){}
   const used=new Set();
@@ -19408,6 +19432,102 @@ async function rejectUser(p){
   log('Từ chối tài khoản',(p.full_name||p.email)+(why?' · '+why:''));
   toast('Đã từ chối '+(p.full_name||p.email));renderNav();renderView();
 }
+
+/* ============================================================
+   PHÂN HỆ THEO NGƯỜI DÙNG + XEM NHƯ NGƯỜI DÙNG (admin, 07/12/2026)
+   Khoa: "chọn phân hệ đang có của app để xem mỗi user phân hệ đang hiện cái gì để test
+   và điều chỉnh". Bảng = đúng thứ thanh bên của người đó vẽ ra (dùng chung tabsHienThi).
+   "Xem như" đổi session sang người đó để mở thử từng màn; mọi lệnh ghi bảng bị chặn
+   trong fetchGiaHan nên không đụng dữ liệu thật.
+   ============================================================ */
+function phienCua(p){
+  const wh=((userWh&&userWh[p.id])||[]).map(w=>({plant:w.plant,sloc:w.sloc||null}));
+  const ses={maNv:p.ma_nv||null,role:p.role,name:p.full_name||p.email,plant:p.plant_code||null,sloc:p.sloc_code||null,email:p.email,uid:p.id,plants:[],wh:[]};
+  if(p.role==='admin'||p.role==='ketoan_vien')ses.plants=['*'];
+  else{ses.plants=[...new Set(wh.map(w=>w.plant))];ses.wh=wh;}
+  return ses;
+}
+function tabsCuaNguoi(p){
+  if(!p||!ROLES[p.role])return [];
+  const goc=session;try{session=phienCua(p);return tabsHienThi();}catch(e){return [];}finally{session=goc;}
+}
+function veXemNhuBar(){
+  let b=document.getElementById('xemNhuBar');
+  if(!_xemNhu){if(b)b.remove();return;}
+  if(!b){b=el('div','xn-bar');b.id='xemNhuBar';document.body.appendChild(b);}
+  b.innerHTML='';
+  b.appendChild(el('span','xn-t','👁 Đang xem như '+escHtml(session.name)+' · '+escHtml((ROLES[session.role]||{}).label||session.role)+' — chỉ xem, không ghi được'));
+  const x=el('button','btn btn-sm','Thoát, về tài khoản của tôi');x.onclick=()=>thoatXemNhu();b.appendChild(x);
+}
+function vaoXemNhu(p){
+  if(!session||session.role!=='admin'||_xemNhu)return;
+  if(!ROLES[p.role]){toast('Tài khoản này chưa có vai trò');return;}
+  _xemNhu={goc:session,tab:activeTab,hub:JSON.parse(JSON.stringify(hubOpen||{}))};
+  session=phienCua(p);
+  try{locTheoKho();}catch(e){}
+  for(const k in hubOpen)delete hubOpen[k];
+  const t=tabsHienThi();activeTab=t[0]||null;
+  try{$('#userName').textContent=session.name;$('#userRole').textContent=(ROLES[session.role]||{}).label||session.role;$('#userAv').textContent=initials(session.name);}catch(e){}
+  veXemNhuBar();renderNav();renderView();window.scrollTo(0,0);
+  toast('Đang xem như '+session.name+' — chỉ xem, các nút lưu sẽ báo không ghi được');
+}
+async function thoatXemNhu(){
+  if(!_xemNhu)return;
+  const x=_xemNhu,canTai=session.role==='ketoan_dl';
+  session=x.goc;_xemNhu=null;
+  for(const k in hubOpen)delete hubOpen[k];Object.assign(hubOpen,x.hub||{});
+  activeTab='users';hubOpen['users']='phanhe';
+  try{$('#userName').textContent=session.name;$('#userRole').textContent=(ROLES[session.role]||{}).label||session.role;$('#userAv').textContent=initials(session.name);}catch(e){}
+  veXemNhuBar();
+  if(canTai){try{await dbLoadAll();}catch(e){}}   // vai kế toán định lượng đã cắt dữ liệu theo kho — tải lại đủ
+  renderNav();renderView();
+}
+function renderPhanHe(view){
+  const dsTab=[...new Set(Object.values(ROLES).flatMap(r=>r.tabs))].filter(k=>TABS[k]);
+  // 1. Theo vai (mặc định trong code)
+  const c1=el('div','card');
+  c1.innerHTML='<div class="card-h"><div><div class="ct">Phân hệ theo vai trò</div><div class="cs">Mặc định của từng vai. Người phụ trách toàn kho bếp không có Bàn giao ca; không có kho bếp nào thì không có Kiểm kê tuần.</div></div></div>';
+  const w1=el('div','tbl-wrap no-cards ph-wrap');
+  let h='<table class="tbl ph-tbl"><thead><tr><th>Phân hệ</th>'+Object.keys(ROLES).map(r=>'<th>'+escHtml(ROLES[r].label)+'</th>').join('')+'</tr></thead><tbody>';
+  dsTab.forEach(k=>{h+='<tr><td>'+escHtml(TABS[k].label)+'</td>'+Object.keys(ROLES).map(r=>'<td class="ph-o">'+(ROLES[r].tabs.includes(k)?'<span class="ph-co">✓</span>':'<span class="ph-ko">—</span>')+'</td>').join('')+'</tr>';});
+  w1.innerHTML=h+'</tbody></table>';
+  const b1=el('div','card-b');b1.appendChild(w1);c1.appendChild(b1);view.appendChild(c1);
+  // 2. Theo từng người
+  const c2=el('div','card');c2.style.marginTop='14px';
+  c2.innerHTML='<div class="card-h"><div><div class="ct">Phân hệ từng người đang thấy</div><div class="cs">Đúng các mục trên thanh bên của người đó, tính theo vai và kho được gán. Bấm Xem như để mở app dưới tài khoản người đó (chỉ xem, không ghi được).</div></div></div>';
+  const b2=el('div','card-b');c2.appendChild(b2);view.appendChild(c2);
+  const tb=el('div','form-row');tb.style.marginBottom='10px';
+  const q=el('input','input f-grow');q.placeholder='Tìm tên, email, kho…';q.id='phTim';
+  const selV=el('select','input');selV.id='phVai';selV.innerHTML='<option value="">Mọi vai</option>'+Object.keys(ROLES).map(r=>'<option value="'+r+'">'+escHtml(ROLES[r].label)+'</option>').join('');
+  const selT=el('select','input');selT.id='phTab';selT.innerHTML='<option value="">Mọi phân hệ</option>'+dsTab.map(k=>'<option value="'+k+'">Có: '+escHtml(TABS[k].label)+'</option>').join('');
+  tb.appendChild(q);tb.appendChild(selV);tb.appendChild(selT);b2.appendChild(tb);
+  const ds=el('div','ph-ds');b2.appendChild(ds);
+  const nguoi=profiles.filter(p=>(p.status||'pending')==='active'&&ROLES[p.role]).map(p=>{
+    const wh=(userWh&&userWh[p.id])||[];
+    const kho=(p.role==='admin'||p.role==='ketoan_vien')?'Mọi kho':wh.map(w=>w.sloc?whName(w.plant,w.sloc):plantName(w.plant)+' (cả điểm bán)').join(', ')||'Chưa gán kho';
+    return {p,kho,tabs:tabsCuaNguoi(p)};});
+  const thuTu=Object.keys(ROLES);
+  const ve=()=>{
+    const qn=vnTerms(q.value);ds.innerHTML='';
+    const loc=nguoi.filter(x=>(!selV.value||x.p.role===selV.value)&&(!selT.value||x.tabs.includes(selT.value))
+      &&(!qn.length||vnAll(vnNorm((x.p.full_name||'')+' '+(x.p.email||'')+' '+x.kho),qn)));
+    ds.appendChild(el('div','list-hint',loc.length+' / '+nguoi.length+' người đang hoạt động'));
+    loc.sort((a,b)=>thuTu.indexOf(a.p.role)-thuTu.indexOf(b.p.role)||String(a.p.full_name||'').localeCompare(String(b.p.full_name||''),'vi'));
+    loc.forEach(x=>{
+      const r=el('div','ph-ng');
+      const tt=el('div','ph-ng-t');
+      tt.appendChild(el('div','ph-ten',escHtml(x.p.full_name||x.p.email||'')));
+      tt.appendChild(el('div','ph-phu',escHtml((ROLES[x.p.role]||{}).label||x.p.role)+' · '+escHtml(x.kho)));
+      const chips=el('div','ph-chips');
+      x.tabs.forEach(k=>chips.appendChild(el('span','ph-chip',escHtml(TABS[k].label))));
+      if(!x.tabs.length)chips.appendChild(el('span','ph-chip ph-chip-ko','Không có phân hệ nào'));
+      tt.appendChild(chips);r.appendChild(tt);
+      if(x.p.id!==session.uid){const bt=el('button','btn btn-sm btn-ghost','👁 Xem như');bt.onclick=()=>vaoXemNhu(x.p);r.appendChild(bt);}
+      ds.appendChild(r);
+    });
+  };
+  q.oninput=ve;selV.onchange=ve;selT.onchange=ve;ve();
+}
 function renderUsers(view){
   const pend=profiles.filter(p=>(p.status||'pending')!=='active').length;
   const head=el('div','usr-banner');
@@ -19420,6 +19540,7 @@ function renderUsers(view){
     renderHubView(view,'users',[
       {k:'list',ico:HIC.list,title:'Danh sách & phân quyền',sub:'Tìm người dùng, gán vai trò và điểm bán',n:pend?pend+' tài khoản chờ duyệt/khóa':'',warm:!!pend,render:()=>{}},
       {k:'tree',ico:HIC.eye,title:'Sơ đồ tổ chức',sub:'Xem ai phụ trách điểm bán nào theo cây',render:()=>{}},
+      {k:'phanhe',ico:HIC.eye,title:'Phân hệ theo người dùng',sub:'Mỗi người đang thấy phân hệ nào — bấm Xem như để mở thử app dưới tài khoản đó',render:()=>{}},
       {k:'doikho',ico:HIC.list,title:'Yêu cầu đổi kho',sub:'Người được điều chuyển chỗ làm tự xin kho mới — duyệt là gán kho mới, gỡ kho cũ',n:(()=>{const c=ycdkChoToi().length;return c?c+' yêu cầu chờ duyệt':'';})(),warm:ycdkChoToi().length>0,render:()=>{}},
     ]);
     return;
@@ -19427,10 +19548,11 @@ function renderUsers(view){
   const bar=el('div','hub-bar');
   const back=el('button','btn btn-ghost btn-sm','← Chọn việc khác');
   back.onclick=()=>{hubOpen['users']=null;userEdit=null;renderView();};
-  bar.appendChild(back);bar.appendChild(el('div','ht',hubOpen['users']==='tree'?'Sơ đồ tổ chức':hubOpen['users']==='doikho'?'Yêu cầu đổi kho':'Danh sách & phân quyền'));
+  bar.appendChild(back);bar.appendChild(el('div','ht',hubOpen['users']==='tree'?'Sơ đồ tổ chức':hubOpen['users']==='doikho'?'Yêu cầu đổi kho':hubOpen['users']==='phanhe'?'Phân hệ theo người dùng':'Danh sách & phân quyền'));
   view.appendChild(bar);
   if(hubOpen['users']==='tree'){renderUsersTree(view);return;}
   if(hubOpen['users']==='doikho'){ycdkVeDuyet(view,true);return;}
+  if(hubOpen['users']==='phanhe'){if(session.role!=='admin'){view.appendChild(el('div','note','Chỉ admin xem được mục này.'));return;}renderPhanHe(view);return;}
   // ---- toolbar ----
   const tb=el('div','usr-toolbar');
   tb.innerHTML=`<div class="usr-search"><span>🔍</span><input id="uSearch" placeholder="Tìm theo tên hoặc email…"></div>
