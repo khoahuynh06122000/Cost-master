@@ -253,14 +253,62 @@ try {
     return m;
   }
 
+  // ===== FILE HÀNG 0Đ + GIẢI TRÌNH CHÊNH LỆCH (Khoa 09/12/2026, app bản 0712-05) =====
+  // - File 0đ: kho bắt buộc (bảng kho_0d) mà kỳ đang kiểm chưa nạp file / chưa được kế toán miễn và chưa gửi kiểm kê
+  //   → bộ phận chưa gửi được số kiểm kê.
+  // - Giải trình: bảng chênh lệch agent đã đổ (cl_kho) còn Chờ bộ phận giải trình — ghi hạn, đánh dấu quá hạn;
+  //   kèm số kho đã gửi, đang chờ kế toán thẩm định. Chưa chạy SQL PHẦN 54 thì phần này im lặng.
+  const homNay = gioVN().toISOString().slice(0, 10);
+  const ngayVN = d => d ? d.slice(8, 10) + '/' + d.slice(5, 7) : '';
+  const kyVN = p => String(p || '').split('-').reverse().join('/');
+  let k0d = [], f0d = [], clk = [];
+  try { k0d = await q('kho_0d?select=plant_code,sloc_code,bat&bat=eq.true'); } catch (e) { console.warn('kho_0d:', e.message); }
+  if (k0d.length && activePeriod) {
+    try { f0d = await q(`file_0d?select=plant_code,sloc_code,ten_file,mien&period=eq.${activePeriod}`); } catch (e) { console.warn('file_0d:', e.message); }
+  }
+  try {
+    const tu = (() => { const [y, m] = homNay.split('-').map(Number); const d = new Date(Date.UTC(y, m - 4, 1)); return d.toISOString().slice(0, 7); })();
+    clk = await q(`cl_kho?select=plant_code,sloc_code,period,trang_thai,han,so_dong&period=gte.${tu}&trang_thai=in.(cho_gt,da_gui)`);
+  } catch (e) { console.warn('cl_kho:', e.message); }
+  function phan0d(bep) {
+    if (!k0d.length || !activePeriod) return null;
+    const moKy = new Set(openUnits.map(o => o.plant_code + '|' + o.sloc_code));
+    const thieu = k0d.filter(k => laBep(k.plant_code, k.sloc_code) === bep && moKy.has(k.plant_code + '|' + k.sloc_code)
+      && !khoDong.has(k.plant_code + '|' + k.sloc_code)
+      && !subOf(k.plant_code, k.sloc_code).length
+      && !f0d.some(f => f.plant_code === k.plant_code && f.sloc_code === k.sloc_code && (f.ten_file || f.mien)));
+    if (!thieu.length) return null;
+    return `📎 CHƯA NẠP FILE HÀNG 0Đ — KỲ ${perVN} (${thieu.length} kho)\nKho này phải nạp file 0đ ở màn Kiểm kê thì mới gửi được số kiểm kê:\n`
+      + thieu.map(k => `- ${whLabel(k.plant_code, k.sloc_code)}`).join('\n');
+  }
+  function phanCL(bep) {
+    const ds = clk.filter(k => laBep(k.plant_code, k.sloc_code) === bep);
+    const cho = ds.filter(k => k.trang_thai === 'cho_gt'), gui = ds.filter(k => k.trang_thai === 'da_gui');
+    if (!cho.length && !gui.length) return null;
+    const qh = k => !!(k.han && homNay > k.han);
+    const dong = ['📝 GIẢI TRÌNH CHÊNH LỆCH KIỂM KÊ'];
+    if (cho.length) {
+      dong.push('', `🔴 CHƯA GỬI GIẢI TRÌNH (${cho.length} kho):`);
+      cho.sort((a, b) => (qh(b) - qh(a)) || String(a.han || '9').localeCompare(String(b.han || '9')))
+        .forEach(k => dong.push(`- ${whLabel(k.plant_code, k.sloc_code)} — kỳ ${kyVN(k.period)} · ${k.so_dong || 0} dòng lệch`
+          + (k.han ? (qh(k) ? ` · ⛔ QUÁ HẠN (hạn ${ngayVN(k.han)})` : ` · hạn ${ngayVN(k.han)}`) : '')));
+      dong.push('Vào app → Kiểm kê → thẻ "Chênh lệch cần giải trình", ghi lý do từng dòng rồi bấm Gửi kế toán.');
+    }
+    if (gui.length) {
+      dong.push('', `🟡 ĐÃ GỬI · CHỜ KẾ TOÁN THẨM ĐỊNH (${gui.length} kho):`);
+      gui.forEach(k => dong.push(`- ${whLabel(k.plant_code, k.sloc_code)} — kỳ ${kyVN(k.period)}`));
+    }
+    return dong.join('\n');
+  }
+
   // Nhắc duyệt phiếu điều chuyển ĐÃ CHUYỂN sang 17h (Vercel Cron -> api/nhac-dc.js + lib/nhac-dc.js, Khoa 23/11/2026):
   // lịch GitHub trễ 6–8 tiếng nên tin 8h thực tế tới 14h30–15h30 và tag cả phiếu vừa lập vài phút.
 
   // Bếp chỉ báo bếp, NH chỉ báo NH — mỗi nhóm một link Teams.
   const tuanBep = await phanTuan();
   const nhom = [
-    { ten: 'BẾP',      url: FLOW_BEP, ds: units.filter(u =>  laBep(u.p, u.s)), them: [tuanBep] },
-    { ten: 'NHÀ HÀNG', url: FLOW,     ds: units.filter(u => !laBep(u.p, u.s)), them: [] },
+    { ten: 'BẾP',      url: FLOW_BEP, ds: units.filter(u =>  laBep(u.p, u.s)), them: [phan0d(true), phanCL(true), tuanBep] },
+    { ten: 'NHÀ HÀNG', url: FLOW,     ds: units.filter(u => !laBep(u.p, u.s)), them: [phan0d(false), phanCL(false)] },
   ];
   for (const g of nhom) {
     const msg = [dungTin(g.ten, g.ds), ...g.them].filter(Boolean).join('\n\n━━━━━━━━━━━━\n\n');
