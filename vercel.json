@@ -15,12 +15,16 @@
       "schedule": "0 23 * * *"
     },
     {
-      "path": "/api/bot?viec=sang",
+      "path": "/api/bot?viec=report",
       "schedule": "0 1 * * *"
     },
     {
+      "path": "/api/bot?viec=canh-bao",
+      "schedule": "12 1 * * *"
+    },
+    {
       "path": "/api/bot?viec=chieu",
-      "schedule": "0 10 * * *"
+      "schedule": "8 10 * * *"
     }
   ],
   "functions": {
