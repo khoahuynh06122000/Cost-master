@@ -2751,7 +2751,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1012-06';
+const APP_VER='1012-07';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -8142,7 +8142,7 @@ async function sapTaiDs(){
 function daySapMan(v){
   if(_sapHen){clearTimeout(_sapHen);_sapHen=null;}
   const host=el('div');v.appendChild(host);
-  if(!_sapDs||Date.now()-_sapTai>8000){
+  if(!_sapDs||Date.now()-_sapTai>15000){
     host.appendChild(el('div','list-hint',L('Đang tải…')));
     sapTaiDs().then(()=>{if(activeTab==='kiemke'&&hubOpen&&hubOpen['kiemkeDash']==='daysap')renderView();})
       .catch(e=>{host.innerHTML='';host.appendChild(el('div','note','<div>'+escHtml(_sapOK?L('Chưa tải được danh sách — kiểm tra mạng rồi mở lại.'):L('Bảng lệnh đẩy SAP chưa có trên máy chủ — chạy SQL PHẦN 56.'))+'</div>'));console.warn('sap_lenh',e);});
@@ -8156,8 +8156,8 @@ function daySapMan(v){
   b.appendChild(nt);
   const agL=el('div','cl-kpi');const agB=el('span','cl-nh');
   if(!ag||!ag.chay_at){agB.className='cl-nh no';agB.textContent=L('Agent trên máy anh chưa chạy lần nào');}
-  else{const p=(Date.now()-new Date(ag.chay_at).getTime())/60000;agB.className='cl-nh '+(p<=5?'ok':'no');
-    agB.textContent=(p<=5?L('Agent đang trực'):L('Agent không phản hồi — máy tắt hoặc chưa cài lịch'))+' · '+L('lần cuối')+' '+fmt(ag.chay_at)+(ag.ten_file?' · '+ag.ten_file:'');}
+  else{const p=(Date.now()-new Date(ag.chay_at).getTime())/60000;agB.className='cl-nh '+(p<=25?'ok':'no');
+    agB.textContent=(p<=25?L('Agent đang trực'):L('Agent không phản hồi — máy tắt, ngoài giờ 6h–23h hoặc chưa cài lịch'))+' · '+L('lần cuối')+' '+fmt(ag.chay_at)+(ag.ten_file?' · '+ag.ten_file:'');}
   agL.appendChild(agB);b.appendChild(agL);
   const bar=el('div','form-row');bar.style.cssText='flex-wrap:wrap;gap:8px;margin:6px 0';
   const rf=el('button','btn btn-ghost btn-sm','↻ '+L('Tải lại'));rf.type='button';rf.onclick=()=>{_sapTai=0;renderView();};
@@ -8167,7 +8167,7 @@ function daySapMan(v){
   if(!ls.length)b.appendChild(el('div','list-hint',L('Chưa có file nào trong thư mục chờ đẩy.')));
   ls.forEach(x=>b.appendChild(sapThe(x)));
   if(ds.some(x=>['cho_sim','cho_post','dang_chay'].includes(x.trang_thai))){
-    _sapHen=setTimeout(()=>{_sapHen=null;if(activeTab==='kiemke'&&hubOpen&&hubOpen['kiemkeDash']==='daysap'&&!document.hidden){_sapTai=0;renderView();}},10000);
+    _sapHen=setTimeout(()=>{_sapHen=null;if(activeTab==='kiemke'&&hubOpen&&hubOpen['kiemkeDash']==='daysap'&&!document.hidden){_sapTai=0;renderView();}},20000);
   }
 }
 function sapThe(x){
