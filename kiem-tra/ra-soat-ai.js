@@ -131,7 +131,7 @@ const GAPS = {
 const REGIONS = [
   [1190, 2030, 'L, dichMan, datNgonNgu, veNutNgonNgu, laLoiMang, datMang … pendingForMe, dcKindLabel, dcSig (i18n lõi, mạng/hàng đợi, tiểu kho, quyền, phiếu ĐC)'],
   [2031, 3023, 'dcFindDup, dcCleanDups, dcWhoApproves, dcStepLine, learnMaterials … nhanTamTinh, dkCuaPhieu, inventoryFlow (tồn đầu kỳ, công thức xuất)'],
-  [3024, 3701, 'clKey, clNoteKey, clSub, clRows … dbLoadAll, applyDeepLinkKK, vaoAppNgoaiTuyen, enterApp (chênh lệch kho, nạp dữ liệu, đăng nhập)'],
+  [3024, 3701, 'dbLoadAll, applyDeepLinkKK, vaoAppNgoaiTuyen, enterApp (nạp dữ liệu, đăng nhập)'],
   [3702, 4656, 'doLogout, renderNav, renderView … clXemTruoc, clFormDoanhThu, clBang (điều hướng, dashboard, đọc xlsx khổng lồ, chênh lệch)'],
   [4657, 5521, 'pendingSub, barBlock, dashFilterCard, downloadTemplateXlsx, templateRowsFor, renderKKUpload, commitKKUpload … dcMaPhieu, dcGhiChu, dcDashList'],
   [5522, 6758, 'renderOpeningDash, opDashList, showOpeningDetail … maCuaKhoNay, khoCuaDiemBan, renderCountSheet (tồn đầu kỳ, mở kỳ, màn kiểm đếm)'],

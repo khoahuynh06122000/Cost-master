@@ -608,3 +608,29 @@ end $$;
 select (select count(*) from information_schema.tables where table_schema = 'public' and table_name in ('kho_0d', 'file_0d', 'cl_kho', 'cl_dong', 'cl_chung_tu')) as so_bang,
        (select count(*) from public.kho_0d where bat) as so_kho_0d,
        (select count(*) from pg_trigger where tgname in ('file_0d_rao', 'cl_kho_rao', 'cl_dong_rao')) as so_trigger;
+
+-- ============================================================
+-- PHẦN 55 — XOÁ BẢNG CỦA PHÂN HỆ "CHÊNH LỆCH KHO" CŨ — 10/12/2026, bản 1012-05
+-- Khoa bỏ phân hệ trên app (định lượng món, doanh thu POS, vé buffet, giải trình cũ, đối chiếu NXT SAP).
+-- Chênh lệch giờ đổ bằng agent trên máy → bảng cl_kho / cl_dong (PHẦN 54) — KHÔNG đụng.
+-- XOÁ VĨNH VIỄN, không hoàn tác được. Muốn giữ bản sao thì tải CSV từng bảng trên Supabase trước khi chạy.
+-- ============================================================
+-- Bước 1 — xem còn bao nhiêu dòng (chạy riêng, đọc trước khi xoá)
+select 'recipes' bang, count(*) from public.recipes
+union all select 'sales_usage', count(*) from public.sales_usage
+union all select 'variance_notes', count(*) from public.variance_notes
+union all select 'pos_diem_ban', count(*) from public.pos_diem_ban
+union all select 'buffet_khach', count(*) from public.buffet_khach
+union all select 'sap_nxt', count(*) from public.sap_nxt;
+
+-- Bước 2 — xoá
+drop table if exists public.recipes cascade;
+drop table if exists public.sales_usage cascade;
+drop table if exists public.variance_notes cascade;
+drop table if exists public.pos_diem_ban cascade;
+drop table if exists public.buffet_khach cascade;
+drop table if exists public.sap_nxt cascade;
+
+-- Kiểm — phải ra 0
+select count(*) from information_schema.tables where table_schema = 'public'
+  and table_name in ('recipes','sales_usage','variance_notes','pos_diem_ban','buffet_khach','sap_nxt');
