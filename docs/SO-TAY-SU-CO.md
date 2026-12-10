@@ -3,7 +3,7 @@
 > File này do bot **tự xuất** từ bảng `so_tay` + `su_co` sau mỗi lượt kiểm (8h, 17h). **Đừng sửa tay** — sửa trong app:
 > *Sự cố hệ thống → Sổ tay & bài học* (chỉ admin). Bài học có **dấu hiệu nhận diện** thì bot tự báo ♻️ TÁI PHÁT khi lỗi quay lại.
 
-Cập nhật: 08:42 07/12/2026 · 10 hướng dẫn · 37 bài học · 24 sự cố 30 ngày
+Cập nhật: 15:42 10/12/2026 · 10 hướng dẫn · 38 bài học · 24 sự cố 30 ngày
 
 ## Mục lục
 - [Hướng dẫn xử lý](#hướng-dẫn-xử-lý)
@@ -94,6 +94,15 @@ Cập nhật: 08:42 07/12/2026 · 10 hướng dẫn · 37 bài học · 24 sự 
 
 ## Bài học đã sửa
 
+### Máy bộ phận không thấy kế toán trả lại bảng giải trình hoặc miễn file 0đ
+
+- **Sửa:** 09/12/2026 · bản `0912-02`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Kế toán trả lại bảng giải trình / bấm miễn file 0đ nhưng máy bộ phận vẫn hiện trạng thái cũ, không gõ được giải trình hoặc vẫn bị chặn gửi kiểm kê cho tới khi tải lại app.
+- **Nguyên nhân gốc:** Bảng cl_kho và file_0d chỉ tải lúc mở app, không nằm trong vòng đồng bộ tăng dần 2 phút; màn giải trình dùng trạng thái trên máy.
+- **Cách sửa:** Thêm clF0DongBo() hỏi dòng đổi sau mốc updated_at mỗi lượt 2 phút; mở bảng thì lấy trạng thái cl_kho từ máy chủ; trả lại bảng có điều kiện trạng thái.
+- **Chặn tái phát:** Bảng mới mà nhiều người cùng thao tác thì phải nằm trong vòng đồng bộ (tăng dần theo updated_at) và màn thao tác phải đọc trạng thái mới từ máy chủ trước khi cho ghi.
+
 ### Bot kiểm tra app hằng tuần báo đỏ oan 3 tuần liền
 
 - **Sửa:** 04/12/2026 · bản `0212-01`
@@ -132,15 +141,6 @@ Cập nhật: 08:42 07/12/2026 · 10 hướng dẫn · 37 bài học · 24 sự 
 - **Chặn tái phát:** So ảnh với SAP phải xét cả kiểu lỗi của máy đọc (lệch dòng, đọc nhầm mã) trước khi báo bộ phận lệch hàng
 - **Dấu hiệu nhận diện (bot canh):** `Máy đọc ảnh lệch dòng`
 
-### Phiếu ghi một mã hai dòng cùng số bị mất một dòng khi đối chiếu SAP
-
-- **Sửa:** 29/11/2026 · bản `2911-02`
-- **Mức:** 🟡 NHẸ
-- **Triệu chứng:** NH Bulgogi_Bếp cà rốt ảnh 3 mà SAP 6 (3 + 3), tỏi 2 / SAP 4 — báo lệch dù phiếu giấy có đủ hai dòng
-- **Nguyên nhân gốc:** mã dòng đối chiếu ghép ngày + mã + số lượng, hai dòng giống hệt nhau trong cùng một lần quét đè lên nhau
-- **Cách sửa:** dcnGhiAnh cộng các dòng cùng ngày + mã của lần quét trước khi lưu; thêm thẻ việc "Đối chiếu ảnh phiếu ↔ SAP (mọi kho)" ở Điều chuyển của kế toán/admin: bảng mọi kho (lệch, chỉ ảnh, chờ SAP, khớp, ngày có SAP không có ảnh, ảnh gần nhất), bấm kho mở khung đối chiếu, Excel mọi kho một file
-- **Chặn tái phát:** Khoá chống trùng không được dựa vào số lượng khi hai dòng hợp lệ có thể cùng số — gộp theo khoá nghiệp vụ trước rồi mới tạo khoá
-
 ### Đối chiếu ảnh phiếu với SAP báo lệch / chỉ có trên ảnh oan
 
 - **Sửa:** 29/11/2026 · bản `2911-01`
@@ -149,6 +149,15 @@ Cập nhật: 08:42 07/12/2026 · 10 hướng dẫn · 37 bài học · 24 sự 
 - **Nguyên nhân gốc:** (1) trạng thái chốt cứng lúc lô SAP đầu tiên về, máy chủ chỉ xét lại dòng chờ SAP nên mã ở lô sau nằm im ở "chỉ có trên ảnh" (83/87 thực ra đã khớp); (2) mỗi dòng ảnh so với TỔNG SAP — phiếu ghi một mã hai dòng (bánh dày 250 + 20) bị báo lệch dù tổng bằng SAP
 - **Cách sửa:** app tính lại trạng thái theo số SAP đang có (dcnTinhLai), gộp dòng ảnh cùng ngày + mã rồi so tổng; máy chủ xét lại cả chi_anh / lech và cũng cộng dòng ảnh; mỗi mục hiện giờ quét ảnh + giờ lên từng dòng SAP, đánh dấu SAP bổ sung ở lượt đẩy sau; chia mục 1-2-3, mục trước 25/11 hoặc quá 7 ngày thu gọn; nút tải Excel đối chiếu 2 sheet. BHARATA còn 0 mục cần xử lý
 - **Chặn tái phát:** Trạng thái đối chiếu phải tính lại mỗi khi dữ liệu nguồn đổi, không chốt lúc ghi; so số luôn so TỔNG cùng ngày + cùng mã ở cả hai bên
+
+### Phiếu ghi một mã hai dòng cùng số bị mất một dòng khi đối chiếu SAP
+
+- **Sửa:** 29/11/2026 · bản `2911-02`
+- **Mức:** 🟡 NHẸ
+- **Triệu chứng:** NH Bulgogi_Bếp cà rốt ảnh 3 mà SAP 6 (3 + 3), tỏi 2 / SAP 4 — báo lệch dù phiếu giấy có đủ hai dòng
+- **Nguyên nhân gốc:** mã dòng đối chiếu ghép ngày + mã + số lượng, hai dòng giống hệt nhau trong cùng một lần quét đè lên nhau
+- **Cách sửa:** dcnGhiAnh cộng các dòng cùng ngày + mã của lần quét trước khi lưu; thêm thẻ việc "Đối chiếu ảnh phiếu ↔ SAP (mọi kho)" ở Điều chuyển của kế toán/admin: bảng mọi kho (lệch, chỉ ảnh, chờ SAP, khớp, ngày có SAP không có ảnh, ảnh gần nhất), bấm kho mở khung đối chiếu, Excel mọi kho một file
+- **Chặn tái phát:** Khoá chống trùng không được dựa vào số lượng khi hai dòng hợp lệ có thể cùng số — gộp theo khoá nghiệp vụ trước rồi mới tạo khoá
 
 ### Trang Kiểm soát số liệu mở rất chậm
 
@@ -169,15 +178,14 @@ Cập nhật: 08:42 07/12/2026 · 10 hướng dẫn · 37 bài học · 24 sự 
 - **Chặn tái phát:** Mọi lần tải lại do app tự gọi phải bỏ qua beforeunload và có đường thử lại; cờ "đang làm" phải có lối gỡ khi việc không xảy ra.
 - **Dấu hiệu nhận diện (bot canh):** `Số kiểm chưa được đưa lên hệ thống do mạng không ổn định`
 
-### Đang nhập mã PIN thì app tự xoá số, quay về số đầu
+### Tải PDF biên bản / phiếu thì chữ ký bị mất, chỉ còn một nét nhỏ
 
-- **Sửa:** 26/11/2026 · bản `2611-09`
-- **Mức:** 🟡 NHẸ
-- **Triệu chứng:** Nhập tới số thứ 4–5 của mã PIN thì các chấm tự xoá, phải nhập lại từ đầu
-- **Nguyên nhân gốc:** Vừa đẩy bản mới thì bot nâng mốc phiên bản tối thiểu; app đang ở màn PIN bản cũ gặp lỗi CAN_CAP_NHAT / kiểm phiên bản rồi tự tải lại trang sau 1,5 giây, mất số đang nhập
-- **Cách sửa:** pinQua hỏi ver_toi_thieu TRƯỚC khi hiện màn PIN, có bản mới thì tải lại ngay; nếu vẫn phải tải lại lúc đang ở màn PIN thì khoá bàn phím và báo rõ lý do
-- **Chặn tái phát:** Mọi bước có thể tự tải lại trang phải chạy trước khi người dùng bắt đầu nhập liệu, không chen ngang lúc đang gõ
-- **Dấu hiệu nhận diện (bot canh):** `Có bản mới — app đang tải lại`
+- **Sửa:** 26/11/2026 · bản `2611-15`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Ô Đại diện kế toán / Đại diện kiểm kê trong file PDF chỉ hiện một mẩu nét (dấu <, một gạch), tên và mã băm vẫn có
+- **Nguyên nhân gốc:** Chữ ký là SVG viewBox 600x220 thu nhỏ bằng CSS; html2canvas không áp viewBox nên vẽ ở kích thước gốc rồi cắt theo ô ký, chỉ còn góc trên bên trái
+- **Cách sửa:** Trước khi chụp, tự vẽ từng chữ ký (Path2D) thành ảnh PNG đúng kích thước ô ký, thay vào chỗ SVG
+- **Chặn tái phát:** Nội dung đưa vào html2canvas không dùng SVG có viewBox — đổi sang ảnh raster đúng kích thước trước khi chụp
 
 ### Cảnh báo khẩn Egress Supabase tự tắt sau ngày ân hạn ghi cứng
 
@@ -206,6 +214,16 @@ Cập nhật: 08:42 07/12/2026 · 10 hướng dẫn · 37 bài học · 24 sự 
 - **Cách sửa:** Bật login-nhe cho mọi máy, bỏ filter ảnh nền, bỏ nghiêng theo chuột; batBuocChuKy chạy sau enterApp (hộp vẽ phủ kín màn, vẫn bắt buộc)
 - **Chặn tái phát:** Màn đăng nhập không dùng lớp phủ toàn màn chạy liên tục, filter hay hiệu ứng theo chuột; mọi kiểm tra thêm khi vào app chạy sau enterApp, không chặn trước
 
+### Đang nhập mã PIN thì app tự xoá số, quay về số đầu
+
+- **Sửa:** 26/11/2026 · bản `2611-09`
+- **Mức:** 🟡 NHẸ
+- **Triệu chứng:** Nhập tới số thứ 4–5 của mã PIN thì các chấm tự xoá, phải nhập lại từ đầu
+- **Nguyên nhân gốc:** Vừa đẩy bản mới thì bot nâng mốc phiên bản tối thiểu; app đang ở màn PIN bản cũ gặp lỗi CAN_CAP_NHAT / kiểm phiên bản rồi tự tải lại trang sau 1,5 giây, mất số đang nhập
+- **Cách sửa:** pinQua hỏi ver_toi_thieu TRƯỚC khi hiện màn PIN, có bản mới thì tải lại ngay; nếu vẫn phải tải lại lúc đang ở màn PIN thì khoá bàn phím và báo rõ lý do
+- **Chặn tái phát:** Mọi bước có thể tự tải lại trang phải chạy trước khi người dùng bắt đầu nhập liệu, không chen ngang lúc đang gõ
+- **Dấu hiệu nhận diện (bot canh):** `Có bản mới — app đang tải lại`
+
 ### Bấm Phiếu PDF / Biên bản PDF mở ra mà không tải về được
 
 - **Sửa:** 26/11/2026 · bản `2611-14`
@@ -215,14 +233,14 @@ Cập nhật: 08:42 07/12/2026 · 10 hướng dẫn · 37 bài học · 24 sự 
 - **Cách sửa:** Dựng file .pdf ngay trên máy (html2canvas + jsPDF tải lười từ cdnjs), mỗi phiếu một trang A4, trang dài ngắt đúng ranh giới dòng; máy tính tải thẳng, điện thoại hiện hộp Tải về máy / Chia sẻ
 - **Chặn tái phát:** Tính năng "tải file" phải ra file thật (Blob + tải về / chia sẻ), không dựa vào hộp in của trình duyệt
 
-### Tải PDF biên bản / phiếu thì chữ ký bị mất, chỉ còn một nét nhỏ
+### Cổng gửi thông báo nhận địa chỉ bất kỳ + vài chỗ dễ thiếu dữ liệu
 
-- **Sửa:** 26/11/2026 · bản `2611-15`
+- **Sửa:** 26/11/2026 · bản `2611-01`
 - **Mức:** 🟠 NẶNG
-- **Triệu chứng:** Ô Đại diện kế toán / Đại diện kiểm kê trong file PDF chỉ hiện một mẩu nét (dấu <, một gạch), tên và mã băm vẫn có
-- **Nguyên nhân gốc:** Chữ ký là SVG viewBox 600x220 thu nhỏ bằng CSS; html2canvas không áp viewBox nên vẽ ở kích thước gốc rồi cắt theo ô ký, chỉ còn góc trên bên trái
-- **Cách sửa:** Trước khi chụp, tự vẽ từng chữ ký (Path2D) thành ảnh PNG đúng kích thước ô ký, thay vào chỗ SVG
-- **Chặn tái phát:** Nội dung đưa vào html2canvas không dùng SVG có viewBox — đổi sang ảnh raster đúng kích thước trước khi chụp
+- **Triệu chứng:** agent rà soát báo push-send không kiểm endpoint, opening_stock đọc không phân trang, model Claude sai tên, nhập kho SAP cập nhật từng dòng dễ quá 60 giây
+- **Nguyên nhân gốc:** push-send gọi fetch tới mọi URL client gửi lên; opening_stock dùng select('*') một lần (cắt ở 1.000 dòng); claude-sonnet-5 không tồn tại; vòng for await tuần tự
+- **Cách sửa:** push-send chỉ gửi tới máy chủ Web Push chuẩn (https, FCM/WNS/Apple/Mozilla, không cổng lạ); opening_stock qua fetchAllRows; model claude-sonnet-5-5; nhap-kho-sap chayGioi 8 lệnh song song; vercel.json thêm nosniff, X-Frame-Options SAMEORIGIN, Referrer-Policy
+- **Chặn tái phát:** cổng /api gọi ra ngoài theo địa chỉ client gửi phải có danh sách cho phép; mọi bảng có thể vượt 1.000 dòng đọc qua fetchAllRows; vòng ghi Supabase trong hàm Vercel chạy song song có giới hạn
 
 ### Bot cảnh báo nhiễu vì sổ lỗi ghi cả thông báo chặn nghiệp vụ
 
@@ -232,15 +250,6 @@ Cập nhật: 08:42 07/12/2026 · 10 hướng dẫn · 37 bài học · 24 sự 
 - **Nguyên nhân gốc:** ghiLoiApp ghi MỌI errBox và mọi window.onerror, kể cả hộp chặn đúng luật và lỗi script khác nguồn (trình duyệt giấu chi tiết)
 - **Cách sửa:** LOI_KHONG_GHI bỏ 5 tiêu đề chặn nghiệp vụ / báo mất mạng; bỏ "Script error." không chi tiết
 - **Chặn tái phát:** hộp báo chặn đúng luật thêm tiêu đề vào LOI_KHONG_GHI; sổ lỗi chỉ dành cho lỗi thật
-
-### Cổng gửi thông báo nhận địa chỉ bất kỳ + vài chỗ dễ thiếu dữ liệu
-
-- **Sửa:** 26/11/2026 · bản `2611-01`
-- **Mức:** 🟠 NẶNG
-- **Triệu chứng:** agent rà soát báo push-send không kiểm endpoint, opening_stock đọc không phân trang, model Claude sai tên, nhập kho SAP cập nhật từng dòng dễ quá 60 giây
-- **Nguyên nhân gốc:** push-send gọi fetch tới mọi URL client gửi lên; opening_stock dùng select('*') một lần (cắt ở 1.000 dòng); claude-sonnet-5 không tồn tại; vòng for await tuần tự
-- **Cách sửa:** push-send chỉ gửi tới máy chủ Web Push chuẩn (https, FCM/WNS/Apple/Mozilla, không cổng lạ); opening_stock qua fetchAllRows; model claude-sonnet-5-5; nhap-kho-sap chayGioi 8 lệnh song song; vercel.json thêm nosniff, X-Frame-Options SAMEORIGIN, Referrer-Policy
-- **Chặn tái phát:** cổng /api gọi ra ngoài theo địa chỉ client gửi phải có danh sách cho phép; mọi bảng có thể vượt 1.000 dòng đọc qua fetchAllRows; vòng ghi Supabase trong hàm Vercel chạy song song có giới hạn
 
 ### Bot báo cáo 8h và bot cảnh báo chạy trễ nhiều tiếng
 
@@ -297,15 +306,6 @@ Cập nhật: 08:42 07/12/2026 · 10 hướng dẫn · 37 bài học · 24 sự 
 - **Cách sửa:** Bỏ mix-blend-mode và filter blur/drop-shadow trên lớp chuyển động (gradient vốn đã mờ; cột sáng dùng mask), vệt sáng chạy bằng transform, will-change cho lớp dịch theo chuột, JS đặt transform thẳng lên 6 lớp nền và biến đèn chuột lên đúng phần tử đèn
 - **Chặn tái phát:** Hiệu ứng chạy liên tục chỉ animate transform/opacity; không đặt mix-blend-mode hay filter blur lên lớp toàn màn đang chuyển động; không đổi biến CSS trên phần tử cha lớn mỗi khung hình
 
-### Bot cảnh báo báo lúc 3h sáng, một phiếu báo thành nhiều tin, gắn nhầm nhãn tái phát
-
-- **Sửa:** 17/11/2026 · bản `1611-22`
-- **Mức:** 🟠 NẶNG
-- **Triệu chứng:** Telegram nhận tin lúc 3h sáng; một phiếu ghi trùng nhiều mã thành nhiều tin KHẨN; tin ghi đã sửa ở bản 2409-11 mà vẫn báo khẩn; bot học từ commit lỗi All object keys must match
-- **Nguyên nhân gốc:** GitHub chạy lịch trễ (lịch 17h chạy lúc 3h); sổ trùng gom theo từng dòng mã thay vì theo phiếu; bài học khớp theo đầu mã dấu hiệu (so_trung|, so_thieu|) nên mọi sổ trùng / thiếu đều bị gắn tái phát; sổ lấy theo ngày ghi sổ nên phiếu ghi lùi kỳ cũ bị coi là thiếu dòng; insert nhiều bài học thiếu khoá
-- **Cách sửa:** Lượt chạy theo lịch ngoài khung 7–12h và 16–21h thì bỏ qua; gom sổ trùng theo phiếu (một tin, liệt kê các mã); lấy sổ theo lúc ghi + hỏi lại sổ của đúng phiếu trước khi báo thiếu; bài học chỉ khớp câu lỗi người dùng; chuẩn hoá đủ khoá khi ghi bài học
-- **Chặn tái phát:** Báo động phải gom theo đối tượng nghiệp vụ (phiếu, kho), không theo từng dòng; nhãn tái phát chỉ dùng khi đúng câu lỗi cũ quay lại; bot theo lịch phải tự kiểm khung giờ
-
 ### Bot báo 18 phiếu sổ thiếu dòng oan vì chỉ đọc 1.000 dòng sổ
 
 - **Sửa:** 17/11/2026 · bản `1611-22`
@@ -314,6 +314,15 @@ Cập nhật: 08:42 07/12/2026 · 10 hướng dẫn · 37 bài học · 24 sự 
 - **Nguyên nhân gốc:** Bot đọc transfers một lần — Supabase chỉ trả tối đa 1.000 dòng nên phần sổ còn lại bị coi là thiếu; GitHub chạy lịch mỗi giờ thực tế 5–9 tiếng một lần nhưng ngưỡng báo là 3 tiếng
 - **Cách sửa:** Hàm qDu đọc đủ mọi trang (limit 1000 + offset, sắp theo khoá ổn định) cho sổ, phiếu, lỗi, Egress; ngưỡng bot tự huỷ phiếu 14 giờ
 - **Chặn tái phát:** Mọi truy vấn bảng có thể quá 1.000 dòng — kể cả trong bot / agent — phải phân trang; ngưỡng giám sát lịch GitHub phải tính độ trễ thực tế
+
+### Bot cảnh báo báo lúc 3h sáng, một phiếu báo thành nhiều tin, gắn nhầm nhãn tái phát
+
+- **Sửa:** 17/11/2026 · bản `1611-22`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Telegram nhận tin lúc 3h sáng; một phiếu ghi trùng nhiều mã thành nhiều tin KHẨN; tin ghi đã sửa ở bản 2409-11 mà vẫn báo khẩn; bot học từ commit lỗi All object keys must match
+- **Nguyên nhân gốc:** GitHub chạy lịch trễ (lịch 17h chạy lúc 3h); sổ trùng gom theo từng dòng mã thay vì theo phiếu; bài học khớp theo đầu mã dấu hiệu (so_trung|, so_thieu|) nên mọi sổ trùng / thiếu đều bị gắn tái phát; sổ lấy theo ngày ghi sổ nên phiếu ghi lùi kỳ cũ bị coi là thiếu dòng; insert nhiều bài học thiếu khoá
+- **Cách sửa:** Lượt chạy theo lịch ngoài khung 7–12h và 16–21h thì bỏ qua; gom sổ trùng theo phiếu (một tin, liệt kê các mã); lấy sổ theo lúc ghi + hỏi lại sổ của đúng phiếu trước khi báo thiếu; bài học chỉ khớp câu lỗi người dùng; chuẩn hoá đủ khoá khi ghi bài học
+- **Chặn tái phát:** Báo động phải gom theo đối tượng nghiệp vụ (phiếu, kho), không theo từng dòng; nhãn tái phát chỉ dùng khi đúng câu lỗi cũ quay lại; bot theo lịch phải tự kiểm khung giờ
 
 ### Bản kiểm PIN lưu trên máy có thể bị dò offline
 
