@@ -701,3 +701,41 @@ create trigger sap_lenh_rao before update on public.sap_lenh for each row execut
 select (select count(*) from information_schema.tables where table_schema = 'public' and table_name = 'sap_lenh') as so_bang,
        (select count(*) from pg_policies where tablename = 'sap_lenh') as so_policy,
        (select count(*) from pg_trigger where tgname = 'sap_lenh_rao') as so_trigger;
+
+-- ============================================================
+-- PHẦN 57 — PHÂN LOẠI DÒNG GIẢI TRÌNH + ĐIỀU CHUYỂN THEO GIẢI TRÌNH (Z55) — 10/12/2026, bản 1012-09
+-- Admin / kế toán phân loại dòng đã đồng ý: dieu_chuyen (đưa vào file Z55) · tiec (hàng tiệc / chi phí chưa treo) · khac.
+-- dc = [{code, ngay 'YYYY-MM-DD', tu 'plant|sloc', den 'plant|sloc', sl, may (máy đề xuất)}]. Bộ phận KHÔNG sửa được 2 cột này.
+-- ============================================================
+alter table public.cl_dong add column if not exists phan_loai text;
+alter table public.cl_dong add column if not exists dc jsonb;
+create index if not exists cl_dong_pl_idx on public.cl_dong (period, phan_loai);
+
+create or replace function public.cl_dong_rao() returns trigger
+language plpgsql as $fn$
+declare tt text;
+begin
+  new.updated_at := now();
+  if auth.uid() is null or coalesce(auth.role(), '') = 'service_role' or public.is_privileged() or public.can_ktdl(old.plant_code) then return new; end if;
+  if (new.id, new.kho_id, new.period, new.plant_code, new.sloc_code, new.khoa, new.thu_tu, new.la_nhom, new.nhom, new.code, new.ten_hang, new.dvt,
+      new.ton_dau, new.nhap, new.dieu_chuyen, new.hang_0d, new.xuat_ban, new.ton_so, new.kiem_ke, new.chenh_lech, new.ghi_chu_kt,
+      new.de_xuat, new.nhan, new.phan_hoi, new.yeu_cau, new.y_kien, new.chot_by, new.chot_at, new.phan_loai, new.dc)
+     is distinct from
+     (old.id, old.kho_id, old.period, old.plant_code, old.sloc_code, old.khoa, old.thu_tu, old.la_nhom, old.nhom, old.code, old.ten_hang, old.dvt,
+      old.ton_dau, old.nhap, old.dieu_chuyen, old.hang_0d, old.xuat_ban, old.ton_so, old.kiem_ke, old.chenh_lech, old.ghi_chu_kt,
+      old.de_xuat, old.nhan, old.phan_hoi, old.yeu_cau, old.y_kien, old.chot_by, old.chot_at, old.phan_loai, old.dc) then
+    raise exception 'CL_CHI_KT: bộ phận chỉ ghi được giải trình' using errcode = '42501';
+  end if;
+  select trang_thai into tt from public.cl_kho where id = old.kho_id;
+  if (new.giai_trinh, new.gt_by, new.gt_at) is distinct from (old.giai_trinh, old.gt_by, old.gt_at) and coalesce(tt, '') <> 'cho_gt' then
+    raise exception 'CL_DA_GUI: bảng đã gửi kế toán' using errcode = '42501';
+  end if;
+  if (new.bp_bo_sung, new.bs_by, new.bs_at, new.ct_trang_thai) is distinct from (old.bp_bo_sung, old.bs_by, old.bs_at, old.ct_trang_thai)
+     and not (coalesce(old.nhan, '') in ('Chấp nhận khi có chứng từ', 'Trả BP – giải trình lại') and coalesce(new.ct_trang_thai, '') in ('', 'cho', 'da_gui')) then
+    raise exception 'CL_BO_SUNG: dòng này không cần bổ sung' using errcode = '42501';
+  end if;
+  return new;
+end $fn$;
+
+-- Kiểm: phải ra 2
+select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'cl_dong' and column_name in ('phan_loai', 'dc');
