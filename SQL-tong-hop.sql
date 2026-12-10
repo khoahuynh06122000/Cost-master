@@ -634,3 +634,70 @@ drop table if exists public.sap_nxt cascade;
 -- Kiểm — phải ra 0
 select count(*) from information_schema.tables where table_schema = 'public'
   and table_name in ('recipes','sales_usage','variance_notes','pos_diem_ban','buffet_khach','sap_nxt');
+
+-- ============================================================
+-- PHẦN 56 — LỆNH ĐẨY SAP ZMM056X TỪ APP (chỉ admin) — 10/12/2026, bản 1012-06
+-- Agent trên máy anh Khoa (D:\coder\agent-xuat-kho) đọc file upload trong thư mục chờ đẩy, ghi vào bảng này (trạng thái san_sang).
+-- Admin bấm trên app → cho_sim (chỉ Simulate) hoặc cho_post (Simulate, xanh 100% thì Post). Agent chạy ZMM056X, ghi kết quả + số chứng từ.
+-- Chỉ admin đọc / ghi (kế toán không thấy). Agent dùng service role. Chạy lại an toàn.
+-- ============================================================
+create table if not exists public.sap_lenh (
+  id          text primary key,           -- 'f:<hash 16>' cho file; 'AGENT' = nhịp sống của agent
+  loai        text,                       -- Z57 · Z55 · agent
+  ten_file    text,
+  duong_dan   text,
+  hash        text,
+  so_dong     int,
+  so_ct       int,
+  tom_tat     jsonb,                      -- {kho:[{plant,sloc,ten,dong}], ct:[{text,dong}], ngay:[…], loai_mv:[…]}
+  kiem        jsonb,                      -- {loi:[…], canh_bao:[…]}
+  trang_thai  text not null default 'san_sang',  -- san_sang · loi_file · cho_sim · cho_post · dang_chay · sim_xanh · sim_loi · da_post · post_chua_ro · loi · an
+  ket_qua     jsonb,                      -- {sim:{total,errors,loi:[…]}, chung_tu:[…], so_dong_post}
+  nhat_ky     text,
+  lenh_by     text,
+  lenh_at     timestamptz,
+  chay_at     timestamptz,
+  xong_at     timestamptz,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+alter table public.sap_lenh enable row level security;
+do $$
+begin
+  execute 'drop policy if exists sapl_admin on public.sap_lenh';
+  execute 'create policy sapl_admin on public.sap_lenh for all to authenticated
+    using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = ''admin'' and p.status = ''active''))
+    with check (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = ''admin'' and p.status = ''active''))';
+  execute 'drop policy if exists pin_cong on public.sap_lenh';
+  execute 'create policy pin_cong on public.sap_lenh as restrictive for all to authenticated using ((select public.pin_mo())) with check ((select public.pin_mo()))';
+  execute 'drop policy if exists ver_cong on public.sap_lenh';
+  execute 'create policy ver_cong on public.sap_lenh as restrictive for all to authenticated using ((select public.ver_ok())) with check ((select public.ver_ok()))';
+end $$;
+
+-- Admin chỉ được đổi trạng thái sang cho_sim / cho_post / an (agent dùng service role thì tự do).
+-- File đã post thì không ai đẩy lại được (chống hạch toán 2 lần).
+create or replace function public.sap_lenh_rao() returns trigger
+language plpgsql as $fn$
+begin
+  new.updated_at := now();
+  if auth.uid() is null or coalesce(auth.role(), '') = 'service_role' then return new; end if;
+  if (new.id, new.loai, new.ten_file, new.duong_dan, new.hash, new.so_dong, new.so_ct, new.tom_tat, new.kiem, new.ket_qua, new.nhat_ky, new.chay_at, new.xong_at)
+     is distinct from (old.id, old.loai, old.ten_file, old.duong_dan, old.hash, old.so_dong, old.so_ct, old.tom_tat, old.kiem, old.ket_qua, old.nhat_ky, old.chay_at, old.xong_at) then
+    raise exception 'SAPL_CHI_AGENT' using errcode = '42501';
+  end if;
+  if new.trang_thai is distinct from old.trang_thai then
+    if old.trang_thai in ('da_post', 'post_chua_ro', 'dang_chay') then raise exception 'SAPL_KHOA' using errcode = '42501'; end if;
+    if new.trang_thai not in ('cho_sim', 'cho_post', 'an', 'san_sang') then raise exception 'SAPL_TRANG_THAI' using errcode = '42501'; end if;
+    if new.trang_thai = 'cho_post' and exists (select 1 from public.sap_lenh x where x.hash = new.hash and x.trang_thai in ('da_post', 'post_chua_ro')) then
+      raise exception 'SAPL_DA_POST' using errcode = '42501';
+    end if;
+  end if;
+  return new;
+end $fn$;
+drop trigger if exists sap_lenh_rao on public.sap_lenh;
+create trigger sap_lenh_rao before update on public.sap_lenh for each row execute function public.sap_lenh_rao();
+
+-- Kiểm: 1 bảng · 3 policy · 1 trigger
+select (select count(*) from information_schema.tables where table_schema = 'public' and table_name = 'sap_lenh') as so_bang,
+       (select count(*) from pg_policies where tablename = 'sap_lenh') as so_policy,
+       (select count(*) from pg_trigger where tgname = 'sap_lenh_rao') as so_trigger;

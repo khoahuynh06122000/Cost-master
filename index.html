@@ -2751,7 +2751,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1012-05';
+const APP_VER='1012-06';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -8121,7 +8121,110 @@ function renderKiemkeDash(v){
     {k:'giaitrinh',ico:HIC.warn,title:'Giải trình chênh lệch',sub:'Bảng chênh lệch agent đã đổ sau khi duyệt kiểm kê — bộ phận giải trình, kế toán thẩm định',n:clDemKT()?clDemKT()+' kho đã gửi':'',warm:!!clDemKT(),render:clTongQuan},
     {k:'file0d',ico:HIC.sheet,title:'File hàng 0đ',sub:'Kho phải nạp file 0đ trước khi gửi kiểm kê (NH 1901, buffet) — xem file, cho gửi không cần file',render:f0dQuanLy},
     {k:'nxt',ico:HIC.sheet,title:'Nhập – Xuất – Tồn',sub:'Xem số lượng theo kỳ, điểm bán, kho: tồn đầu kỳ, nhập, điều chuyển, tồn kiểm kê, xuất thực tế — tải Excel',render:kkNXT},
-  ].concat(session&&session.role==='admin'?[{k:'mokyapi',ico:HIC.sheet,title:'Mở kỳ qua API (thử)',sub:'Nạp file mẫu agent dùng, gửi qua cổng API mở kỳ — chạy thử hoặc ghi thật',render:kkMoKyApi}]:[]));
+  ].concat(session&&session.role==='admin'?[{k:'daysap',ico:HIC.sheet,title:'Đẩy SAP (ZMM056X)',sub:'File xuất kho Z57 / điều chuyển Z55 agent đã nạp — bấm Simulate hoặc Xuất lên SAP, máy anh tự chạy',n:sapDemCho()?sapDemCho()+' file chờ':'',warm:!!sapDemCho(),render:daySapMan},
+    {k:'mokyapi',ico:HIC.sheet,title:'Mở kỳ qua API (thử)',sub:'Nạp file mẫu agent dùng, gửi qua cổng API mở kỳ — chạy thử hoặc ghi thật',render:kkMoKyApi}]:[]));
+}
+/* ===== ĐẨY SAP ZMM056X — CHỈ ADMIN (Khoa 10/12/2026) =====
+   Agent trên máy anh Khoa (D:\coder\agent-xuat-kho) đọc file upload trong D:\khoa\Day-SAP\Cho-day, ghi vào bảng sap_lenh.
+   Admin bấm: Simulate (cho_sim) hoặc Xuất lên SAP (cho_post = Simulate, xanh 100% mới Post). Agent chạy ZMM056X ngầm,
+   ghi kết quả + số chứng từ về. File đã post không đẩy lại được (trigger PHẦN 56 + agent kiểm hash). */
+let _sapDs=null,_sapOK=true,_sapTai=0,_sapHen=null,_sapAn=false;
+const SAP_TT={san_sang:['Sẵn sàng','amber'],loi_file:['File sai khuôn','red'],cho_sim:['Chờ agent chạy Simulate','amber'],
+  cho_post:['Chờ agent Simulate + Post','amber'],dang_chay:['Agent đang chạy SAP…','amber'],sim_xanh:['Simulate xanh 100%','ok'],
+  sim_loi:['Simulate có dòng lỗi — chưa post','red'],da_post:['Đã post lên SAP','ok'],post_chua_ro:['Đã bấm Post, chưa đọc đủ số chứng từ','red'],
+  loi:['Agent báo lỗi','red'],an:['Đã ẩn','']};
+function sapDemCho(){return (_sapDs||[]).filter(x=>x.loai!=='agent'&&(x.trang_thai==='san_sang'||x.trang_thai==='sim_xanh')).length;}
+async function sapTaiDs(){
+  let r;try{r=await sb.from('sap_lenh').select('*').order('created_at',{ascending:false}).limit(200);}catch(e){r={error:e};}
+  if(r.error){if(/sap_lenh|42P01|PGRST205|schema cache/i.test(String(r.error.message||'')+' '+String(r.error.code||'')))_sapOK=false;throw r.error;}
+  _sapOK=true;_sapDs=r.data||[];_sapTai=Date.now();return _sapDs;
+}
+function daySapMan(v){
+  if(_sapHen){clearTimeout(_sapHen);_sapHen=null;}
+  const host=el('div');v.appendChild(host);
+  if(!_sapDs||Date.now()-_sapTai>8000){
+    host.appendChild(el('div','list-hint',L('Đang tải…')));
+    sapTaiDs().then(()=>{if(activeTab==='kiemke'&&hubOpen&&hubOpen['kiemkeDash']==='daysap')renderView();})
+      .catch(e=>{host.innerHTML='';host.appendChild(el('div','note','<div>'+escHtml(_sapOK?L('Chưa tải được danh sách — kiểm tra mạng rồi mở lại.'):L('Bảng lệnh đẩy SAP chưa có trên máy chủ — chạy SQL PHẦN 56.'))+'</div>'));console.warn('sap_lenh',e);});
+    return;
+  }
+  const ds=_sapDs;
+  const ag=ds.find(x=>x.id==='AGENT');
+  const card=el('div','card');const b=el('div','card-b');card.appendChild(b);host.appendChild(card);
+  const nt=el('div','note');nt.innerHTML='<div></div>';
+  nt.firstChild.textContent=L('Đặt file upload (đúng khuôn file đã post kỳ trước, dữ liệu từ dòng 6) vào thư mục D:\\khoa\\Day-SAP\\Cho-day trên máy anh — agent tự đọc, kiểm khuôn và đưa lên đây. Bấm Simulate để chạy thử, hoặc Xuất lên SAP: agent chạy Simulate, xanh 100% mới bấm Post, rồi ghi số chứng từ về.');
+  b.appendChild(nt);
+  const agL=el('div','cl-kpi');const agB=el('span','cl-nh');
+  if(!ag||!ag.chay_at){agB.className='cl-nh no';agB.textContent=L('Agent trên máy anh chưa chạy lần nào');}
+  else{const p=(Date.now()-new Date(ag.chay_at).getTime())/60000;agB.className='cl-nh '+(p<=5?'ok':'no');
+    agB.textContent=(p<=5?L('Agent đang trực'):L('Agent không phản hồi — máy tắt hoặc chưa cài lịch'))+' · '+L('lần cuối')+' '+fmt(ag.chay_at)+(ag.ten_file?' · '+ag.ten_file:'');}
+  agL.appendChild(agB);b.appendChild(agL);
+  const bar=el('div','form-row');bar.style.cssText='flex-wrap:wrap;gap:8px;margin:6px 0';
+  const rf=el('button','btn btn-ghost btn-sm','↻ '+L('Tải lại'));rf.type='button';rf.onclick=()=>{_sapTai=0;renderView();};
+  const an=el('button','btn btn-ghost btn-sm',_sapAn?L('Ẩn file đã ẩn'):L('Hiện cả file đã ẩn'));an.type='button';an.onclick=()=>{_sapAn=!_sapAn;renderView();};
+  bar.append(rf,an);b.appendChild(bar);
+  const ls=ds.filter(x=>x.loai!=='agent'&&(_sapAn||x.trang_thai!=='an'));
+  if(!ls.length)b.appendChild(el('div','list-hint',L('Chưa có file nào trong thư mục chờ đẩy.')));
+  ls.forEach(x=>b.appendChild(sapThe(x)));
+  if(ds.some(x=>['cho_sim','cho_post','dang_chay'].includes(x.trang_thai))){
+    _sapHen=setTimeout(()=>{_sapHen=null;if(activeTab==='kiemke'&&hubOpen&&hubOpen['kiemkeDash']==='daysap'&&!document.hidden){_sapTai=0;renderView();}},10000);
+  }
+}
+function sapThe(x){
+  const box=el('div','cl-i'+(['loi_file','sim_loi','loi','post_chua_ro'].includes(x.trang_thai)?' thieu':''));box.style.marginTop='10px';
+  const h=el('div','xll-h');const t=el('div','xll-t');t.innerHTML='<b></b><span class="xll-m"></span>';
+  t.firstChild.textContent=x.ten_file||x.id;
+  const tt=x.tom_tat||{};
+  t.lastChild.textContent=[x.loai,(x.so_dong||0)+' '+L('dòng'),(x.so_ct||0)+' '+L('chứng từ'),(tt.ngay||[]).join(', ')].filter(Boolean).join(' · ');
+  const st=SAP_TT[x.trang_thai]||[x.trang_thai,''];const bd=el('span','cl-nh '+(st[1]==='ok'?'ok':st[1]==='red'?'no':st[1]?'ct':''));bd.textContent=L(st[0]);
+  h.append(t,bd);box.appendChild(h);
+  if((tt.kho||[]).length){const k=el('div','cell-sub');k.textContent=tt.kho.map(z=>whName(z.plant,z.sloc)+' '+z.dong).join(' · ');box.appendChild(k);}
+  const kiem=x.kiem||{};
+  if((kiem.loi||[]).length){const d=el('details','cl-det');d.open=true;const sm=el('summary');sm.textContent=L('Lỗi khuôn file')+' ('+(kiem.so_loi||kiem.loi.length)+')';d.appendChild(sm);
+    const c=el('div','cl-ct');c.style.whiteSpace='pre-line';c.textContent=kiem.loi.join('\n');d.appendChild(c);box.appendChild(d);}
+  if((kiem.canh_bao||[]).length){const d=el('details','cl-det');const sm=el('summary');sm.textContent=L('Lưu ý')+' ('+kiem.canh_bao.length+')';d.appendChild(sm);
+    const c=el('div','cl-ct');c.style.whiteSpace='pre-line';c.textContent=kiem.canh_bao.join('\n');d.appendChild(c);box.appendChild(d);}
+  const kq=x.ket_qua||{};
+  if(kq.sim){const d=el('div','cl-so');d.textContent=L('Simulate')+': '+kq.sim.total+'/'+(x.so_dong||0)+' '+L('dòng')+' · '+kq.sim.errors+' '+L('dòng lỗi');box.appendChild(d);
+    if((kq.sim.loi||[]).length){const dd=el('details','cl-det');dd.open=true;const sm=el('summary');sm.textContent=L('Dòng SAP báo lỗi');dd.appendChild(sm);
+      const c=el('div','cl-ct');c.style.whiteSpace='pre-line';c.textContent=kq.sim.loi.map(e=>L('Dòng')+' '+e.dong+(e.ma?' · '+e.ma:'')+' — '+e.loi).join('\n');dd.appendChild(c);box.appendChild(dd);}}
+  if(kq.post&&(kq.post.chung_tu||[]).length){const g=el('div','xll-l kl');const a=el('span','xll-n');a.textContent=L('Số chứng từ SAP');const c=el('span');
+    c.textContent=kq.post.chung_tu.map(z=>z.so+(z.text?' ('+z.text+', '+z.dong+')':'')).join(' · ');g.append(a,c);box.appendChild(g);}
+  if(x.trang_thai==='post_chua_ro'){box.appendChild(el('div','note','<div>'+escHtml(L('Agent đã bấm Post nhưng chưa đọc đủ số chứng từ. KHÔNG đẩy lại — kiểm MB51 / MB5B xem SAP đã hạch toán chưa.'))+'</div>'));}
+  const meta=el('div','cell-sub');meta.textContent=[x.lenh_by?L('lệnh')+' '+x.lenh_by+' · '+(x.lenh_at?fmt(x.lenh_at):''):'',x.chay_at?L('chạy')+' '+fmt(x.chay_at):'',x.xong_at?L('xong')+' '+fmt(x.xong_at):''].filter(Boolean).join(' · ');
+  if(meta.textContent)box.appendChild(meta);
+  if(x.nhat_ky){const d=el('details','cl-det');const sm=el('summary');sm.textContent=L('Nhật ký agent');d.appendChild(sm);const c=el('pre','cl-ct');c.style.cssText='white-space:pre-wrap;max-height:260px;overflow:auto';c.textContent=x.nhat_ky;d.appendChild(c);box.appendChild(d);}
+  const nut=el('div','form-row');nut.style.cssText='flex-wrap:wrap;gap:8px;margin-top:4px';
+  const mk=(txt,cls,fn)=>{const bt=el('button','btn btn-sm '+cls,txt);bt.type='button';bt.onclick=()=>fn(bt);nut.appendChild(bt);};
+  if(['san_sang','sim_xanh','sim_loi','loi'].includes(x.trang_thai)){
+    mk('🧪 '+L('Chạy thử Simulate'),'btn-ghost',bt=>sapLenh(x,'cho_sim',bt));
+    mk('⬆ '+L('Xuất lên SAP'),'btn-primary',bt=>sapLenh(x,'cho_post',bt));
+  }
+  if(['cho_sim','cho_post'].includes(x.trang_thai))mk(L('Huỷ lệnh'),'btn-ghost',bt=>sapLenh(x,'san_sang',bt));
+  if(['san_sang','loi_file','sim_xanh','sim_loi','loi'].includes(x.trang_thai))mk(L('Ẩn'),'btn-ghost',bt=>sapLenh(x,'an',bt));
+  if(x.trang_thai==='an')mk(L('Hiện lại'),'btn-ghost',bt=>sapLenh(x,'san_sang',bt));
+  if(nut.children.length)box.appendChild(nut);
+  return box;
+}
+async function sapLenh(x,tt,btn){
+  if(tt==='cho_post'){
+    const kho=((x.tom_tat||{}).kho||[]).map(z=>'· '+whName(z.plant,z.sloc)+': '+z.dong+' '+L('dòng')).join('\n');
+    if(!confirm(L('XUẤT LÊN SAP — hạch toán thật, không hoàn tác bằng app.')+'\n\n'+x.ten_file+'\n'+x.loai+' · '+x.so_dong+' '+L('dòng')+' · '+x.so_ct+' '+L('chứng từ')+'\n'+kho
+      +'\n\n'+L('Agent chạy Simulate trước; chỉ khi đủ dòng và xanh 100% mới bấm Post. Có dòng lỗi thì dừng, không post.')))return;
+  }
+  if(tt==='an'&&!confirm(L('Ẩn file này khỏi danh sách? File trên máy không bị xoá.')))return;
+  if(!mangOK){errBox('Chưa gửi lệnh được',[L('Cần có mạng — kết nối mạng rồi bấm lại.')]);return;}
+  if(btn)btn.disabled=true;
+  const body={trang_thai:tt};if(tt==='cho_sim'||tt==='cho_post'){body.lenh_by=session.name;body.lenh_at=new Date().toISOString();}
+  let r;try{r=await sb.from('sap_lenh').update(body).match({id:x.id,trang_thai:x.trang_thai}).select('*');}catch(e){r={error:e};}finally{if(btn)btn.disabled=false;}
+  if(r.error||!(r.data||[]).length){
+    const m=String((r.error&&r.error.message)||'');
+    errBox('Chưa gửi lệnh được',[/SAPL_DA_POST/.test(m)?L('File này đã post lên SAP rồi — không đẩy lại.'):/SAPL_KHOA/.test(m)?L('Agent đang chạy hoặc file đã post — không đổi được nữa.'):r.error?L('Hệ thống chưa nhận. Thử lại sau ít phút.'):L('Trạng thái vừa đổi (agent đã nhận lệnh) — bấm Tải lại.')],m);
+    _sapTai=0;renderView();return;
+  }
+  const i=_sapDs.findIndex(y=>y.id===x.id);if(i>=0)_sapDs[i]=r.data[0];
+  log('Lệnh đẩy SAP',x.ten_file+' · '+tt);
+  toast(tt==='cho_post'?L('Đã gửi lệnh — agent trên máy anh sẽ chạy trong 1–2 phút'):tt==='cho_sim'?L('Đã gửi lệnh Simulate'):L('Đã lưu'));renderView();
 }
 /* ===== MỞ KỲ QUA API — CHỈ ADMIN (23/11/2026) =====
    Gọi đúng cổng /api/mo-ky-kiem-ke mà agent SAP dùng ngày 25, bằng phiên đăng nhập admin — để thử file trước khi giao agent.
