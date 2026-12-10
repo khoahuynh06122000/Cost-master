@@ -268,7 +268,8 @@ try {
   }
   try {
     const tu = (() => { const [y, m] = homNay.split('-').map(Number); const d = new Date(Date.UTC(y, m - 4, 1)); return d.toISOString().slice(0, 7); })();
-    clk = await q(`cl_kho?select=plant_code,sloc_code,period,trang_thai,han,so_dong&period=gte.${tu}&trang_thai=in.(cho_gt,da_gui)`);
+    clk = (await q(`cl_kho?select=plant_code,sloc_code,period,trang_thai,han,so_dong,nguon&period=gte.${tu}&trang_thai=in.(cho_gt,da_gui)`))
+      .filter(k => !/^thử/i.test(String(k.nguon || '')));   // bảng agent đổ ở chế độ thử — chỉ admin xem trên app, không báo nhóm
   } catch (e) { console.warn('cl_kho:', e.message); }
   function phan0d(bep) {
     if (!k0d.length || !activePeriod) return null;

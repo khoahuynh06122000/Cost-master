@@ -2739,7 +2739,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='0912-02';
+const APP_VER='1012-01';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -12884,9 +12884,11 @@ async function clF0DongBo(){
 }
 
 /* ---------- GIẢI TRÌNH CHÊNH LỆCH ---------- */
-function clCua(k){return !!(k&&session&&(session.wh||[]).some(w=>w.plant===k.plant&&(!w.sloc||w.sloc===k.sloc)));}
+/* Khoa 10/12/2026: bảng agent đổ ở chế độ THỬ (nguon bắt đầu 'thử') chỉ admin thấy — test luồng trước khi mở cho bộ phận. */
+function clThu(k){return /^thử/i.test(String((k&&k.nguon)||''));}
+function clCua(k){return !!(k&&session&&!clThu(k)&&(session.wh||[]).some(w=>w.plant===k.plant&&(!w.sloc||w.sloc===k.sloc)));}
 function clLaBP(k){return !!(session&&!isViewer()&&clCua(k));}
-function clLaKT(k){return !!(session&&isViewer()&&(!isScoped()||allowedPlants().some(x=>(x.plant||x)===k.plant)));}
+function clLaKT(k){return !!(session&&isViewer()&&(!clThu(k)||session.role==='admin')&&(!isScoped()||allowedPlants().some(x=>(x.plant||x)===k.plant)));}
 function clDemBP(){return clKho.filter(k=>k.tt==='cho_gt'&&clLaBP(k)).length;}
 function clDemKT(){return clKho.filter(k=>k.tt==='da_gui'&&clLaKT(k)).length;}
 function clHanVN(h){return h?h.slice(8,10)+'/'+h.slice(5,7)+'/'+h.slice(0,4):'';}
