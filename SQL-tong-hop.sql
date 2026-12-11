@@ -739,3 +739,43 @@ end $fn$;
 
 -- Kiểm: phải ra 2
 select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'cl_dong' and column_name in ('phan_loai', 'dc');
+
+-- ============================================================
+-- PHẦN 58 — CHỐT SỐ CHÊNH LỆCH + ĐỔ LẠI MB5B (chỉ admin ghi, KT đọc) — 11/12/2026, bản 1112-01
+-- Mỗi kho một dòng: số final từng mã sau thẩm định (dong), ảnh chụp so sánh MB5B sau chốt (mb5b). Chạy lại an toàn.
+-- ============================================================
+create table if not exists public.cl_chot (
+  id          text primary key,              -- = cl_kho.id
+  period      text not null,
+  plant_code  text not null,
+  sloc_code   text not null,
+  dong        jsonb not null default '[]'::jsonb,
+  chot_by     text,
+  chot_at     timestamptz,
+  mb5b        jsonb,
+  mb5b_at     timestamptz,
+  ap_sap_by   text,
+  ap_sap_at   timestamptz,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create index if not exists cl_chot_ky_idx on public.cl_chot (period);
+alter table public.cl_chot enable row level security;
+do $$
+begin
+  execute 'drop policy if exists clc_doc on public.cl_chot';
+  execute 'create policy clc_doc on public.cl_chot for select to authenticated using (public.is_privileged())';
+  execute 'drop policy if exists clc_admin on public.cl_chot';
+  execute 'create policy clc_admin on public.cl_chot for all to authenticated
+    using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = ''admin'' and p.status = ''active''))
+    with check (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = ''admin'' and p.status = ''active''))';
+  execute 'drop policy if exists pin_cong on public.cl_chot';
+  execute 'create policy pin_cong on public.cl_chot as restrictive for all to authenticated using ((select public.pin_mo())) with check ((select public.pin_mo()))';
+  execute 'drop policy if exists ver_cong on public.cl_chot';
+  execute 'create policy ver_cong on public.cl_chot as restrictive for all to authenticated using ((select public.ver_ok())) with check ((select public.ver_ok()))';
+end $$;
+create or replace function public.cl_chot_cham() returns trigger language plpgsql as $fn$
+begin new.updated_at := now(); return new; end $fn$;
+drop trigger if exists cl_chot_cham on public.cl_chot;
+create trigger cl_chot_cham before update on public.cl_chot for each row execute function public.cl_chot_cham();
+select count(*) from pg_policies where tablename = 'cl_chot';   -- phải ra 4

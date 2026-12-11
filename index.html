@@ -2751,7 +2751,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1012-09';
+const APP_VER='1112-01';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -11155,6 +11155,7 @@ function clTongQuan(v){
     const bt=el('button','btn btn-ghost btn-sm');bt.type='button';bt.textContent=L('Xem');bt.onclick=()=>{clMo=k.id;renderView();window.scrollTo(0,0);};r.appendChild(bt);
     b.appendChild(r);});
   z55The(v);
+  chotSoThe(v);
 }
 function clSoDong(n){return n==null||n===''?'—':fmtSL(n);}
 function clMan(v,id){
@@ -11512,6 +11513,220 @@ async function z55Dung(ky,dong,btn){
   if(r.st!==200){_z55.kq={loi:(r.j&&r.j.loi)||L('Không gọi được agent trên máy này — mở app trên PC có agent.')};}
   else{_z55.kq=r.j;_sapTai=0;log('Dựng file Z55 theo giải trình',periodVN(ky)+' · '+r.j.dat+' dòng');}
   renderView();
+}
+/* ---- Bước 4 · Chốt số + Bước 5 · Đổ lại MB5B sau chốt (chỉ admin, Khoa 10/12/2026) ----
+   Chốt số: từ kết luận thẩm định tính số final từng mã (bảng cl_chot, mỗi kho một dòng):
+   · Chấp nhận + Điều chuyển đi → cột ĐC cộng phần Z55, phần lệch còn lại (nếu có) dồn vào xuất bán
+   · Chấp nhận + Hàng tiệc / chi phí chưa treo → tách cột "Tiệc / chi phí" (xuất riêng ở Z57)
+   · Chấp nhận khác → xuất bán = xuất bán − chênh lệch (chênh lệch về 0); xuất bán âm thì giữ chênh lệch
+   · Nhãn khác → giữ chênh lệch (sau post SAP đi vào bảng xử lý lệch)
+   MB5B: agent trên PC chạy lại MB5B kỳ, app so tồn đầu + tồn trước xuất bán của SAP với bản chốt, liệt kê mã lệch. */
+let _cs={ky:null,ds:null,loi:'',z55:null,mb:null,mbLoi:'',mo:{},chay:false};
+const _rd=x=>Math.round((Number(x)||0)*1000)/1000;
+const CS_LOAI={khop:['Khớp sẵn','ok'],xb:['Chỉnh xuất bán','ok'],z55:['Điều chuyển Z55','ok'],'z55+xb':['Z55 + chỉnh xuất bán','ok'],tiec:['Tiệc / chi phí','ok'],
+  'tiec+xb':['Tiệc + chỉnh xuất bán','ok'],giu:['Giữ chênh lệch','amber'],am:['Xuất bán sẽ âm — giữ chênh lệch','red'],'z55+am':['Z55, phần còn lại giữ','red'],
+  'tiec+am':['Tiệc, phần còn lại giữ','red'],moi:['Mã SAP mới — BP không đếm','red']};
+function csTinhDong(r){   // tính lại xb / cl của một dòng chốt theo loại đã định (dùng cả lúc áp số SAP)
+  const base=_rd(r.td+r.nhap+r.dc-r.h0-r.tiec+(r.kh||0));   // tồn trước xuất bán (kh = cột khác của file: xả vòi, bia lên cáp…)
+  if(r.ok){let xb=_rd(base-r.kk);
+    if(xb<-5e-4){r.xb=r.xb0;r.cl=_rd(r.kk-(base-r.xb));}else{r.xb=Math.max(0,xb);r.cl=0;}}
+  else r.cl=_rd(r.kk-(base-r.xb));
+  return r;
+}
+function csTinh(k,ds){
+  const own=k.plant+'|'+k.sloc,nhom={},n=x=>Number(x)||0,out=[];
+  ds.forEach(d=>{if(d.laNhom)nhom[d.nhom]=d;});
+  ds.forEach(d=>{
+    if(d.laNhom||!d.code)return;
+    const kl=(d.nhom&&nhom[d.nhom])||d,nhan=kl.nhan||'',ok=nhan==='Chấp nhận';
+    const r={code:d.code,ten:d.ten,dvt:d.dvt,td:n(d.td),nhap:n(d.nhap),dc:n(d.dc),h0:n(d.h0),xb:n(d.xb),kk:n(d.kk),cl:n(d.cl),
+      xb0:n(d.xb),cl0:n(d.cl),nhan,pl:kl.pl||'',ok:false,z:0,tiec:0,loai:''};
+    r.kh=_rd((r.kk-r.cl)-(r.td+r.nhap+r.dc-r.h0-r.xb));   // phần tồn sổ ngoài các cột chuẩn (giữ nguyên khi tính lại)
+    if(Math.abs(r.cl)<5e-4){r.cl=0;r.loai='khop';out.push(r);return;}
+    if(!ok){r.loai='giu';out.push(r);return;}
+    let loai='';
+    if(kl.pl==='dieu_chuyen'){(kl.dc||[]).forEach(x=>{if(String(x.code)!==String(d.code))return;const s=n(x.sl);if(x.tu===own)r.z-=s;if(x.den===own)r.z+=s;});
+      if(r.z){r.dc=_rd(r.dc+r.z);r.cl=_rd(r.cl-r.z);loai='z55';}}
+    if(kl.pl==='tiec'&&r.cl<0){r.tiec=_rd(-r.cl);r.cl=0;loai='tiec';}
+    if(Math.abs(r.cl)>=5e-4){const xb=_rd(r.xb-r.cl);
+      if(xb>=-5e-4){r.xb=Math.max(0,xb);r.cl=0;r.ok=true;loai=loai?loai+'+xb':'xb';}else loai=loai?loai+'+am':'am';}
+    else{r.ok=true;}
+    r.loai=loai||'khop';out.push(r);});
+  return out;
+}
+function csDem(dong){const d={};(dong||[]).forEach(r=>{const g=/am/.test(r.loai)||r.loai==='moi'?'am':r.loai==='giu'?'giu':r.loai==='khop'?'khop':'xl';d[g]=(d[g]||0)+1;});return d;}
+async function csTai(ky){
+  _cs=Object.assign(_cs,{ky,ds:null,loi:'',z55:null});if(_cs.mb&&_cs.mb.ky!==ky)_cs.mb=null;
+  let r;try{r=await sb.from('cl_chot').select('*').eq('period',ky);}catch(e){r={error:e};}
+  if(r.error){_cs.loi=/cl_chot|42P01|PGRST205|schema cache/i.test(String(r.error.message||'')+' '+String(r.error.code||''))?L('Máy chủ chưa có bảng chốt số — chạy SQL PHẦN 58.'):L('Chưa tải được — kiểm tra mạng rồi bấm lại.');_cs.ds=[];return;}
+  _cs.ds=r.data||[];
+  try{const z=await sb.from('sap_lenh').select('ten_file,trang_thai,xong_at').ilike('ten_file','Z55_GiaiTrinh_'+ky+'%');
+    const ls=(z&&z.data)||[];_cs.z55={co:ls.length,post:ls.filter(x=>x.trang_thai==='da_post').length};}catch(e){_cs.z55=null;}
+}
+function chotSoThe(v){
+  if(!session||session.role!=='admin')return;
+  const ky=_clKyKT,khos=clKho.filter(k=>k.period===ky&&clLaKT(k));if(!khos.length)return;
+  const card=el('div','card');card.style.marginTop='14px';const b=el('div','card-b');card.appendChild(b);v.appendChild(card);
+  b.appendChild(el('div','section-eyebrow',L('Bước 4 · Chốt số')));
+  const nt=el('div','cell-sub');nt.textContent=L('Tính số cuối cùng từng mã theo kết luận thẩm định: dòng chấp nhận thì chênh lệch về 0 (điều chuyển vào cột ĐC, hàng tiệc tách riêng, còn lại chỉnh xuất bán); dòng khác giữ chênh lệch. Số này là căn cứ dựng file xuất kho Z57.');b.appendChild(nt);
+  if(_cs.ky!==ky||!_cs.ds){b.appendChild(el('div','list-hint',L('Đang tải…')));csTai(ky).then(()=>{if(activeTab==='kiemke'&&!clMo)renderView();});return;}
+  if(_cs.loi){b.appendChild(el('div','note','<div>'+escHtml(_cs.loi)+'</div>'));return;}
+  const z=_cs.z55;
+  if(z&&z.co&&!z.post){const w=el('div','note');w.innerHTML='<div></div>';w.firstChild.textContent='⚠ '+L('Đã dựng file Z55 kỳ này nhưng chưa post lên SAP — anh đẩy Z55 xong rồi hãy chốt số.');b.appendChild(w);}
+  const ch=id=>_cs.ds.find(x=>x.id===id);
+  const w=el('div','tbl-wrap');const t=el('table','tbl');
+  t.innerHTML='<thead><tr><th>'+escHtml(L('Kho'))+'</th><th>'+escHtml(L('Thẩm định'))+'</th><th>'+escHtml(L('Chốt số'))+'</th><th class="num">'+escHtml(L('Đã xử lý'))+'</th><th class="num">'+escHtml(L('Giữ chênh lệch'))+'</th><th class="num">'+escHtml(L('Cần xem'))+'</th><th></th></tr></thead>';
+  const tb=el('tbody');
+  khos.sort((a,c)=>whName(a.plant,a.sloc).localeCompare(whName(c.plant,c.sloc),'vi')).forEach(k=>{
+    const c=ch(k.id),dm=c?csDem(c.dong):{},tr=el('tr');
+    const c1=el('td');c1.textContent=whName(k.plant,k.sloc);tr.appendChild(c1);
+    const c2=el('td');const b2=el('span','xll-b '+(k.tt==='da_chot'?'ok':'amber'));b2.textContent=L((CL_TT[k.tt]||[k.tt])[0]);c2.appendChild(b2);tr.appendChild(c2);
+    const c3=el('td');if(c){c3.textContent=(c.chot_by||'')+' · '+(c.chot_at?fmt(c.chot_at):'');if(c.ap_sap_at){const s=el('div','cell-sub');s.textContent=L('đã áp số MB5B')+' · '+fmt(c.ap_sap_at);c3.appendChild(s);}}else c3.textContent='—';tr.appendChild(c3);
+    [dm.xl||0,dm.giu||0,dm.am||0].forEach((x,i)=>{const td=el('td','num tnum');td.textContent=c?x:'—';if(i===2&&x)td.style.color='var(--red)';tr.appendChild(td);});
+    const c7=el('td');
+    if(k.tt==='da_chot'){const bt=el('button','btn btn-ghost btn-sm',c?L('Chốt lại'):L('Chốt số'));bt.type='button';bt.onclick=()=>csChot([k],bt);c7.appendChild(bt);}
+    if(c){const xm=el('button','btn btn-ghost btn-sm',_cs.mo[k.id]?'▴':'▾');xm.type='button';xm.onclick=()=>{_cs.mo[k.id]=!_cs.mo[k.id];renderView();};c7.appendChild(xm);}
+    tr.appendChild(c7);tb.appendChild(tr);
+    if(c&&_cs.mo[k.id]){const tr2=el('tr');const td=el('td');td.colSpan=7;csVeDong(td,c.dong);tr2.appendChild(td);tb.appendChild(tr2);}
+  });
+  t.appendChild(tb);w.appendChild(t);b.appendChild(w);
+  const san=khos.filter(k=>k.tt==='da_chot'&&!ch(k.id)),chua=khos.filter(k=>k.tt!=='da_chot').length;
+  const bar=el('div','form-row');bar.style.cssText='flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center';
+  const dem=el('span','cell-sub');dem.textContent=(khos.length-chua)+'/'+khos.length+' '+L('kho đã chốt thẩm định')+(chua?' · '+chua+' '+L('kho chưa chốt thẩm định thì chưa chốt số được'):'');bar.appendChild(dem);
+  if(san.length){const bt=el('button','btn btn-primary btn-sm','🔒 '+L('Chốt số')+' '+san.length+' '+L('kho'));bt.type='button';bt.onclick=()=>csChot(san,bt);bar.appendChild(bt);}
+  b.appendChild(bar);
+  mb5bThe(b,ky,khos);
+}
+function csVeDong(host,dong){
+  const ds=(dong||[]).filter(r=>r.loai!=='khop');
+  if(!ds.length){host.appendChild(el('div','cell-sub',L('Mọi mã khớp sẵn — không có gì phải xử lý.')));return;}
+  const w=el('div','tbl-wrap');const t=el('table','tbl');
+  t.innerHTML='<thead><tr><th>'+escHtml(L('Mã'))+'</th><th>'+escHtml(L('Tên hàng'))+'</th><th>'+escHtml(L('Kết luận'))+'</th><th>'+escHtml(L('Xử lý'))+'</th><th class="num">'+escHtml(L('Xuất bán'))+'</th><th class="num">'+escHtml(L('ĐC'))+'</th><th class="num">'+escHtml(L('Tiệc / chi phí'))+'</th><th class="num">'+escHtml(L('Chênh lệch'))+'</th></tr></thead>';
+  const tb=el('tbody');
+  ds.forEach(r=>{const tr=el('tr');const lo=CS_LOAI[r.loai]||[r.loai,'amber'];
+    [r.code,r.ten,r.nhan||'—'].forEach(x=>{const td=el('td');td.textContent=L(x);tr.appendChild(td);});
+    const c4=el('td');const bd=el('span','xll-b '+lo[1]);bd.textContent=L(lo[0]);c4.appendChild(bd);tr.appendChild(c4);
+    const doi=(a,b2)=>Math.abs(a-b2)>5e-4?fmtSL(a)+' → '+fmtSL(b2):fmtSL(b2);
+    [doi(r.xb0,r.xb),r.z?(fmtSL(r.dc-r.z)+' → '+fmtSL(r.dc)):fmtSL(r.dc),r.tiec?fmtSL(r.tiec):'',doi(r.cl0,r.cl)].forEach((x,i)=>{const td=el('td','num tnum');td.textContent=x;if(i===3&&Math.abs(r.cl)>5e-4)td.style.color='var(--red)';tr.appendChild(td);});
+    tb.appendChild(tr);});
+  t.appendChild(tb);w.appendChild(t);host.appendChild(w);
+}
+async function csChot(khos,btn){
+  const z=_cs.z55,cu=khos.filter(k=>_cs.ds.find(x=>x.id===k.id)).length;
+  if(!confirm(L('Chốt số')+' '+khos.length+' '+L('kho')+' · '+L('kỳ')+' '+periodVN(_cs.ky)+'?'
+    +(z&&z.co&&!z.post?'\n\n⚠ '+L('File Z55 kỳ này chưa post lên SAP.'):'')
+    +(cu?'\n\n'+cu+' '+L('kho đã chốt trước đó — bản chốt cũ (kể cả phần đã áp số MB5B) sẽ bị thay.'):'')))return;
+  if(!mangOK){errBox('Chưa chốt được',[L('Cần có mạng — kết nối mạng rồi bấm lại.')]);return;}
+  if(btn){btn.disabled=true;btn.textContent=L('Đang chốt…');}
+  let ok=0;const loi=[];
+  for(const k of khos){
+    try{const o=await clTai(k.id);
+      if(clCanGT(o.ds).some(d=>!d.nhan)){loi.push(whName(k.plant,k.sloc)+': '+L('còn dòng chưa có kết luận'));continue;}
+      const dong=csTinh(k,o.ds);
+      const r=await sb.from('cl_chot').upsert({id:k.id,period:k.period,plant_code:k.plant,sloc_code:k.sloc,dong,chot_by:session.name,chot_at:new Date().toISOString(),
+        mb5b:null,mb5b_at:null,ap_sap_by:null,ap_sap_at:null}).select('*');
+      if(r.error||!(r.data||[]).length)throw r.error||new Error('0 dòng');
+      const i=_cs.ds.findIndex(x=>x.id===k.id);if(i>=0)_cs.ds[i]=r.data[0];else _cs.ds.push(r.data[0]);ok++;
+      log('Chốt số chênh lệch',whName(k.plant,k.sloc)+' · kỳ '+periodVN(k.period));
+    }catch(e){loi.push(whName(k.plant,k.sloc)+': '+String((e&&e.message)||e).slice(0,120));}
+  }
+  if(btn)btn.disabled=false;
+  if(loi.length)errBox('Chưa chốt hết',[L('Đã chốt')+' '+ok+' '+L('kho')+'.'].concat(loi));else toast(L('Đã chốt số')+' '+ok+' '+L('kho'));
+  renderView();
+}
+/* ---- Bước 5 · Đổ lại MB5B ---- */
+function csSoSanh(c,sapKho,z55Post){
+  const m={};(c.dong||[]).forEach(r=>m[r.code]=r);
+  const lech=[],codes=new Set([...Object.keys(m),...Object.keys(sapKho||{})]);
+  codes.forEach(code=>{const r=m[code],s=(sapKho||{})[code];
+    const zBu=(r&&!z55Post)?r.z:0;
+    const sDau=s?s.dau:0,sTruoc=_rd((s?s.cuoi:0)+zBu),cDau=r?r.td:0,cTruoc=r?_rd(r.td+r.nhap+r.dc):0;   // tồn trước xuất bán = SAP cuối (Z57 chưa post)
+    const dDau=_rd(sDau-cDau),dTruoc=_rd(sTruoc-cTruoc);
+    if(Math.abs(dDau)<5e-4&&Math.abs(dTruoc)<5e-4)return;
+    let hq='';
+    if(!r)hq=L('Mã SAP mới — bộ phận không đếm, chênh lệch')+' '+fmtSL(-sTruoc);
+    else if(r.ok)hq=L('Xuất bán')+' '+fmtSL(r.xb)+' → '+fmtSL(Math.max(0,_rd(r.xb+dTruoc)));
+    else hq=L('Chênh lệch')+' '+fmtSL(r.cl)+' → '+fmtSL(_rd(r.cl-dTruoc));
+    lech.push({code,ten:(r&&r.ten)||(s&&s.ten)||'',dvt:(r&&r.dvt)||(s&&s.dvt)||'',moi:!r,cDau,sDau,cTruoc,sTruoc,dTruoc,hq});});
+  return lech.sort((a,b)=>Math.abs(b.dTruoc)-Math.abs(a.dTruoc));
+}
+function csApSap(c,sapKho,z55Post){
+  const m={};const dong=(c.dong||[]).map(r=>Object.assign({},r));dong.forEach(r=>m[r.code]=r);
+  Object.keys(sapKho||{}).forEach(code=>{const s=sapKho[code];
+    if(!m[code]){if(Math.abs(s.cuoi)<5e-4&&Math.abs(s.dau)<5e-4)return;
+      const r={code,ten:s.ten||'',dvt:s.dvt||'',td:0,nhap:0,dc:0,h0:0,xb:0,kk:0,cl:0,xb0:0,cl0:0,nhan:'',pl:'',ok:false,z:0,tiec:0,loai:'moi'};dong.push(r);m[code]=r;}});
+  dong.forEach(r=>{const s=(sapKho||{})[r.code]||{dau:0,nhap:0,cuoi:0},zBu=z55Post?0:r.z;
+    r.td=_rd(s.dau);r.nhap=_rd(s.nhap);r.dc=_rd(s.cuoi-s.dau-s.nhap+zBu);csTinhDong(r);
+    if(r.ok&&Math.abs(r.cl)>5e-4&&!/am/.test(r.loai))r.loai=r.loai+'+am';});
+  return dong;
+}
+function mb5bThe(b,ky,khos){
+  b.appendChild(el('div','section-eyebrow',L('Bước 5 · Đổ lại MB5B sau chốt số'))).style.marginTop='18px';
+  const nt=el('div','cell-sub');nt.textContent=L('Agent trên PC chạy MB5B kỳ trên SAP (chạy ngầm, không tắt SAP của anh), rồi so tồn đầu và tồn trước xuất bán của SAP với bản chốt. Mã lệch liệt kê để anh quyết — bấm Áp số SAP thì bản chốt lấy số SAP mới, xuất bán / chênh lệch tính lại.');b.appendChild(nt);
+  const chot=khos.filter(k=>_cs.ds.find(x=>x.id===k.id));
+  if(!chot.length){b.appendChild(el('div','list-hint',L('Chốt số ít nhất một kho rồi mới đổ lại MB5B.')));return;}
+  const bar=el('div','form-row');bar.style.cssText='flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center';
+  const ch=el('button','btn btn-ghost btn-sm','▶ '+L('Chạy MB5B trên SAP')+' ('+chot.length+' '+L('kho')+')');ch.type='button';ch.disabled=_cs.chay;
+  ch.onclick=()=>mb5bChay(ky,chot,ch);
+  const so=el('button','btn btn-primary btn-sm','🔍 '+L('So với file MB5B trên máy'));so.type='button';so.onclick=()=>mb5bSo(ky,so);
+  bar.append(ch,so);
+  if(_cs.chay){const s=el('span','cell-sub');s.textContent=L('Agent đang chạy MB5B…');bar.appendChild(s);}
+  b.appendChild(bar);
+  if(_cs.mbLoi){const w=el('div','note');w.innerHTML='<div></div>';w.firstChild.textContent='⚠ '+_cs.mbLoi;b.appendChild(w);}
+  const mb=_cs.mb&&_cs.mb.ky===ky?_cs.mb:null;if(!mb)return;
+  const z55Post=!!(_cs.z55&&_cs.z55.post);
+  const tt=el('div','cell-sub');tt.style.marginTop='8px';tt.textContent=L('File')+' '+mb.ten_file+' · '+L('lúc')+' '+fmt(mb.luc)+(z55Post?'':' · '+L('Z55 chưa post: phần điều chuyển theo giải trình được cộng bù khi so'));b.appendChild(tt);
+  chot.forEach(k=>{const c=_cs.ds.find(x=>x.id===k.id),sapKho=mb.so[k.plant+'|'+k.sloc];
+    const box=el('div','cl-dx');box.style.marginTop='8px';
+    const h=el('div');const hb=el('b');hb.textContent=whName(k.plant,k.sloc);h.appendChild(hb);box.appendChild(h);
+    if(c.chot_at&&new Date(mb.luc)<new Date(c.chot_at)){const s=el('div','cell-sub');s.style.color='var(--red)';s.textContent=L('File MB5B cũ hơn lúc chốt số — chạy lại MB5B để có số sau chốt.');box.appendChild(s);}
+    if(!sapKho){const s=el('div','cell-sub');s.style.color='var(--red)';s.textContent=L('File MB5B không có kho này.');box.appendChild(s);b.appendChild(box);return;}
+    const lech=csSoSanh(c,sapKho,z55Post);
+    if(!lech.length){const s=el('div','cell-sub');s.textContent='✓ '+L('Số SAP khớp bản chốt — không có mã lệch.');box.appendChild(s);b.appendChild(box);return;}
+    const s=el('div','cell-sub');s.textContent=lech.length+' '+L('mã lệch so với bản chốt');box.appendChild(s);
+    const w=el('div','tbl-wrap');const t=el('table','tbl');
+    t.innerHTML='<thead><tr><th>'+escHtml(L('Mã'))+'</th><th>'+escHtml(L('Tên hàng'))+'</th><th class="num">'+escHtml(L('Tồn đầu chốt → SAP'))+'</th><th class="num">'+escHtml(L('Tồn trước bán chốt → SAP'))+'</th><th>'+escHtml(L('Nếu áp số SAP'))+'</th></tr></thead>';
+    const tb=el('tbody');
+    lech.forEach(x=>{const tr=el('tr');
+      [x.code,x.ten+(x.moi?' · '+L('mã mới'):'')].forEach(y=>{const td=el('td');td.textContent=y;tr.appendChild(td);});
+      [[x.cDau,x.sDau],[x.cTruoc,x.sTruoc]].forEach(([a,b2])=>{const td=el('td','num tnum');td.textContent=Math.abs(a-b2)>5e-4?fmtSL(a)+' → '+fmtSL(b2):fmtSL(b2);tr.appendChild(td);});
+      const td=el('td');td.textContent=x.hq;tr.appendChild(td);tb.appendChild(tr);});
+    t.appendChild(tb);w.appendChild(t);box.appendChild(w);
+    const ap=el('button','btn btn-ghost btn-sm',L('Áp số SAP vào bản chốt'));ap.type='button';ap.style.marginTop='6px';ap.onclick=()=>mb5bAp(k,c,sapKho,z55Post,lech.length,mb,ap);box.appendChild(ap);
+    b.appendChild(box);});
+}
+async function _tkAdmin(){try{const ss=await sb.auth.getSession();return (ss&&ss.data&&ss.data.session&&ss.data.session.access_token)||'';}catch(e){return '';}}
+async function mb5bChay(ky,khos,btn){
+  if(!confirm(L('Chạy MB5B trên SAP cho')+' '+khos.length+' '+L('kho')+' · '+L('kỳ')+' '+periodVN(ky)+'?\n'+L('Agent chạy ngầm trên PC này, mất vài phút mỗi kho. Agent bận thì chưa đẩy SAP được.')))return;
+  const tk=await _tkAdmin();if(btn)btn.disabled=true;
+  let r;try{r=await sapAgGoi('/mb5b',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tk},body:JSON.stringify({ky,kho:khos.map(k=>k.plant+'-'+k.sloc)})});}catch(e){r={st:0,j:{}};}
+  if(r.st!==200){_cs.mbLoi=(r.j&&r.j.loi)||L('Không gọi được agent trên máy này — mở app trên PC có agent.');renderView();return;}
+  _cs.chay=true;_cs.mbLoi='';renderView();
+  const hen=setInterval(async()=>{let a;try{a=await sapAgGoi('/tt');}catch(e){return;}
+    if(a.st!==200||a.j.dang)return;clearInterval(hen);_cs.chay=false;const c=a.j.cuoi||{};
+    if(c.trang_thai==='mb5b_xong'){toast(L('MB5B xong — đang so với bản chốt'));await mb5bSo(ky);}
+    else{_cs.mbLoi=L('MB5B chưa chạy xong')+': '+((c.ket_qua&&c.ket_qua.loi)||c.nhat_ky||'');renderView();}},5000);
+}
+async function mb5bSo(ky,btn){
+  const tk=await _tkAdmin();if(btn){btn.disabled=true;btn.textContent=L('Đang đọc file MB5B…');}
+  let r;try{r=await sapAgGoi('/mb5b-so?ky='+encodeURIComponent(ky),{headers:{'Authorization':'Bearer '+tk},cho:60000});}catch(e){r={st:0,j:{}};}
+  if(r.st!==200){_cs.mbLoi=(r.j&&r.j.loi)||L('Không gọi được agent trên máy này — mở app trên PC có agent.');}
+  else{_cs.mb=r.j;_cs.mbLoi='';
+    for(const c of _cs.ds){const sk=r.j.so[c.plant_code+'|'+c.sloc_code];if(!sk)continue;
+      const lech=csSoSanh(c,sk,!!(_cs.z55&&_cs.z55.post));
+      try{await sb.from('cl_chot').update({mb5b:{luc:r.j.luc,file:r.j.ten_file,so_lech:lech.length,lech:lech.slice(0,300)},mb5b_at:new Date().toISOString()}).eq('id',c.id);}catch(e){}}}
+  renderView();
+}
+async function mb5bAp(k,c,sapKho,z55Post,n,mb,btn){
+  if(!confirm(L('Áp số SAP vào bản chốt')+' '+whName(k.plant,k.sloc)+'?\n'+n+' '+L('mã lệch: tồn đầu / nhập / điều chuyển lấy theo MB5B, xuất bán (dòng chấp nhận) hoặc chênh lệch (dòng giữ) tính lại. Mã SAP mới được thêm với chênh lệch = âm tồn SAP để anh quyết.')))return;
+  if(btn)btn.disabled=true;
+  const dong=csApSap(c,sapKho,z55Post);
+  let r;try{r=await sb.from('cl_chot').update({dong,ap_sap_by:session.name,ap_sap_at:new Date().toISOString(),mb5b:{luc:mb.luc,file:mb.ten_file,so_lech:0,da_ap:n}}).eq('id',c.id).select('*');}catch(e){r={error:e};}
+  if(btn)btn.disabled=false;
+  if(r.error||!(r.data||[]).length){errBox('Chưa áp được',[L('Hệ thống chưa nhận. Thử lại sau ít phút.')],String((r.error&&r.error.message)||''));return;}
+  const i=_cs.ds.findIndex(x=>x.id===c.id);if(i>=0)_cs.ds[i]=r.data[0];
+  log('Áp số MB5B vào bản chốt',whName(k.plant,k.sloc)+' · kỳ '+periodVN(k.period)+' · '+n+' mã');
+  toast(L('Đã áp số SAP'));renderView();
 }
 /* Ghi kết luận một dòng. Trả true khi máy chủ nhận. */
 async function clLuuKL(k,d,nhan,ph,yc,imLang,them){
