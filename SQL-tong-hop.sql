@@ -779,3 +779,11 @@ begin new.updated_at := now(); return new; end $fn$;
 drop trigger if exists cl_chot_cham on public.cl_chot;
 create trigger cl_chot_cham before update on public.cl_chot for each row execute function public.cl_chot_cham();
 select count(*) from pg_policies where tablename = 'cl_chot';   -- phải ra 4
+
+-- ============================================================
+-- PHẦN 59 — BƯỚC 7 CHỐT TỒN SAU POST (11/12/2026, bản 1112-03)
+-- cl_chot.chot_ton: tồn cuối SAP (MB5B sau post) + kiểm kê final + lựa chọn của admin từng mã lệch + dấu đã ghi chốt tồn.
+-- Chạy lại an toàn.
+-- ============================================================
+alter table public.cl_chot add column if not exists chot_ton jsonb;
+select count(*) from information_schema.columns where table_name = 'cl_chot' and column_name = 'chot_ton';   -- phải ra 1
