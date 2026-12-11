@@ -2751,7 +2751,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1112-01';
+const APP_VER='1112-02';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -11596,6 +11596,7 @@ function chotSoThe(v){
   if(san.length){const bt=el('button','btn btn-primary btn-sm','🔒 '+L('Chốt số')+' '+san.length+' '+L('kho'));bt.type='button';bt.onclick=()=>csChot(san,bt);bar.appendChild(bt);}
   b.appendChild(bar);
   mb5bThe(b,ky,khos);
+  z57The(b,ky,khos);
 }
 function csVeDong(host,dong){
   const ds=(dong||[]).filter(r=>r.loai!=='khop');
@@ -11727,6 +11728,39 @@ async function mb5bAp(k,c,sapKho,z55Post,n,mb,btn){
   const i=_cs.ds.findIndex(x=>x.id===c.id);if(i>=0)_cs.ds[i]=r.data[0];
   log('Áp số MB5B vào bản chốt',whName(k.plant,k.sloc)+' · kỳ '+periodVN(k.period)+' · '+n+' mã');
   toast(L('Đã áp số SAP'));renderView();
+}
+/* ---- Bước 6 · Xuất kho Z57 (chỉ admin): agent trên PC dựng file từ file chênh lệch của kỳ + bản chốt số ---- */
+let _z57kq=null;
+function z57The(b,ky,khos){
+  b.appendChild(el('div','section-eyebrow',L('Bước 6 · Xuất kho Z57'))).style.marginTop='18px';
+  const nt=el('div','cell-sub');nt.textContent=L('Agent dựng file upload Z57 đúng luật kỳ trước: xuất bán + xả vòi về CC nhà hàng đuôi 01, hàng 0đ về CC bếp đuôi 02, bia lên cáp và hàng tiệc về CC 01 kèm Text riêng; G/L học từ các file đã post; chia batch theo file "batch T<tháng>.XLSX" anh bỏ vào thư mục chênh lệch của kỳ. Áo mưa, keg, số âm để sheet Chờ anh quyết.');b.appendChild(nt);
+  const chot=khos.map(k=>({k,c:_cs.ds.find(x=>x.id===k.id)})).filter(x=>x.c);
+  if(!chot.length){b.appendChild(el('div','list-hint',L('Chốt số trước rồi mới dựng file xuất kho.')));return;}
+  const chuaSo=chot.filter(x=>!x.c.mb5b).length,conLech=chot.filter(x=>x.c.mb5b&&x.c.mb5b.so_lech>0).length;
+  if(chuaSo||conLech){const w=el('div','note');w.innerHTML='<div></div>';
+    w.firstChild.textContent='⚠ '+[chuaSo?chuaSo+' '+L('kho chưa so với MB5B sau chốt'):'',conLech?conLech+' '+L('kho còn mã lệch MB5B chưa áp vào bản chốt'):''].filter(Boolean).join(' · ');b.appendChild(w);}
+  const bar=el('div','form-row');bar.style.cssText='flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center';
+  const bt=el('button','btn btn-primary btn-sm','🛠 '+L('Dựng file Z57 trên máy')+' ('+chot.length+' '+L('kho')+')');bt.type='button';
+  bt.onclick=()=>z57Dung(ky,chot,bt,chuaSo+conLech);bar.appendChild(bt);b.appendChild(bar);
+  const kq=_z57kq&&_z57kq.ky===ky?_z57kq:null;if(!kq)return;
+  const n=el('div','note');n.innerHTML='<div></div>';
+  if(!kq.ok)n.firstChild.textContent='⚠ '+(kq.loi||'');
+  else{const t=kq.tom||{};
+    n.firstChild.textContent='✓ '+L('Đã dựng')+' '+kq.ten_file+': '+t.dong+' '+L('dòng')+' · '+L('nhà hàng')+' '+t.nh+' · '+L('bếp (0đ)')+' '+t.bep+' · '+L('bia lên cáp')+' '+t.cap+' · '+L('hàng tiệc')+' '+t.tiec
+      +(t.batch?' · '+t.batch+' '+L('dòng chỉnh theo batch (sheet Batch)'):'')+(t.cho_quyet?' · '+t.cho_quyet+' '+L('dòng chờ anh quyết'):'')
+      +(t.thieu_gl?'. '+L('Còn')+' '+t.ma_thieu_gl+' '+L('mã chưa có G/L — mở file, điền G/L (sheet "Hỏi anh G-L" có đề xuất) rồi lưu, agent tự nhận lại.'):'. '+L('Vào Đẩy SAP (ZMM056X) để Simulate / Xuất.'));}
+  b.appendChild(n);
+}
+async function z57Dung(ky,chot,btn,canhBao){
+  if(!confirm(L('Dựng file Z57')+' '+chot.length+' '+L('kho')+' · '+L('kỳ')+' '+periodVN(ky)+'?'+(canhBao?'\n\n⚠ '+L('Còn kho chưa so / chưa áp số MB5B sau chốt.'):'')+'\n'+L('File đặt vào thư mục chờ đẩy SAP trên PC — chưa đẩy lên SAP.')))return;
+  const tk=await _tkAdmin();if(btn){btn.disabled=true;btn.textContent=L('Agent đang dựng file…');}
+  const kho=chot.map(({k,c})=>{const w=DATA.warehouses.find(x=>x.plant===k.plant&&x.sloc===k.sloc)||{};
+    return {plant:k.plant,sloc:k.sloc,pc:w.pc||'',ten:whName(k.plant,k.sloc),dong:c.dong||[]};});
+  let r;try{r=await sapAgGoi('/dung-z57',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tk},cho:300000,body:JSON.stringify({ky,kho})});}
+  catch(e){r={st:0,j:{}};}
+  _z57kq=Object.assign({ky},r.st===200?r.j:{ok:false,loi:(r.j&&r.j.loi)||L('Không gọi được agent trên máy này — mở app trên PC có agent.')});
+  if(r.st===200&&r.j.ok){_sapTai=0;log('Dựng file Z57 xuất kho',periodVN(ky)+' · '+chot.length+' kho · '+((r.j.tom||{}).dong||0)+' dòng');}
+  renderView();
 }
 /* Ghi kết luận một dòng. Trả true khi máy chủ nhận. */
 async function clLuuKL(k,d,nhan,ph,yc,imLang,them){
