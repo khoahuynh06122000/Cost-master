@@ -69,6 +69,10 @@ const xuLy = async (req, res) => {
     if (!p || p.role !== 'admin' || p.status !== 'active') {
       return res.status(403).json({ error: 'Chỉ quản trị viên mới cấp lại được mật khẩu' });
     }
+    // 14/12/2026: token admin bị lấy cắp mà chưa qua mã PIN thì KHÔNG đổi được mật khẩu người khác.
+    if (!(await require('../lib/xac-thuc').phienMoPin(req))) {
+      return res.status(403).json({ error: 'Phiên này chưa mở khoá bằng mã PIN — đóng app mở lại, nhập mã PIN rồi làm lại' });
+    }
 
     // --- Bước 4: đổi mật khẩu ---
     const rSet = await fetch(SUPA_URL + '/auth/v1/admin/users/' + encodeURIComponent(userId), {

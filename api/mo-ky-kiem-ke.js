@@ -68,7 +68,10 @@ async function laAdmin(token) {
     if (!/^[0-9a-f-]{36}$/i.test(String(id || ''))) return null;
     const p = await supa('profiles?select=full_name,email,role,status&id=eq.' + id);
     const x = p && p[0];
-    return x && x.role === 'admin' && x.status === 'active' ? (x.full_name || x.email || 'admin') : null;
+    if (!(x && x.role === 'admin' && x.status === 'active')) return null;
+    /* 14/12/2026: phiên admin phải đã mở khoá bằng mã PIN */
+    if (!(await require('../lib/xac-thuc').phienMoPin({ headers: { authorization: 'Bearer ' + token } }))) return null;
+    return x.full_name || x.email || 'admin';
   } catch (e) { return null; }
 }
 

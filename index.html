@@ -2388,7 +2388,56 @@ html:not(.dark) .hk-dong .hk-dg-vien{opacity:.5}
 #login .login-meteor-4{animation:loginMeteorThua 24s cubic-bezier(.12,.68,.28,1) -18s infinite}
 @media (prefers-reduced-motion:reduce){#login .login-meteor-1,#login .login-meteor-2,#login .login-meteor-4{animation:none!important}}
 </style>
-<script>try{if(localStorage.getItem('appDark')==='1')document.documentElement.classList.add('dark');}catch(e){}</script>
+<script>try{if(localStorage.getItem('appDark')==='1')document.documentElement.classList.add('dark');}catch(e){}
+/* LỚP CHẶN MÃ ĐỘC TRONG DỮ LIỆU (14/12/2026, Khoa: "đặt mình là hacker"). App in rất nhiều dữ liệu người dùng gõ (tên, ghi chú,
+   lý do, giải trình, tên đề xuất…) bằng innerHTML. Ai đó gõ <img src=x onerror=…> vào một ô là mã chạy trên máy người xem
+   (kế toán / admin) — đọc được phiên đăng nhập, bắt được phím PIN. Thay vì vá từng chỗ (400+ chỗ dùng innerHTML), chặn ngay
+   tại CỬA: mọi HTML ghi vào trang qua innerHTML / outerHTML / insertAdjacentHTML / document.write đều bị gỡ thuộc tính on…,
+   link javascript:/vbscript:/data:text/html, srcdoc, và thẻ script/iframe/object/embed/base/meta/link/form/frame.
+   Gỡ NGAY trong lúc gán (đồng bộ) — sự kiện onerror/onload luôn chạy sau, ở lượt sau, nên không kịp nổ.
+   Chỉ 2 lời gọi gắn sẵn trong chuỗi HTML của app được giữ: onclick="exportCounts()" / onclick="exportTransfers()".
+   Viết code mới: gắn sự kiện bằng addEventListener / .onclick, KHÔNG viết on…="" trong chuỗi HTML (sẽ bị gỡ). */
+(function(){
+  if(window.__locHtml)return;window.__locHtml=1;
+  /* Chuỗi nào có dấu < là lọc hết (không dò nhanh): kẻ xấu lách phép dò bằng <img/onerror=…> hoặc jav&#x61;script:. */
+  var NGHI=/</;
+  var THE_CAM=/^(script|iframe|frame|frameset|object|embed|base|meta|link|form|portal|applet)$/i;
+  var GOI_OK=/^\s*(exportCounts|exportTransfers)\(\)\s*;?\s*$/;
+  var URL_XAU=/^\s*(javascript|vbscript|data\s*:\s*text\/html)/i;
+  var URL_AT=/^(href|src|action|formaction|xlink:href|data|poster|background|lowsrc|dynsrc|ping)$/i;
+  function sachNut(n){
+    if(!n||n.nodeType!==1)return;
+    if(THE_CAM.test(n.localName||'')){n.remove();return;}
+    var at=n.attributes;for(var i=at.length-1;i>=0;i--){var a=at[i],k=a.name.toLowerCase();
+      if(k.indexOf('on')===0){if(!(k==='onclick'&&GOI_OK.test(a.value)))n.removeAttribute(a.name);}
+      else if(k==='srcdoc')n.removeAttribute(a.name);
+      else if(URL_AT.test(k)&&URL_XAU.test(String(a.value).replace(/[\u0000-\u001F\s]+/g,'')))n.removeAttribute(a.name);}
+  }
+  function sachCay(goc){
+    if(!goc)return;
+    var ds=goc.querySelectorAll?goc.querySelectorAll('*'):[];
+    for(var i=ds.length-1;i>=0;i--)sachNut(ds[i]);
+    if(goc.content&&goc.content.querySelectorAll)sachCay(goc.content);   /* <template> */
+  }
+  window.locHtml=function(chuoi){   /* trả chuỗi HTML đã gỡ phần nguy hiểm (dùng cho document.write) */
+    chuoi=String(chuoi==null?'':chuoi);if(!NGHI.test(chuoi))return chuoi;
+    var t=document.createElement('template');D.set.call(t,chuoi);sachCay(t.content);return D.get.call(t);
+  };
+  var D=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');
+  Object.defineProperty(Element.prototype,'innerHTML',{configurable:true,enumerable:D.enumerable,get:D.get,
+    set:function(v){D.set.call(this,v);if(typeof v==='string'&&NGHI.test(v))sachCay(this);}});
+  var O=Object.getOwnPropertyDescriptor(Element.prototype,'outerHTML');
+  if(O&&O.set)Object.defineProperty(Element.prototype,'outerHTML',{configurable:true,enumerable:O.enumerable,get:O.get,
+    set:function(v){var cha=this.parentNode;O.set.call(this,v);if(cha&&typeof v==='string'&&NGHI.test(v))sachCay(cha);}});
+  var IA=Element.prototype.insertAdjacentHTML;
+  Element.prototype.insertAdjacentHTML=function(vt,v){IA.call(this,vt,v);
+    if(typeof v==='string'&&NGHI.test(v))sachCay(/^(beforebegin|afterend)$/i.test(vt)?(this.parentNode||this):this);};
+  var CF=Range.prototype.createContextualFragment;
+  Range.prototype.createContextualFragment=function(v){var f=CF.call(this,v);if(typeof v==='string'&&NGHI.test(v))sachCay(f);return f;};
+  var DW=Document.prototype.write;
+  Document.prototype.write=function(){var a=[];for(var i=0;i<arguments.length;i++)a.push(window.locHtml(arguments[i]));return DW.apply(this,a);};
+})();
+</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="lgNen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14776B"/><stop offset="1" stop-color="#082F2B"/></linearGradient><linearGradient id="lgMint" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7FF0D8"/><stop offset="1" stop-color="#2FB59C"/></linearGradient><linearGradient id="lgCam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD98A"/><stop offset="1" stop-color="#E8921A"/></linearGradient><radialGradient id="lgSang" cx=".3" cy=".2" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient><symbol id="logoA" viewBox="0 0 100 100"><rect width="100" height="100" fill="url(#lgNen)"/><rect width="100" height="100" fill="url(#lgSang)"/><g fill="none" stroke="url(#lgMint)" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"><path d="M50 20 L76 34 L76 64 L50 78 L24 64 L24 34 Z"/><path d="M24 34 L50 48 L76 34 M50 48 L50 78"/></g><g class="lg-scan"><rect x="18" y="47" width="64" height="3.2" rx="1.6" fill="url(#lgCam)"/></g><circle cx="76" cy="34" r="4.8" fill="url(#lgCam)"/></symbol></defs></svg>
@@ -3012,7 +3061,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1412-30';
+const APP_VER='1412-31';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -4501,10 +4550,10 @@ async function dcCleanDups(){
 }
 // Ai là người phải duyệt phiếu này — để kế toán/admin biết phiếu đang tắc ở đâu
 /* HẠN DUYỆT 48 GIỜ (Khoa 09/11/2026): phiếu xin / hàng dư lập xong mà 48 giờ không ai duyệt thì
-   bot agent/het-han-dc.mjs (chạy mỗi giờ) tự chuyển sang Từ chối với lý do DC_HUY_TAG và báo cả hai kho.
+   cron Vercel 6h sáng (lib/het-han-dc.js) tự chuyển sang Từ chối với lý do DC_HUY_TAG và báo cả hai kho.
    Phiếu lập trước mốc áp dụng được tính hạn từ mốc, không bị hủy ngay. Phiếu hủy hàng (kế toán duyệt)
    không có hạn. Phiếu admin "bỏ từ chối" sau khi quá hạn (reject_note còn DC_HUY_TAG) thì không tính hạn nữa.
-   Bot dùng CÙNG công thức — đổi ở đây thì đổi cả agent/het-han-dc.mjs. */
+   Bot dùng CÙNG công thức — đổi ở đây thì đổi cả lib/het-han-dc.js. */
 const DC_HAN_GIO=48,DC_HAN_MOC=Date.parse('2026-11-09T12:00:00+07:00'),DC_HUY_TAG='Quá hạn duyệt 48 giờ';
 function dcCoHan(r){return !!r&&r.status==='Chờ duyệt'&&r.kind!=='huy'&&!String(r.rejectNote||'').includes(DC_HUY_TAG);}
 function dcHan(r){const t=Date.parse((r&&r.createdAt)||'');return Math.max(isNaN(t)?Date.now():t,DC_HAN_MOC)+DC_HAN_GIO*3600e3;}
@@ -5764,8 +5813,6 @@ async function dbLoadDelta(){
 }
 /* Một lượt đồng bộ (Khoa 02/11/2026, giảm Egress): TẢI TOÀN BỘ chỉ lúc mở / tải lại app. Giữa chừng chỉ kéo phần
    thay đổi (tăng dần, rất nhẹ); cần tải toàn bộ thì KHÔNG tự tải mà hiện nút "Có dữ liệu cần đồng bộ" để người dùng bấm. */
-// Tự hủy phiếu điều chuyển quá hạn 48 giờ (23/11/2026): lịch GitHub trễ nhiều giờ nên máy đang mở app gọi máy chủ làm thay,
-// tối đa 5 phút/lần mỗi máy; máy chủ tự giãn chung (api/het-han-dc.js). Lỗi thì bỏ qua — không ảnh hưởng đồng bộ.
 /* Máy mở app mà không ai chạm 15 phút (màn hình để sáng qua đêm) thì vòng 2 phút chỉ kiểm thông báo như lúc chạy nền —
    trước đây mỗi máy vẫn gửi ~17 yêu cầu / 2 phút suốt đêm, đi vòng qua Vercel (01/12/2026). Chạm / gõ lại là chạy đủ. */
 let _lanCham=Date.now();
@@ -15752,7 +15799,7 @@ async function pdfTaiVe(css,than,ten){
     document.body.appendChild(fr);
     const d=fr.contentDocument;d.open();
     d.write('<!doctype html><html lang="vi"><head><meta charset="utf-8"><style>'+css
-      +'html,body{background:#fff;margin:0;padding:0;width:794px}.ph{width:794px;box-sizing:border-box;padding:40px 42px;background:#fff;position:relative}.ph+.ph{page-break-before:auto}</style></head><body>'+than+'</body></html>');
+      +'html,body{background:#fff;margin:0;padding:0;width:794px}.ph{width:794px;box-sizing:border-box;padding:40px 42px;background:#fff;position:relative}.ph+.ph{page-break-before:auto}</style></head><body>'+locHtml(than)+'</body></html>');
     d.close();
     await new Promise(r=>setTimeout(r,200));try{if(d.fonts&&d.fonts.ready)await d.fonts.ready;}catch(e){}
     /* Chữ ký là SVG có viewBox 600×220: html2canvas không thu nhỏ theo viewBox nên chỉ vẽ được một góc chữ ký (Khoa 26/11/2026).

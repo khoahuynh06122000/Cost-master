@@ -162,9 +162,7 @@ const xuLy = async (req, res) => {
   if (SVC && svcHdr && svcHdr.length === SVC.length && require('crypto').timingSafeEqual(Buffer.from(svcHdr), Buffer.from(SVC))) duocPhep = true;
   else {
     const a = String(req.headers.authorization || ''), tk = a.startsWith('Bearer ') ? a.slice(7).trim() : '';
-    if (tk && SVC) {
-      try { const r0 = await fetch(SUPA_URL + '/auth/v1/user', { headers: { apikey: SVC, Authorization: 'Bearer ' + tk } }); duocPhep = r0.ok; } catch (e) { duocPhep = false; }
-    }
+    if (tk && SVC) duocPhep = !!(await require('../lib/xac-thuc').phienMoPin(req));   /* 14/12: phải đã mở khoá PIN */
   }
   if (!duocPhep) return res.status(401).json({ error: 'Cần đăng nhập' });
 
