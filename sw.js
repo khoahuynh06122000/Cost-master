@@ -2,7 +2,7 @@
    Nguyên tắc: KHÔNG bao giờ cache dữ liệu Supabase (/sb/...) — số liệu phải luôn lấy mới,
    cache sai số là tai hại hơn nhiều so với việc load chậm vài giây.
    Chỉ cache phần vỏ app (index.html + icon) để mở nhanh và còn mở được khi mạng chập chờn. */
-const CACHE = 'kiemke-fnb-v1';
+const CACHE = 'kiemke-fnb-v2';
 const SHELL = [
   '/',
   '/index.html',

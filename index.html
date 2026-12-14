@@ -12,7 +12,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <title>Kiểm kê F&B — Sun World Ba Na Hills</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e89217'/%3E%3Ctext x='32' y='45' font-size='30' font-family='Arial,sans-serif' font-weight='bold' fill='white' text-anchor='middle'%3EBN%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='n' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2314776B'/%3E%3Cstop offset='1' stop-color='%23082F2B'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='22' fill='url(%23n)'/%3E%3Cg fill='none' stroke='%235ED6BE' stroke-width='6' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M50 18 L78 33 L78 65 L50 80 L22 65 L22 33 Z'/%3E%3Cpath d='M22 33 L50 48 L78 33 M50 48 L50 80'/%3E%3C/g%3E%3Crect x='14' y='46' width='72' height='5' rx='2.5' fill='%23F2A63A'/%3E%3C/svg%3E">
 <style>
   :root{/* Nen nhat co ban cho nen toi (dot 21). Dung cho o icon the KPI, badge, the canh bao — nhung cho truoc day ghi cung ma mau sang thang vao inline style. */--t-mint:#EAF1F0;--t-amber:#FDF1DC;--t-amber-soft:#FEF9F0;--t-red:#F3E7E7;--t-mint-line:#A9D8BF;--t-amber-line:#F2DDB2;/* `--accent-600` va `#1C6B44` la mau CHU: tren nen toi phai sang len, dung ho `--brand-ink` (rule dot 3A: lam nen thi dung mau goc, lam chu thi dung ban -ink). */--accent-ink:#C9790A;--ok-ink:#1C6B44;
     /* 16/11/2026 Khoa: chế độ sáng hơi chói -> hạ nhẹ nền (cũ: bg #EDF0EF · surface #FFFFFF · surface-2 #F7F9F8) */
@@ -2324,10 +2324,18 @@ html.dark{--gd-card:var(--surface);--gd-card-line:rgba(255,255,255,.08);--gd-sh:
 .vc-chart .grid{stroke:var(--line);stroke-width:1}
 .vc-chart .tag rect{fill:#1F9C7E}.vc-chart .tag text{fill:#fff;font-size:11px;font-weight:800}
 .vc-chart .gd{stroke:#1F9C7E;stroke-width:1;stroke-dasharray:3 4;opacity:.7}
+
+/* Logo mẫu A "Khối kho quét" (14/12/2026) */
+.mark.lg{background:none!important;padding:0;overflow:hidden;display:block;box-shadow:0 6px 14px -8px rgba(4,40,36,.7)}
+.mark.lg svg{display:block;width:100%;height:100%}
+.sidebar .sb-brand .mark.lg{border-radius:12px}
+@media (prefers-reduced-motion:no-preference){#logoA .lg-scan{animation:lgScan 2.8s ease-in-out infinite}}
+@keyframes lgScan{0%,100%{transform:translateY(-13px);opacity:.25}50%{transform:translateY(13px);opacity:1}}
 </style>
 <script>try{if(localStorage.getItem('appDark')==='1')document.documentElement.classList.add('dark');}catch(e){}</script>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="lgNen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14776B"/><stop offset="1" stop-color="#082F2B"/></linearGradient><linearGradient id="lgMint" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7FF0D8"/><stop offset="1" stop-color="#2FB59C"/></linearGradient><linearGradient id="lgCam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD98A"/><stop offset="1" stop-color="#E8921A"/></linearGradient><radialGradient id="lgSang" cx=".3" cy=".2" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient><symbol id="logoA" viewBox="0 0 100 100"><rect width="100" height="100" fill="url(#lgNen)"/><rect width="100" height="100" fill="url(#lgSang)"/><g fill="none" stroke="url(#lgMint)" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"><path d="M50 20 L76 34 L76 64 L50 78 L24 64 L24 34 Z"/><path d="M24 34 L50 48 L76 34 M50 48 L50 78"/></g><g class="lg-scan"><rect x="18" y="47" width="64" height="3.2" rx="1.6" fill="url(#lgCam)"/></g><circle cx="76" cy="34" r="4.8" fill="url(#lgCam)"/></symbol></defs></svg>
 
 <!-- ============ LOGIN (cinematic · spotlight reveal) ============ -->
 <div id="login" class="login">
@@ -2405,7 +2413,7 @@ html.dark{--gd-card:var(--surface);--gd-card-line:rgba(255,255,255,.08);--gd-sh:
   <!-- <<< VUNG-ANTI:HTML KET-THUC <<< -->
 
   <div class="login-nav">
-    <div class="ln-logo"><span class="mark">BN</span> Kiểm kê F&B</div>
+    <div class="ln-logo"><span class="mark lg"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#logoA"/></svg></span> Kiểm kê F&B</div>
     <div class="ln-tag">Sun World Ba Na Hills · Kế toán Chi phí F&amp;B</div>
   </div>
 
@@ -2793,7 +2801,7 @@ html.dark{--gd-card:var(--surface);--gd-card-line:rgba(255,255,255,.08);--gd-sh:
    <div class="sb-c">
     <button class="sb-mo" onclick="doiThuSB()" title="Mở rộng thanh bên" aria-label="Mở rộng thanh bên"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 17l5-5-5-5"/><path d="M6 17l5-5-5-5"/></svg></button>
     <div class="sb-brand">
-      <div class="mark">BN</div>
+      <div class="mark lg"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#logoA"/></svg></div>
       <div><div class="bt">Kiểm kê F&B</div><div class="bs">Sun World Ba Na Hills</div></div>
     </div>
     <nav class="sb-nav" id="sbNav"></nav>
@@ -2946,7 +2954,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1412-12';
+const APP_VER='1412-13';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -7129,7 +7137,7 @@ async function enterApp(){
   await Promise.race([_taiP,_cho(0)]);   /* dữ liệu đã về trong lúc chạy hiệu ứng → vào thẳng, không màn chờ */
   let _bl=_daVe?null:document.getElementById('bootLoad');
   if(!_daVe&&!_bl){_bl=document.createElement('div');_bl.id='bootLoad';_bl.className='boot-load';_bl.setAttribute('role','status');
-    _bl.innerHTML='<div class="bl-mark"><span class="mark">BN</span><span>Kiểm kê F&amp;B</span></div><div class="bl-line"></div><div class="bl-sub"></div>';
+    _bl.innerHTML='<div class="bl-mark"><span class="mark lg"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#logoA"/></svg></span><span>Kiểm kê F&amp;B</span></div><div class="bl-line"></div><div class="bl-sub"></div>';
     _bl.querySelector('.bl-sub').textContent=L('Đang tải dữ liệu…');document.body.appendChild(_bl);}
   const _blTu=Date.now();
   const tatCho=()=>{const e=document.getElementById('bootLoad');if(!e)return;
