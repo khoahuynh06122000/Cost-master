@@ -2751,7 +2751,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1412-07';
+const APP_VER='1412-08';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -20607,6 +20607,7 @@ async function trangThaiThongBao(){
   return {hoTro,cai,quyen,dk,ios:isIOS(),trongApp:trinhDuyetTrongApp()};
 }
 let _gateMo=false,_gateVe=null,_daCai=false;
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&session&&!_gateMo&&typeof batBuocCaiApp==='function')batBuocCaiApp(true).catch(()=>{});});
 /* Mũi tên chỉ đúng nút Chia sẻ của iPhone/iPad (Safari: giữa thanh dưới trên iPhone, góc trên phải trên iPad; Chrome iOS: góc trên phải). */
 function chiNutChiaSe(){
   if(document.getElementById('kkChiaSe'))return;
@@ -20621,11 +20622,12 @@ function chiNutChiaSe(){
   if(!document.getElementById('kkNayCss')){const st=document.createElement('style');st.id='kkNayCss';st.textContent='@keyframes kkNay{0%,100%{transform:translateY(0)}50%{transform:translateY('+(tren?'-':'')+'8px)}}@media (prefers-reduced-motion:reduce){#kkChiaSe div{animation:none!important}}';document.head.appendChild(st);}
   document.body.appendChild(d);
 }
-async function batBuocCaiApp(){
+async function batBuocCaiApp(kiemLai){
   if(!session||session.role==='admin'||_gateMo)return;
-  if((!mangOK||(typeof navigator!=='undefined'&&navigator.onLine===false))&&!(isIOS()&&!isStandalone()))return;   // iPhone chưa thêm MH chính thì chặn cả khi mất mạng
+  /* 100% ép (Khoa 14/12): chưa cài app thì chặn ở MỌI trường hợp, kể cả mất mạng. Mất mạng chỉ bỏ qua bước xin quyền / đăng ký (cần máy chủ). */
+  if((!mangOK||(typeof navigator!=='undefined'&&navigator.onLine===false))&&isStandalone())return;
   let t=await trangThaiThongBao();
-  if(t.cai&&t.quyen==='granted'&&t.dk){ensurePushSub();return;}
+  if(t.cai&&t.quyen==='granted'&&t.dk){if(!kiemLai)ensurePushSub();return;}
   if(t.cai&&!t.hoTro)return;   // máy không hỗ trợ thông báo — không chặn (admin thấy ở danh sách thiết bị)
   _gateMo=true;
   {const ib=document.getElementById('installBar');if(ib)ib.remove();}
@@ -20651,6 +20653,8 @@ async function batBuocCaiApp(){
         ?L('Trên iPhone, Chrome: bấm nút Chia sẻ ở góc trên phải (mũi tên đang chỉ) → kéo xuống chọn "Thêm vào MH chính" → Thêm. Rồi mở app Kiểm kê F&B từ màn hình chính và đăng nhập.')
         :L('Bấm nút Chia sẻ (ô vuông mũi tên lên — mũi tên cam đang chỉ) → kéo xuống chọn "Thêm vào MH chính" → Thêm. Rồi mở app Kiểm kê F&B từ màn hình chính và đăng nhập. Chưa thêm thì không dùng được app.');}
       else if(/Android/i.test(navigator.userAgent||''))hdCai=L('Trong Chrome: bấm ⋮ góc trên → "Cài đặt ứng dụng" / "Thêm vào màn hình chính". Đã cài rồi thì mở app từ màn hình chính, không mở bằng trình duyệt.');
+      else if(/Firefox/i.test(navigator.userAgent||''))hdCai=L('Firefox không cài được app. Mở lại trang này bằng Chrome hoặc Edge rồi bấm Cài app.');
+      else if(/Macintosh/.test(navigator.userAgent||'')&&!/Chrome|Edg/.test(navigator.userAgent||''))hdCai=L('Trên Mac, Safari: bấm Tệp (File) → "Thêm vào Dock" → Thêm. Rồi mở app Kiểm kê F&B từ Dock và đăng nhập. Hoặc mở bằng Chrome / Edge rồi bấm Cài app.');
       else hdCai=L('Trên máy tính (Chrome / Edge): bấm biểu tượng cài đặt ở cuối thanh địa chỉ (màn hình có mũi tên) → Cài đặt. Đã cài rồi thì mở app Kiểm kê F&B từ Start menu / màn hình.');}
     buoc(t.cai,L('Mở bằng app đã cài'),hdCai,nutCai);
     // 2. quyền thông báo
