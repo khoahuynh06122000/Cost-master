@@ -3,7 +3,7 @@
 > File này do bot **tự xuất** từ bảng `so_tay` + `su_co` sau mỗi lượt kiểm (8h, 17h). **Đừng sửa tay** — sửa trong app:
 > *Sự cố hệ thống → Sổ tay & bài học* (chỉ admin). Bài học có **dấu hiệu nhận diện** thì bot tự báo ♻️ TÁI PHÁT khi lỗi quay lại.
 
-Cập nhật: 15:22 13/12/2026 · 10 hướng dẫn · 38 bài học · 27 sự cố 30 ngày
+Cập nhật: 15:52 14/12/2026 · 10 hướng dẫn · 39 bài học · 27 sự cố 30 ngày
 
 ## Mục lục
 - [Hướng dẫn xử lý](#hướng-dẫn-xử-lý)
@@ -94,6 +94,15 @@ Cập nhật: 15:22 13/12/2026 · 10 hướng dẫn · 38 bài học · 27 sự 
 
 ## Bài học đã sửa
 
+### Thanh trên app điện thoại trồi lên vùng giờ - pin, không bấm được nút
+
+- **Sửa:** 14/12/2026 · bản `1412-12`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Mở app đã cài trên iPhone, thanh trên (nút menu, chuông, nền tối) nằm đè lên dòng giờ / sóng / pin của máy, bấm không ăn
+- **Nguyên nhân gốc:** Đợt 1 giao diện mới (1412-10) cho thanh trên nổi top 10px, không cộng khoảng an toàn env(safe-area-inset-top) trong khi app chạy toàn màn (viewport-fit=cover)
+- **Cách sửa:** Thanh trên, thanh bên (máy tính + ngăn kéo điện thoại) cộng env(safe-area-inset-top / bottom) vào margin và top
+- **Chặn tái phát:** Mọi thứ position sticky/fixed bám mép trên hoặc mép dưới màn phải cộng env(safe-area-inset-*) — app chạy viewport-fit=cover
+
 ### Máy bộ phận không thấy kế toán trả lại bảng giải trình hoặc miễn file 0đ
 
 - **Sửa:** 09/12/2026 · bản `0912-02`
@@ -141,15 +150,6 @@ Cập nhật: 15:22 13/12/2026 · 10 hướng dẫn · 38 bài học · 27 sự 
 - **Chặn tái phát:** So ảnh với SAP phải xét cả kiểu lỗi của máy đọc (lệch dòng, đọc nhầm mã) trước khi báo bộ phận lệch hàng
 - **Dấu hiệu nhận diện (bot canh):** `Máy đọc ảnh lệch dòng`
 
-### Đối chiếu ảnh phiếu với SAP báo lệch / chỉ có trên ảnh oan
-
-- **Sửa:** 29/11/2026 · bản `2911-01`
-- **Mức:** 🟠 NẶNG
-- **Triệu chứng:** Màn Nhận hàng → Đối chiếu SAP của NH BHARATA_Bếp hiện 124 mục cần xử lý (87 chỉ có trên ảnh, 37 lệch), BP rối không biết chọn số nào
-- **Nguyên nhân gốc:** (1) trạng thái chốt cứng lúc lô SAP đầu tiên về, máy chủ chỉ xét lại dòng chờ SAP nên mã ở lô sau nằm im ở "chỉ có trên ảnh" (83/87 thực ra đã khớp); (2) mỗi dòng ảnh so với TỔNG SAP — phiếu ghi một mã hai dòng (bánh dày 250 + 20) bị báo lệch dù tổng bằng SAP
-- **Cách sửa:** app tính lại trạng thái theo số SAP đang có (dcnTinhLai), gộp dòng ảnh cùng ngày + mã rồi so tổng; máy chủ xét lại cả chi_anh / lech và cũng cộng dòng ảnh; mỗi mục hiện giờ quét ảnh + giờ lên từng dòng SAP, đánh dấu SAP bổ sung ở lượt đẩy sau; chia mục 1-2-3, mục trước 25/11 hoặc quá 7 ngày thu gọn; nút tải Excel đối chiếu 2 sheet. BHARATA còn 0 mục cần xử lý
-- **Chặn tái phát:** Trạng thái đối chiếu phải tính lại mỗi khi dữ liệu nguồn đổi, không chốt lúc ghi; so số luôn so TỔNG cùng ngày + cùng mã ở cả hai bên
-
 ### Phiếu ghi một mã hai dòng cùng số bị mất một dòng khi đối chiếu SAP
 
 - **Sửa:** 29/11/2026 · bản `2911-02`
@@ -158,6 +158,15 @@ Cập nhật: 15:22 13/12/2026 · 10 hướng dẫn · 38 bài học · 27 sự 
 - **Nguyên nhân gốc:** mã dòng đối chiếu ghép ngày + mã + số lượng, hai dòng giống hệt nhau trong cùng một lần quét đè lên nhau
 - **Cách sửa:** dcnGhiAnh cộng các dòng cùng ngày + mã của lần quét trước khi lưu; thêm thẻ việc "Đối chiếu ảnh phiếu ↔ SAP (mọi kho)" ở Điều chuyển của kế toán/admin: bảng mọi kho (lệch, chỉ ảnh, chờ SAP, khớp, ngày có SAP không có ảnh, ảnh gần nhất), bấm kho mở khung đối chiếu, Excel mọi kho một file
 - **Chặn tái phát:** Khoá chống trùng không được dựa vào số lượng khi hai dòng hợp lệ có thể cùng số — gộp theo khoá nghiệp vụ trước rồi mới tạo khoá
+
+### Đối chiếu ảnh phiếu với SAP báo lệch / chỉ có trên ảnh oan
+
+- **Sửa:** 29/11/2026 · bản `2911-01`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Màn Nhận hàng → Đối chiếu SAP của NH BHARATA_Bếp hiện 124 mục cần xử lý (87 chỉ có trên ảnh, 37 lệch), BP rối không biết chọn số nào
+- **Nguyên nhân gốc:** (1) trạng thái chốt cứng lúc lô SAP đầu tiên về, máy chủ chỉ xét lại dòng chờ SAP nên mã ở lô sau nằm im ở "chỉ có trên ảnh" (83/87 thực ra đã khớp); (2) mỗi dòng ảnh so với TỔNG SAP — phiếu ghi một mã hai dòng (bánh dày 250 + 20) bị báo lệch dù tổng bằng SAP
+- **Cách sửa:** app tính lại trạng thái theo số SAP đang có (dcnTinhLai), gộp dòng ảnh cùng ngày + mã rồi so tổng; máy chủ xét lại cả chi_anh / lech và cũng cộng dòng ảnh; mỗi mục hiện giờ quét ảnh + giờ lên từng dòng SAP, đánh dấu SAP bổ sung ở lượt đẩy sau; chia mục 1-2-3, mục trước 25/11 hoặc quá 7 ngày thu gọn; nút tải Excel đối chiếu 2 sheet. BHARATA còn 0 mục cần xử lý
+- **Chặn tái phát:** Trạng thái đối chiếu phải tính lại mỗi khi dữ liệu nguồn đổi, không chốt lúc ghi; so số luôn so TỔNG cùng ngày + cùng mã ở cả hai bên
 
 ### Trang Kiểm soát số liệu mở rất chậm
 
@@ -178,14 +187,14 @@ Cập nhật: 15:22 13/12/2026 · 10 hướng dẫn · 38 bài học · 27 sự 
 - **Chặn tái phát:** Mọi lần tải lại do app tự gọi phải bỏ qua beforeunload và có đường thử lại; cờ "đang làm" phải có lối gỡ khi việc không xảy ra.
 - **Dấu hiệu nhận diện (bot canh):** `Số kiểm chưa được đưa lên hệ thống do mạng không ổn định`
 
-### Tải PDF biên bản / phiếu thì chữ ký bị mất, chỉ còn một nét nhỏ
+### Màn đăng nhập giật, vào app chậm
 
-- **Sửa:** 26/11/2026 · bản `2611-15`
-- **Mức:** 🟠 NẶNG
-- **Triệu chứng:** Ô Đại diện kế toán / Đại diện kiểm kê trong file PDF chỉ hiện một mẩu nét (dấu <, một gạch), tên và mã băm vẫn có
-- **Nguyên nhân gốc:** Chữ ký là SVG viewBox 600x220 thu nhỏ bằng CSS; html2canvas không áp viewBox nên vẽ ở kích thước gốc rồi cắt theo ô ký, chỉ còn góc trên bên trái
-- **Cách sửa:** Trước khi chụp, tự vẽ từng chữ ký (Path2D) thành ảnh PNG đúng kích thước ô ký, thay vào chỗ SVG
-- **Chặn tái phát:** Nội dung đưa vào html2canvas không dùng SVG có viewBox — đổi sang ảnh raster đúng kích thước trước khi chụp
+- **Sửa:** 26/11/2026 · bản `2611-08`
+- **Mức:** 🟡 NHẸ
+- **Triệu chứng:** Màn đăng nhập trên máy văn phòng giật, rê chuột càng giật; bấm đăng nhập xong phải chờ lâu mới vào app
+- **Nguyên nhân gốc:** Chế độ nhẹ chỉ bật khi đo thấy máy yếu (mấy giây đầu vẫn chạy đủ ~44 hiệu ứng toàn màn); ảnh nền vừa phóng to vừa lọc màu mỗi khung hình; nền nghiêng theo chuột vẽ lại 6 lớp toàn màn; bản 2611-04 thêm một lượt hỏi chữ ký mẫu TRƯỚC khi vào app
+- **Cách sửa:** Bật login-nhe cho mọi máy, bỏ filter ảnh nền, bỏ nghiêng theo chuột; batBuocChuKy chạy sau enterApp (hộp vẽ phủ kín màn, vẫn bắt buộc)
+- **Chặn tái phát:** Màn đăng nhập không dùng lớp phủ toàn màn chạy liên tục, filter hay hiệu ứng theo chuột; mọi kiểm tra thêm khi vào app chạy sau enterApp, không chặn trước
 
 ### Cảnh báo khẩn Egress Supabase tự tắt sau ngày ân hạn ghi cứng
 
@@ -205,15 +214,6 @@ Cập nhật: 15:22 13/12/2026 · 10 hướng dẫn · 38 bài học · 27 sự 
 - **Cách sửa:** .nsm grid-template-rows minmax(0,1fr) auto + .nsm-l/.nsm-r min-height:0; dưới 640px bỏ grid-template-rows (cả hộp cuộn như cũ)
 - **Chặn tái phát:** Vùng cuộn nằm trong ô lưới/flex phải có min-height:0 và hàng/cột bị giới hạn kích thước, không thì overflow:auto vô tác dụng
 
-### Màn đăng nhập giật, vào app chậm
-
-- **Sửa:** 26/11/2026 · bản `2611-08`
-- **Mức:** 🟡 NHẸ
-- **Triệu chứng:** Màn đăng nhập trên máy văn phòng giật, rê chuột càng giật; bấm đăng nhập xong phải chờ lâu mới vào app
-- **Nguyên nhân gốc:** Chế độ nhẹ chỉ bật khi đo thấy máy yếu (mấy giây đầu vẫn chạy đủ ~44 hiệu ứng toàn màn); ảnh nền vừa phóng to vừa lọc màu mỗi khung hình; nền nghiêng theo chuột vẽ lại 6 lớp toàn màn; bản 2611-04 thêm một lượt hỏi chữ ký mẫu TRƯỚC khi vào app
-- **Cách sửa:** Bật login-nhe cho mọi máy, bỏ filter ảnh nền, bỏ nghiêng theo chuột; batBuocChuKy chạy sau enterApp (hộp vẽ phủ kín màn, vẫn bắt buộc)
-- **Chặn tái phát:** Màn đăng nhập không dùng lớp phủ toàn màn chạy liên tục, filter hay hiệu ứng theo chuột; mọi kiểm tra thêm khi vào app chạy sau enterApp, không chặn trước
-
 ### Đang nhập mã PIN thì app tự xoá số, quay về số đầu
 
 - **Sửa:** 26/11/2026 · bản `2611-09`
@@ -232,6 +232,15 @@ Cập nhật: 15:22 13/12/2026 · 10 hướng dẫn · 38 bài học · 27 sự 
 - **Nguyên nhân gốc:** PDF làm bằng cửa sổ in (window.print + Lưu thành PDF) — điện thoại / PWA không có bước đó, cửa sổ mới còn hay bị chặn
 - **Cách sửa:** Dựng file .pdf ngay trên máy (html2canvas + jsPDF tải lười từ cdnjs), mỗi phiếu một trang A4, trang dài ngắt đúng ranh giới dòng; máy tính tải thẳng, điện thoại hiện hộp Tải về máy / Chia sẻ
 - **Chặn tái phát:** Tính năng "tải file" phải ra file thật (Blob + tải về / chia sẻ), không dựa vào hộp in của trình duyệt
+
+### Tải PDF biên bản / phiếu thì chữ ký bị mất, chỉ còn một nét nhỏ
+
+- **Sửa:** 26/11/2026 · bản `2611-15`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Ô Đại diện kế toán / Đại diện kiểm kê trong file PDF chỉ hiện một mẩu nét (dấu <, một gạch), tên và mã băm vẫn có
+- **Nguyên nhân gốc:** Chữ ký là SVG viewBox 600x220 thu nhỏ bằng CSS; html2canvas không áp viewBox nên vẽ ở kích thước gốc rồi cắt theo ô ký, chỉ còn góc trên bên trái
+- **Cách sửa:** Trước khi chụp, tự vẽ từng chữ ký (Path2D) thành ảnh PNG đúng kích thước ô ký, thay vào chỗ SVG
+- **Chặn tái phát:** Nội dung đưa vào html2canvas không dùng SVG có viewBox — đổi sang ảnh raster đúng kích thước trước khi chụp
 
 ### Cổng gửi thông báo nhận địa chỉ bất kỳ + vài chỗ dễ thiếu dữ liệu
 
@@ -452,9 +461,9 @@ Cập nhật: 15:22 13/12/2026 · 10 hướng dẫn · 38 bài học · 27 sự 
 
 | Mã | Mức | Sự cố | Mở lúc | Đóng | Trạng thái |
 |---|---|---|---|---|---|
-| SC-1312-01 | 🟠 NẶNG | Agent nhập kho SAP chưa đẩy số ngày 12/12/2026 | 08:59 13/12/2026 |  | **Đang mở** |
+| SC-1312-01 | 🟠 NẶNG | Agent nhập kho SAP chưa đẩy số ngày 12/12/2026 | 08:59 13/12/2026 | 10:14 14/12/2026 | Đã ổn lại |
 | SC-1212-01 | 🟠 NẶNG | Agent nhập kho SAP chưa đẩy số ngày 11/12/2026 | 08:59 12/12/2026 | 08:59 13/12/2026 | Đã ổn lại |
-| SC-1012-01 | 🟠 NẶNG | Bot báo cáo kiểm kê 8h sáng không chạy | 17:44 10/12/2026 |  | **Đang mở** |
+| SC-1012-01 | 🟠 NẶNG | Bot báo cáo kiểm kê 8h sáng không chạy | 17:44 10/12/2026 | 10:14 14/12/2026 | Đã ổn lại |
 | SC-0612-01 | 🟠 NẶNG | Agent nhập kho SAP chưa đẩy số ngày 05/12/2026 | 08:45 06/12/2026 | 17:30 06/12/2026 | Đã ổn lại |
 | SC-3011-01 | 🟠 NẶNG | Egress Supabase dự báo vượt 80% hạn mức | 17:30 30/11/2026 | 08:45 02/12/2026 | Đã ổn lại |
 | SC-2911-01 | 🟠 NẶNG | Agent nhập kho SAP chưa đẩy số ngày 28/11/2026 | 08:45 29/11/2026 | 17:30 29/11/2026 | Đã ổn lại |
