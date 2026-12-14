@@ -21,6 +21,7 @@
 const { bocLoi } = require('../lib/ghi-loi');
 const { kiemPin } = require('../lib/pin-kiem');
 const { khoaCong, moPin } = require('../lib/pin-ma');
+const { laTokenGia, traAo } = require('../lib/ao');
 const crypto = require('crypto');
 const SUPA_URL = (process.env.SUPABASE_URL || 'https://jygrdbuwveitrlfuwigs.supabase.co').replace(/\/+$/, '');
 const SERVICE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
@@ -86,10 +87,13 @@ const xuLy = async (req, res) => {
   if (!SERVICE_KEY) return res.status(503).json({ error: 'chua_cau_hinh' });
   const auth = req.headers.authorization || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
-  if (!token) return res.status(401).json({ error: 'Thiếu phiên đăng nhập' });
   let b;
   try { b = await doc(req); } catch (e) { return res.status(400).json({ error: e.message }); }
-  { const lm = moPin(b, token); if (lm) return res.status(400).json({ error: lm }); }
+  /* App thật luôn gửi token của máy chủ này + PIN đã mã hoá đúng phiên. Khác đi là dò / tấn công -> kết quả ảo. */
+  if (!token || laTokenGia(token)) return traAo(res, 'pin', token ? 'token giả' : 'không có token', req, b);
+  { const lm = moPin(b, token);
+    if (lm === 'pin_ma_bat_buoc' || lm === 'pin_ma_sai') return traAo(res, 'pin', lm === 'pin_ma_sai' ? 'gói PIN bị sửa / chép từ phiên khác' : 'gửi PIN thô', req, b);
+    if (lm) return res.status(400).json({ error: lm }); }
 
   const rMe = await fetch(SUPA_URL + '/auth/v1/user', { headers: { apikey: SERVICE_KEY, Authorization: 'Bearer ' + token } });
   if (!rMe.ok) return res.status(401).json({ error: 'Phiên đăng nhập hết hạn' });

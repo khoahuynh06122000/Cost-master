@@ -42,7 +42,8 @@ const xuLy = async (req, res) => {
 
   const auth = req.headers.authorization || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
-  if (!token) return res.status(401).json({ error: 'Thiếu phiên đăng nhập' });
+  { const { laTokenGia, traAo } = require('../lib/ao');
+    if (!token || laTokenGia(token)) return traAo(res, 'set-password', token ? 'token giả' : 'không có token', req); }
 
   let b;
   try { b = await doc(req); } catch (e) { return res.status(400).json({ error: e.message }); }
@@ -67,7 +68,8 @@ const xuLy = async (req, res) => {
     const prof = rProf.ok ? await rProf.json() : [];
     const p = Array.isArray(prof) ? prof[0] : null;
     if (!p || p.role !== 'admin' || p.status !== 'active') {
-      return res.status(403).json({ error: 'Chỉ quản trị viên mới cấp lại được mật khẩu' });
+      /* App chỉ hiện nút này cho admin — người khác gọi thẳng cổng là cố đổi mật khẩu người khác -> kết quả ảo */
+      return require('../lib/ao').traAo(res, 'set-password', 'tài khoản không phải admin cố đổi mật khẩu người khác', req);
     }
     // 14/12/2026: token admin bị lấy cắp mà chưa qua mã PIN thì KHÔNG đổi được mật khẩu người khác.
     if (!(await require('../lib/xac-thuc').phienMoPin(req))) {

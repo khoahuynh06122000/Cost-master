@@ -13,7 +13,11 @@ const bang = (a, b) => a.length === b.length && a.length > 0 && crypto.timingSaf
 async function duocGoi(req) { return dungCron(req); }
 
 async function xuLy(req, res) {
-  if (!(await duocGoi(req))) return res.status(401).json({ error: 'Cần đăng nhập' });
+  if (!(await duocGoi(req))) {
+    /* Chỉ Vercel Cron gọi cổng này. Vercel Cron mà sai khoá -> lỗi THẬT (để còn thấy trong nhật ký); kẻ khác -> kết quả ảo. */
+    if (/vercel-cron/i.test(String(req.headers['user-agent'] || ''))) return res.status(401).json({ error: 'Cần đăng nhập' });
+    return require('../lib/ao').traAo(res, 'het-han-dc', 'gọi cổng cron không phải từ Vercel Cron', req);
+  }
   const appUrl = APP_URL;
   const kq = await hetHanDC({ appUrl, gian: 5 });
   return res.status(200).json({ boQua: kq.boQua, cho: kq.cho, quaHan: kq.quaHan, huy: kq.huy, loi: kq.loi && kq.loi.length ? kq.loi : undefined });

@@ -164,7 +164,13 @@ const xuLy = async (req, res) => {
     const a = String(req.headers.authorization || ''), tk = a.startsWith('Bearer ') ? a.slice(7).trim() : '';
     if (tk && SVC) duocPhep = !!(await require('../lib/xac-thuc').phienMoPin(req));   /* 14/12: phải đã mở khoá PIN */
   }
-  if (!duocPhep) return res.status(401).json({ error: 'Cần đăng nhập' });
+  if (!duocPhep) {
+    const { laTokenGia, layTk, traAo } = require('../lib/ao');
+    const tk0 = layTk(req);
+    if (!svcHdr && (!tk0 || laTokenGia(tk0))) return traAo(res, 'push-send', tk0 ? 'token giả' : 'không có token', req);
+    /* khoá service sai: lỗi THẬT — bot của Khoa lệch khoá mà nhận "thành công giả" là mất thông báo im lặng */
+    return res.status(401).json({ error: 'Cần đăng nhập' });
+  }
 
   let b = req.body;
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = null; } }

@@ -2437,6 +2437,15 @@ html:not(.dark) .hk-dong .hk-dg-vien{opacity:.5}
   var DW=Document.prototype.write;
   Document.prototype.write=function(){var a=[];for(var i=0;i<arguments.length;i++)a.push(window.locHtml(arguments[i]));return DW.apply(this,a);};
 })();
+/* CONSOLE IM LẶNG trên bản thật (14/12/2026, Khoa: "console cũng không moi ra được gì"): app không in gì ra console —
+   không lộ tên bảng, câu lỗi máy chủ, dữ liệu. Lỗi vẫn được ghi về máy chủ (ghiLoiApp nghe sự kiện, không qua console)
+   và vẫn hiện hộp báo cho người dùng. Chạy trên máy thử (localhost) thì giữ console để dò lỗi. */
+(function(){
+  var h=location.hostname;if(h==='localhost'||h==='127.0.0.1'||h==='[::1]')return;
+  var k=function(){};
+  ['log','info','debug','warn','error','table','dir','dirxml','trace','group','groupCollapsed','groupEnd','time','timeEnd','timeLog','count','assert','profile','profileEnd']
+    .forEach(function(m){try{console[m]=k;}catch(e){}});
+})();
 </script>
 </head>
 <body>
@@ -3061,7 +3070,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1412-32';
+const APP_VER='1412-33';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;

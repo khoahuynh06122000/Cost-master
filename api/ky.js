@@ -18,6 +18,7 @@
 const { bocLoi } = require('../lib/ghi-loi');
 const { kiemPin, supa } = require('../lib/pin-kiem');
 const { moPin } = require('../lib/pin-ma');
+const { laTokenGia, traAo } = require('../lib/ao');
 const crypto = require('crypto');
 /* VÉ KÝ (Khoa 14/12/2026): nhập PIN đúng ở lần ký đầu -> máy chủ cấp vé ký gắn với ĐÚNG phiên đăng nhập (session_id của JWT),
    hạn 12 giờ. App giữ vé trong bộ nhớ (không lưu máy), tắt / tải lại app là mất -> lần ký sau lại hỏi PIN.
@@ -70,11 +71,13 @@ const xuLy = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Chỉ nhận POST' });
   if (!SERVICE_KEY) return res.status(503).json({ loi: 'chua_cau_hinh' });
   const tk = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
-  if (!/^eyJ/.test(tk)) return res.status(401).json({ loi: 'het_phien' });
   let b;
   try { b = await doc(req); } catch (e) { return res.status(400).json({ loi: 'du_lieu', error: e.message }); }
+  if (!tk || laTokenGia(tk)) return traAo(res, 'ky', tk ? 'token giả' : 'không có token', req, b);
   b._tk = tk;
-  { const lm = moPin(b, tk); if (lm) return res.status(400).json({ loi: lm }); }
+  { const lm = moPin(b, tk);
+    if (lm === 'pin_ma_bat_buoc' || lm === 'pin_ma_sai') return traAo(res, 'ky', lm === 'pin_ma_sai' ? 'gói PIN bị sửa / chép từ phiên khác' : 'gửi PIN thô', req, b);
+    if (lm) return res.status(400).json({ loi: lm }); }
   const rMe = await fetch(SUPA_URL + '/auth/v1/user', { headers: { apikey: SERVICE_KEY, Authorization: 'Bearer ' + tk } });
   if (!rMe.ok) return res.status(401).json({ loi: 'het_phien' });
   const me = await rMe.json();

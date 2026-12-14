@@ -53,6 +53,8 @@ const SCHEMA = {
 const xuLy = async (req, res) => {
   if (req.method !== 'POST') { res.status(405).json({ error: 'Chỉ nhận POST' }); return; }
   // 25/11/2026: chỉ người đã đăng nhập app mới gọi được (trước đây ai biết đường dẫn cũng dùng được).
+  { const { laTokenGia, layTk, traAo } = require('../lib/ao'); const tk0 = layTk(req);
+    if (!tk0 || laTokenGia(tk0)) return traAo(res, 'ocr', tk0 ? 'token giả' : 'không có token', req); }
   if (!(await phienMoPin(req))) { res.status(401).json({ error: 'Phiên đăng nhập đã hết hoặc chưa mở khoá mã PIN — đóng app mở lại rồi quét lại' }); return; }
 
   try {
