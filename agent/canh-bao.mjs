@@ -224,12 +224,12 @@ if (sbOK) {
   let moc = {};
   try { moc = Object.fromEntries((await q('bao_mat_cau_hinh?select=k,gia_tri&k=in.(bot_report_luc,hethan_luc)')).map(x => [x.k, x.gia_tri])); }
   catch (e) { ghiChu.push('đọc giờ chạy bot: ' + e.message); }
-  for (const [k, ten, gioToiDa] of [['bot_report_luc', 'Bot báo cáo kiểm kê 8h sáng', 27], ['hethan_luc', 'Bot tự huỷ phiếu quá hạn', 14]]) {
+  for (const [k, ten, gioToiDa] of [['hethan_luc', 'Bot tự huỷ phiếu quá hạn (cron 6h sáng)', 27]]) {   // 14/12: bỏ 3 bot Vercel (Khoa), app không tự gọi nữa
     const t = Date.parse(moc[k] || '');
     if (!t) continue;   // chưa từng ghi (lần đầu sau khi đổi) -> chưa xét
     const tuoi = (NOW - t) / 3600e3;
     if (tuoi > gioToiDa) phat.push({ khoa: 'bot|' + k, muc: 'S2', tieu: ten + ' không chạy', anhHuong: 'việc tự động của bot bị bỏ lỡ',
-      dauHieu: `lần chạy gần nhất cách đây ${tuoi.toFixed(1)} giờ`, viec: 'Vercel → Logs xem hàm /api/bot hoặc /api/het-han-dc' });
+      dauHieu: `lần chạy gần nhất cách đây ${tuoi.toFixed(1)} giờ`, viec: 'Vercel → Logs xem hàm /api/het-han-dc' });
   }
 }
 

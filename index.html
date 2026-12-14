@@ -2751,7 +2751,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1412-02';
+const APP_VER='1412-03';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -5432,7 +5432,7 @@ async function dbDongBo(){
   try{tbaTai();}catch(e){}
   try{ycdkTai();}catch(e){}
   try{clF0DongBo();}catch(e){}
-  try{await goiHetHan();}catch(e){}
+  /* 14/12 (Khoa): app KHÔNG tự gọi hàm Vercel nữa — phiếu quá hạn do cron 6h sáng (/api/het-han-dc) huỷ */
   if(_tangDanOK!==true||_xoaMoc==null){showSyncPill();return;}
   const kq=await dbLoadDelta();
   if(kq==='du')showSyncPill();
@@ -20650,10 +20650,12 @@ function markAllNotifRead(){
 let _vapidKey=null;           // khóa công khai, hỏi máy chủ một lần
 async function vapidPublicKey(){
   if(_vapidKey!==null)return _vapidKey;
+  try{const c=localStorage.getItem('kk_vapid_v1');if(c){_vapidKey=c;return c;}}catch(e){}   /* 14/12: khóa công khai nhớ trên máy — chỉ hỏi máy chủ một lần đầu */
   try{
     const r=await fetch('/api/push-send');
     const j=await r.json();
     _vapidKey=(j&&j.ready&&j.publicKey)?j.publicKey:'';
+    if(_vapidKey)try{localStorage.setItem('kk_vapid_v1',_vapidKey);}catch(e){}
   }catch(e){_vapidKey='';}
   return _vapidKey;
 }
