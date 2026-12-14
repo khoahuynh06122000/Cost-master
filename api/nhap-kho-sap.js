@@ -123,7 +123,7 @@ const xuLy = async (req, res) => {
   if (!SERVICE_KEY || !AGENT_KEY) return res.status(503).json({ error: 'Máy chủ chưa cấu hình NHAP_KHO_AGENT_KEY / SUPABASE_SERVICE_ROLE_KEY' });
   const auth = String(req.headers.authorization || '');
   const tok = auth.startsWith('Bearer ') ? auth.slice(7).trim() : String(req.headers['x-agent-key'] || '').trim();
-  if (!tok || !bangNhau(tok, AGENT_KEY)) return res.status(401).json({ error: 'Sai khóa agent' });
+  if (!tok || !bangNhau(tok, AGENT_KEY)) { await require('../lib/ao').baoBat('nhap-kho-sap', 'gọi cổng nhập kho SAP bằng khoá sai / không có khoá', req); return res.status(401).json({ error: 'Sai khóa agent' }); }
 
   let b;
   try { b = await doc(req); } catch (e) { return res.status(400).json({ error: e.message }); }

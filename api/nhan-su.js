@@ -90,7 +90,7 @@ const xuLy = async (req, res) => {
   if (req.method === 'GET') return res.status(200).json({ ready: !!(SERVICE_KEY && AGENT_KEY) });
   if (req.method !== 'POST') return res.status(405).json({ error: 'Chỉ nhận GET hoặc POST' });
   if (!SERVICE_KEY || !AGENT_KEY) return res.status(503).json({ error: 'Máy chủ chưa cấu hình NHAN_SU_AGENT_KEY / SUPABASE_SERVICE_ROLE_KEY' });
-  if (!bangNhau(req.headers['x-agent-key'] || '', AGENT_KEY)) return res.status(401).json({ error: 'Sai khóa agent' });
+  if (!bangNhau(req.headers['x-agent-key'] || '', AGENT_KEY)) { await require('../lib/ao').baoBat('nhan-su', 'gọi cổng danh bạ nhân sự bằng khoá sai / không có khoá', req); return res.status(401).json({ error: 'Sai khóa agent' }); }
 
   let b;
   try { b = await doc(req); } catch (e) { return res.status(400).json({ error: e.message }); }

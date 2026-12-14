@@ -97,10 +97,10 @@ async function xuLy(req, res) {
   const au = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
   // Hai cách vào: khóa agent (máy chạy agent SAP) HOẶC phiên đăng nhập của ADMIN trên app (thẻ "Mở kỳ qua API" — 23/11/2026)
   let nguoiGoi = NGUOI;
-  if (!au) return res.status(401).json({ error: 'Thiếu khóa' });
+  if (!au) { await require('../lib/ao').baoBat('mo-ky-kiem-ke', 'gọi cổng mở kỳ kiểm kê không có khoá', req); return res.status(401).json({ error: 'Thiếu khóa' }); }
   if (!(KHOA.length && KHOA.some(k => bangNhau(au, k)))) {
     const ad = await laAdmin(au);
-    if (!ad) return res.status(401).json({ error: 'Sai khóa API hoặc tài khoản không phải admin' });
+    if (!ad) { await require('../lib/ao').baoBat('mo-ky-kiem-ke', 'gọi cổng mở kỳ kiểm kê bằng khoá sai / tài khoản không phải admin', req); return res.status(401).json({ error: 'Sai khóa API hoặc tài khoản không phải admin' }); }
     nguoiGoi = NGUOI + ' (thử: ' + ad + ')';
   }
 
