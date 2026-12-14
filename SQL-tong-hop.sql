@@ -905,3 +905,56 @@ union all select 'trigger profiles_rao', count(*)::text from pg_trigger where tg
 -- do $$ declare t record; begin for t in select tablename from pg_policies where policyname='tk_cong' loop
 --   execute format('drop policy tk_cong on public.%I', t.tablename); end loop; end $$;
 -- drop trigger if exists profiles_rao on public.profiles;
+
+-- ================== PHẦN 63 — CHỈ ADMIN DUYỆT TÀI KHOẢN / CẤP QUYỀN / GÁN KHO (14/12/2026) ============
+-- Khoa: "chỉ có mình anh mới được duyệt — không ai ngoài anh được duyệt hay nâng quyền".
+-- A. profiles: bỏ nhánh "giám sát duyệt nhân viên" của PHẦN 62 -> chỉ admin đang hoạt động đổi được vai / trạng thái.
+-- B. user_plants (quyền kho): chỉ admin đang hoạt động thêm / sửa / xoá — kể cả khi đi qua hàm security definer
+--    (vd duyet_doi_kho gọi bởi giám sát) vì trigger xét NGƯỜI GỌI (auth.uid()), không xét quyền của hàm.
+-- Khoá service role (agent, /api) và SQL Editor vẫn làm được. Không đụng dữ liệu. Hoàn tác ở cuối phần.
+
+create or replace function public.profiles_rao() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare vai text; tt text;
+begin
+  if auth.uid() is null or coalesce(auth.jwt() ->> 'role', '') = 'service_role' then return new; end if;
+  select role, status into vai, tt from public.profiles where id = auth.uid();
+  if vai = 'admin' and tt = 'active' then return new; end if;
+  if tg_op = 'INSERT' then
+    if coalesce(new.status, 'pending') <> 'pending' or new.role in ('admin', 'ketoan_vien', 'ketoan_dl', 'giam_sat') or new.ma_nv is not null then
+      raise exception 'Không được tự đặt vai / trạng thái / mã nhân viên khi đăng ký' using errcode = '42501';
+    end if;
+    return new;
+  end if;
+  if new.ma_nv is distinct from old.ma_nv then
+    raise exception 'Chỉ quản trị viên gắn được mã nhân viên' using errcode = '42501';
+  end if;
+  if old.status = 'active' and (new.full_name is distinct from old.full_name or new.email is distinct from old.email) then
+    raise exception 'Không tự đổi tên / email sau khi đã được duyệt — nhờ quản trị viên' using errcode = '42501';
+  end if;
+  if new.role is distinct from old.role or new.status is distinct from old.status then
+    raise exception 'Chỉ quản trị viên đổi được vai / trạng thái tài khoản' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+
+create or replace function public.user_plants_rao() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null or coalesce(auth.jwt() ->> 'role', '') = 'service_role' then
+    return case when tg_op = 'DELETE' then old else new end;
+  end if;
+  if exists (select 1 from public.profiles where id = auth.uid() and role = 'admin' and status = 'active') then
+    return case when tg_op = 'DELETE' then old else new end;
+  end if;
+  raise exception 'Chỉ quản trị viên gán / gỡ được kho cho tài khoản' using errcode = '42501';
+end $$;
+drop trigger if exists user_plants_rao on public.user_plants;
+create trigger user_plants_rao before insert or update or delete on public.user_plants
+  for each row execute function public.user_plants_rao();
+
+-- KIỂM: phải ra 2 dòng kq = 1
+select 'trigger profiles_rao' as muc, count(*)::text as kq from pg_trigger where tgname = 'profiles_rao'
+union all select 'trigger user_plants_rao', count(*)::text from pg_trigger where tgname = 'user_plants_rao';
+
+-- HOÀN TÁC (chỉ khi cần): drop trigger if exists user_plants_rao on public.user_plants;
