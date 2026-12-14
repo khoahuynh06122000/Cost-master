@@ -71,12 +71,25 @@ async function kiemMayChu() {
   if (p.s !== 200) ghi('Máy chủ', 'do', 'API thông báo đẩy không trả lời', 'HTTP ' + p.s);
   else if (!(p.j && p.j.ready)) ghi('Máy chủ', 'vang', 'API thông báo đẩy chưa có khoá VAPID — app chỉ báo khi đang mở');
 
-  // Quét ảnh (từ 25/11/2026 bắt buộc phiên đăng nhập): gọi không có phiên phải bị chặn 401 — không lọt tới Google.
-  const px = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
-  const post = b => doc(SITE + '/api/ocr', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).catch(e => ({ s: 0, t: e.message }));
-  const a = await post({ key: 'AIzaKIEM-TRA-TUAN-KHOA-GIA-000000', images: [px] });
-  if (a.s === 401) ghi('Máy chủ', 'ok', 'API quét ảnh: chặn đúng khi không có phiên đăng nhập');
-  else ghi('Máy chủ', 'do', 'API quét ảnh trả lời lạ', 'không phiên → ' + a.s + ' ' + String(a.t).slice(0, 120));
+  // Cổng /api cần phiên đăng nhập: KIỂM TĨNH trên file code, KHÔNG bắn POST thử lên máy chủ thật (14/12/2026).
+  // Từ bản 1412-33, lệnh gọi không phiên bị coi là dò / tấn công: máy chủ trả kết quả ảo + báo Telegram S1 —
+  // bắn thử từ đây là tự báo động giả (đã xảy ra 21:47 14/12/2026).
+  const can = [
+    ['api/ocr.js', ['phienMoPin(req)', 'traAo(']],
+    ['api/push-send.js', ['phienMoPin(req)', 'traAo(']],
+    ['api/set-password.js', ['phienMoPin(req)', 'traAo(']],
+    ['api/pin.js', ['tkHoatDong(', 'traAo(', 'moPin(b, token)']],
+    ['api/ky.js', ['tkHoatDong(', 'traAo(', 'moPin(b, tk)']],
+    ['api/het-han-dc.js', ['dungCron(req)']],
+    ['lib/pin-ma.js', ['pin_ma_bat_buoc']],
+  ];
+  let thieu = [];
+  for (const [f, ds] of can) {
+    let nd = ''; try { nd = fs.readFileSync(path.join(ROOT, f), 'utf8'); } catch (e) { thieu.push(f + ' (không đọc được)'); continue; }
+    ds.forEach(x => { if (!nd.includes(x)) thieu.push(f + ': thiếu ' + x); });
+  }
+  if (!thieu.length) ghi('Máy chủ', 'ok', 'Cổng /api: đủ rào phiên đăng nhập + PIN + kết quả ảo (kiểm tĩnh)');
+  else ghi('Máy chủ', 'do', 'Cổng /api thiếu rào bảo mật', thieu.join(' · '));
 }
 
 // ------------------------------------------------------------------ 3. CSDL khớp code
@@ -263,7 +276,7 @@ const MAU = [
   { re: /\.lc-edge::after\{/, mo: false, canTruoc: 'pin-tinh', vi: 'Màn PIN không dừng hiệu ứng nền — giật khi rê chuột trên PC (sửa 25/11, bản 2511-04)' },
   { tep: 'api/push-send.js', re: /async function sendOne/, mo: false, canTruoc: 'laDiaChiPush(s.endpoint)', vi: 'Cổng thông báo gửi tới địa chỉ bất kỳ client đưa lên (sửa 26/11, bản 2611-01)' },
   { tep: 'api/nhac-dc.js', re: /if \(bi && !dungBi\)/, mo: false, vi: 'Cổng nhắc duyệt mở cho mọi người khi thiếu CRON_SECRET (sửa 25/11, bản 2511-05)' },
-  { tep: 'api/ocr.js', re: /const xuLy = async/, mo: false, canTruoc: 'phienHopLe(req)', vi: 'Cổng quét ảnh không kiểm đăng nhập (sửa 25/11, bản 2511-05)' },
+  { tep: 'api/ocr.js', re: /const xuLy = async/, mo: false, canTruoc: 'phienMoPin(req)', vi: 'Cổng quét ảnh không kiểm đăng nhập (sửa 25/11, bản 2511-05; từ 1412-31 là phienMoPin)' },
   { tep: 'api/het-han-dc.js', re: /x-forwarded-host|req\.headers\.host/, mo: false, vi: 'Hàm máy chủ dựng địa chỉ gọi nội bộ từ header Host (sửa 25/11, bản 2511-02)' },
   { tep: 'api/nhac-dc.js', re: /x-forwarded-host|req\.headers\.host/, mo: false, vi: 'Hàm máy chủ dựng địa chỉ gọi nội bộ từ header Host (sửa 25/11, bản 2511-02)' },
   { tep: 'api/nhap-kho-sap.js', re: /for \(const u of capNhat\)/, mo: false, vi: 'Cổng SAP cập nhật lần lượt từng dòng — dễ quá 60 giây (sửa 26/11, bản 2611-01)' },
