@@ -2751,7 +2751,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1412-01';
+const APP_VER='1412-02';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -5420,6 +5420,7 @@ function mayDeKhong(){return Date.now()-_lanCham>15*60e3;}
 let _lanHetHan=0;
 async function goiHetHan(){
   if(!mangOK||mayDeKhong()||Date.now()-_lanHetHan<15*60e3)return;   /* 15 phút/máy (trước 5) — giảm số lần gọi hàm Vercel */
+  if(!(trReqs||[]).some(r=>dcQuaHan(r)))return;   /* 14/12: chỉ gọi khi máy THẤY phiếu đã quá hạn 48 giờ — trước đây máy nào mở app cũng gọi mỗi 15 phút, là phần lớn lượt gọi hàm Vercel; cron 6h sáng vẫn quét toàn bộ */
   _lanHetHan=Date.now();
   try{const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);
     const tk=((await sb.auth.getSession()).data.session||{}).access_token;if(!tk){clearTimeout(t);return;}
