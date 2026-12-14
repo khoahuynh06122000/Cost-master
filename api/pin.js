@@ -95,6 +95,8 @@ const xuLy = async (req, res) => {
   if (!rMe.ok) return res.status(401).json({ error: 'Phiên đăng nhập hết hạn' });
   const me = await rMe.json();
   if (!me || !me.id) return res.status(401).json({ error: 'Không xác định được người gọi' });
+  // 14/12/2026: tài khoản chưa được duyệt / đã bị khoá KHÔNG có mã PIN, không mở khoá được gì.
+  if (!(await require('../lib/xac-thuc').tkHoatDong(me.id))) return res.status(403).json({ error: 'chua_duyet' });
   const c = claim(token), sid = c.session_id;
   const uid = encodeURIComponent(me.id);
   const doc1 = async () => ((await supa('user_pin?user_id=eq.' + uid + '&select=hash,salt,so_sai,khoa', { method: 'GET' })) || [])[0] || null;

@@ -79,6 +79,7 @@ const xuLy = async (req, res) => {
   if (!rMe.ok) return res.status(401).json({ loi: 'het_phien' });
   const me = await rMe.json();
   if (!me || !/^[0-9a-f-]{36}$/i.test(String(me.id || ''))) return res.status(401).json({ loi: 'het_phien' });
+  if (!(await require('../lib/xac-thuc').tkHoatDong(me.id))) return res.status(403).json({ loi: 'khong_hoat_dong' });
 
   // CHỮ KÝ MẪU (Khoa 26/11/2026): gắn theo tài khoản; vẽ lần đầu không hỏi PIN (vừa nhập PIN vào app), VẼ LẠI phải nhập
   // đúng PIN. Mẫu cũ KHÔNG xoá — phiếu đã ký vẫn phải hiện đúng nét ký lúc đó; mẫu mới nhất là mẫu dùng từ nay.

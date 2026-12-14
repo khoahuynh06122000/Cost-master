@@ -3061,7 +3061,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1412-31';
+const APP_VER='1412-32';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -6528,7 +6528,7 @@ async function pinQua(){
       /* 14/12/2026: máy chủ PIN báo chưa cấu hình → KHÔNG cho vào (trước đây rơi về PIN-trên-máy đã bỏ: cho "đặt PIN" rồi vào thẳng app
          mà máy chủ không kiểm gì — lỗ hổng do code tồn đọng). */
       if(e.maLoi==='chua_cau_hinh'||/^pin_ma/.test(e.maLoi||'')){_pinNguon='loi_may_chu';mode='mang';}
-      else if(e.maLoi==='khong_phien'||e.st===401){await pinDangXuat();return false;}   /* phiên hỏng hẳn: đăng nhập lại, KHÔNG cho qua */
+      else if(e.maLoi==='khong_phien'||e.st===401||e.maLoi==='chua_duyet'){await pinDangXuat();return false;}   /* chua_duyet: tài khoản vừa bị khoá / chưa duyệt */   /* phiên hỏng hẳn: đăng nhập lại, KHÔNG cho qua */
       else mode=null;   /* lỗi mạng: xuống nhánh ngoại tuyến */
     }
   }
