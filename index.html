@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Kiểm kê F&B">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon-a.png">
 <title>Kiểm kê F&B — Sun World Ba Na Hills</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='n' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2314776B'/%3E%3Cstop offset='1' stop-color='%23082F2B'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='22' fill='url(%23n)'/%3E%3Cg fill='none' stroke='%235ED6BE' stroke-width='6' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M50 18 L78 33 L78 65 L50 80 L22 65 L22 33 Z'/%3E%3Cpath d='M22 33 L50 48 L78 33 M50 48 L50 80'/%3E%3C/g%3E%3Crect x='14' y='46' width='72' height='5' rx='2.5' fill='%23F2A63A'/%3E%3C/svg%3E">
 <style>
@@ -2954,7 +2954,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1412-13';
+const APP_VER='1412-14';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -7539,7 +7539,15 @@ function vcChart(host){
   host.innerHTML=s+'</svg>';
   return v.reduce((a,b)=>a+b,0);
 }
+/* iPhone/iPad không tự đổi biểu tượng app đã thêm vào màn hình chính — nhắc một lần (14/12/2026) */
+function nhacLogoIOS(){try{
+  const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const cai=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+  if(!ios||!cai||localStorage.getItem('kk_logo_a_bao'))return;localStorage.setItem('kk_logo_a_bao','1');
+  errBox('✓ App đã đổi logo mới',['iPhone không tự đổi biểu tượng ngoài màn hình chính. Muốn thấy logo mới: giữ biểu tượng app cũ → Xoá khỏi màn hình chính (không mất dữ liệu), rồi mở Safari vào app → nút Chia sẻ → Thêm vào MH chính.','Bên trong app đã là logo mới, không cần làm gì thêm nếu anh/chị không cần đổi biểu tượng ngoài.']);
+}catch(e){}}
 function renderViec(v){
+  setTimeout(nhacLogoIOS,1500);
   const gio=new Date().getHours(),buoi=gio<11?'sáng':gio<13?'trưa':gio<18?'chiều':'tối';
   const ten=String(session.name||'').trim().split(/\s+/).pop()||'';
   const ds=viecCuaToi(),gap=ds.filter(x=>x.gap);
@@ -20961,6 +20969,7 @@ document.addEventListener('DOMContentLoaded',()=>{try{veVersion();}catch(e){}});
             if(w.state==='installed'&&navigator.serviceWorker.controller)w.postMessage('skipWaiting');
           });
         });
+        try{reg.update();}catch(e){}   /* mỗi lần mở app hỏi máy chủ sw.js mới ngay, không chờ trình duyệt tự kiểm */
       }).catch(e=>console.warn('sw',e));
       let reloading=false;
       navigator.serviceWorker.addEventListener('controllerchange',()=>{
@@ -21099,7 +21108,7 @@ async function pushLocal(title,body,tag){
   if(!notifyReady())return false;
   try{
     const reg=('serviceWorker' in navigator)?await navigator.serviceWorker.getRegistration():null;
-    const opt={body,icon:'/icon-192.png',badge:'/icon-192.png',tag:tag||'kiemke',lang:'vi'};
+    const opt={body,icon:'/icon-192-a.png',badge:'/icon-192-a.png',tag:tag||'kiemke',lang:'vi'};
     if(reg&&reg.showNotification)await reg.showNotification(title,opt); else new Notification(title,opt);
     return true;
   }catch(e){console.warn('notify',e);return false;}

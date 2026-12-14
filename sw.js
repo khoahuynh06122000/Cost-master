@@ -2,14 +2,14 @@
    Nguyên tắc: KHÔNG bao giờ cache dữ liệu Supabase (/sb/...) — số liệu phải luôn lấy mới,
    cache sai số là tai hại hơn nhiều so với việc load chậm vài giây.
    Chỉ cache phần vỏ app (index.html + icon) để mở nhanh và còn mở được khi mạng chập chờn. */
-const CACHE = 'kiemke-fnb-v2';
+const CACHE = 'kiemke-fnb-v3';
 const SHELL = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
-  '/icon-192.png',
-  '/icon-512.png',
-  '/apple-touch-icon.png'
+  '/icon-192-a.png',
+  '/icon-512-a.png',
+  '/apple-touch-icon-a.png'
 ];
 
 self.addEventListener('install', e => {
@@ -50,6 +50,16 @@ self.addEventListener('fetch', e => {
     return;
   }
 
+  // manifest + biểu tượng: ưu tiên mạng để app đã cài nhận logo mới (14/12/2026)
+  if (url.pathname === '/manifest.webmanifest' || /\.png$/.test(url.pathname)) {
+    e.respondWith(
+      fetch(req, { cache: 'no-cache' })
+        .then(r => { if (r && r.status === 200) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)); } return r; })
+        .catch(() => caches.match(req))
+    );
+    return;
+  }
+
   // Tài nguyên tĩnh (icon...): lấy cache trước cho nhanh, chưa có thì tải rồi lưu lại
   e.respondWith(
     caches.match(req).then(hit => hit || fetch(req).then(r => {
@@ -65,8 +75,8 @@ self.addEventListener('push', e => {
   try { if (e.data) d = Object.assign(d, e.data.json()); } catch (err) { if (e.data) d.body = e.data.text(); }
   e.waitUntil(self.registration.showNotification(d.title, {
     body: d.body,
-    icon: '/icon-192.png',
-    badge: '/icon-192.png',
+    icon: '/icon-192-a.png',
+    badge: '/icon-192-a.png',
     tag: d.tag || 'kiemke',
     data: { url: d.url || '/' }
   }));
