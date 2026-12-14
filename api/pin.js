@@ -20,6 +20,7 @@
 
 const { bocLoi } = require('../lib/ghi-loi');
 const { kiemPin } = require('../lib/pin-kiem');
+const { khoaCong, moPin } = require('../lib/pin-ma');
 const crypto = require('crypto');
 const SUPA_URL = (process.env.SUPABASE_URL || 'https://jygrdbuwveitrlfuwigs.supabase.co').replace(/\/+$/, '');
 const SERVICE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
@@ -80,7 +81,7 @@ async function phienDangMo(sid) {
 }
 
 const xuLy = async (req, res) => {
-  if (req.method === 'GET') return res.status(200).json({ ready: !!SERVICE_KEY });
+  if (req.method === 'GET') return res.status(200).json({ ready: !!SERVICE_KEY, pub: SERVICE_KEY ? khoaCong() : null });
   if (req.method !== 'POST') return res.status(405).json({ error: 'Chỉ nhận GET hoặc POST' });
   if (!SERVICE_KEY) return res.status(503).json({ error: 'chua_cau_hinh' });
   const auth = req.headers.authorization || '';
@@ -88,6 +89,7 @@ const xuLy = async (req, res) => {
   if (!token) return res.status(401).json({ error: 'Thiếu phiên đăng nhập' });
   let b;
   try { b = await doc(req); } catch (e) { return res.status(400).json({ error: e.message }); }
+  { const lm = moPin(b); if (lm) return res.status(400).json({ error: lm }); }
 
   const rMe = await fetch(SUPA_URL + '/auth/v1/user', { headers: { apikey: SERVICE_KEY, Authorization: 'Bearer ' + token } });
   if (!rMe.ok) return res.status(401).json({ error: 'Phiên đăng nhập hết hạn' });

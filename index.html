@@ -3023,7 +3023,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1412-20';
+const APP_VER='1412-21';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -6362,10 +6362,28 @@ async function pinLuuMayCu(uid,pin){
     if(!(window.crypto&&crypto.subtle))return;
     const h=await pinBam(pin,salt,PIN_MAY_VONG);const o=pinDoc();o[uid]={h,s:salt,i:PIN_MAY_VONG,n:0,at:Date.now()};pinGhi(o);}catch(e){}}
 function pinDeDoan(p){return /^(\d)\1{5}$/.test(p)||'0123456789'.includes(p)||'9876543210'.includes(p);}
+/* Mã hoá PIN trước khi gửi (14/12/2026): DevTools / nhật ký chỉ thấy chuỗi mã, không thấy 6 số. ECDH P-256 dùng một lần + AES-GCM,
+   khoá công khai máy chủ lấy ở GET /api/pin (nhớ trong phiên). Máy không có WebCrypto thì gửi như cũ để không khoá người dùng. */
+let _pinPub=null;
+const _b64u=u8=>btoa(String.fromCharCode(...new Uint8Array(u8))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const _tuB64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
+async function maPin(pin){
+  if(!(window.crypto&&crypto.subtle))return {pin};
+  try{
+    if(!_pinPub){const r=await fetch('/api/pin');const j=await r.json();if(!j.pub)return {pin};_pinPub=j.pub;}
+    const sv=await crypto.subtle.importKey('raw',_tuB64u(_pinPub),{name:'ECDH',namedCurve:'P-256'},false,[]);
+    const kp=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']);
+    const bits=await crypto.subtle.deriveBits({name:'ECDH',public:sv},kp.privateKey,256);
+    const key=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',bits),{name:'AES-GCM'},false,['encrypt']);
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify({pin:String(pin),t:Date.now()})));
+    return {pe:{k:_b64u(await crypto.subtle.exportKey('raw',kp.publicKey)),iv:_b64u(iv),c:_b64u(c)}};
+  }catch(e){console.warn('maPin',e);return {pin};}
+}
 async function pinApi(action,pin){
   let tk='';try{const r=await sb.auth.getSession();tk=r&&r.data&&r.data.session&&r.data.session.access_token||'';}catch(e){}
   if(!tk)throw Object.assign(new Error('khong_phien'),{maLoi:'khong_phien'});
-  const r=await fetch('/api/pin',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},body:JSON.stringify({action,pin})});
+  const r=await fetch('/api/pin',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},body:JSON.stringify(Object.assign({action},pin!=null&&pin!==''?await maPin(pin):{}))});
   let j={};try{j=await r.json();}catch(e){}
   if(!r.ok)throw Object.assign(new Error(j.error||('HTTP '+r.status)),{maLoi:j.error||'http',st:r.status});
   return j;
@@ -15083,6 +15101,7 @@ async function mauCuaToi(epTai){
    tắt / tải lại app là mất. Có vé thì ký phiếu điều chuyển / biên bản kiểm kê không hỏi PIN nữa. */
 let _veKy=null;
 async function goiKy(body){
+  if(body&&body.pin){const {pin,...con}=body;body=Object.assign(con,await maPin(pin));}
   const tk=((await sb.auth.getSession()).data.session||{}).access_token||'';
   const r=await fetch('/api/ky',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},body:JSON.stringify(body)});
   let j={};try{j=await r.json();}catch(e){}

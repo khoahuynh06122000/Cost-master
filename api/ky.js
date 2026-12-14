@@ -17,6 +17,7 @@
 // Trả { ok:true, ... } | { loi:'<mã>', ... }  (mã lỗi để app nói thành câu nghiệp vụ)
 const { bocLoi } = require('../lib/ghi-loi');
 const { kiemPin, supa } = require('../lib/pin-kiem');
+const { moPin } = require('../lib/pin-ma');
 const crypto = require('crypto');
 /* VÉ KÝ (Khoa 14/12/2026): nhập PIN đúng ở lần ký đầu -> máy chủ cấp vé ký gắn với ĐÚNG phiên đăng nhập (session_id của JWT),
    hạn 12 giờ. App giữ vé trong bộ nhớ (không lưu máy), tắt / tải lại app là mất -> lần ký sau lại hỏi PIN.
@@ -73,6 +74,7 @@ const xuLy = async (req, res) => {
   let b;
   try { b = await doc(req); } catch (e) { return res.status(400).json({ loi: 'du_lieu', error: e.message }); }
   b._tk = tk;
+  { const lm = moPin(b); if (lm) return res.status(400).json({ loi: lm }); }
   const rMe = await fetch(SUPA_URL + '/auth/v1/user', { headers: { apikey: SERVICE_KEY, Authorization: 'Bearer ' + tk } });
   if (!rMe.ok) return res.status(401).json({ loi: 'het_phien' });
   const me = await rMe.json();
