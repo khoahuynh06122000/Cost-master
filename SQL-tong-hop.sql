@@ -827,3 +827,9 @@ begin new.updated_at := now(); return new; end $fn$;
 drop trigger if exists cl_file_final_cham on public.cl_file_final;
 create trigger cl_file_final_cham before update on public.cl_file_final for each row execute function public.cl_file_final_cham();
 select count(*) from pg_policies where tablename = 'cl_file_final';   -- phải ra 4
+
+-- ================== PHẦN 61 — push_subs ghi loại máy (14/12/2026) ==================
+-- App bắt buộc mọi tài khoản (trừ admin) cài app + bật thông báo. Ghi loại máy để admin xem ai còn thiếu điện thoại / máy tính.
+alter table public.push_subs add column if not exists loai_may text;   -- 'mobi' | 'pc'
+alter table public.push_subs add column if not exists mo_ta   text;   -- VD 'Android · Chrome · app cài'
+select count(*) from information_schema.columns where table_name='push_subs' and column_name in ('loai_may','mo_ta');   -- phải ra 2

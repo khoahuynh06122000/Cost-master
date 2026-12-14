@@ -2751,7 +2751,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1412-05';
+const APP_VER='1412-06';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -6866,7 +6866,7 @@ async function afterAuth(){
   enterApp();
   /* Khoa 26/11/2026: chưa có chữ ký điện tử thì phải tạo — hộp vẽ phủ kín màn, không có nút Huỷ. Chạy SAU enterApp để
      không bắt người dùng chờ thêm một lượt hỏi máy chủ mới vào được app. */
-  batBuocChuKy();
+  batBuocChuKy().then(()=>batBuocCaiApp()).catch(()=>{});
 }
 function applyDeepLinkKK(kk){
   if(!session||!ROLES[session.role]||ROLES[session.role].tabs.indexOf('kiemke')<0)return;
@@ -19207,6 +19207,42 @@ function renderPhanHe(view){
   };
   q.oninput=ve;selV.onchange=ve;selT.onchange=ve;ve();
 }
+/* ---- Thiết bị nhận thông báo (admin, 14/12/2026): mỗi người phải cài app + bật thông báo trên cả điện thoại lẫn máy tính ---- */
+let _tbLoc='thieu',_tbDs=null;
+async function tbTai(){
+  let r;try{r=await sb.from('push_subs').select('endpoint,user_name,loai_may,mo_ta,updated_at').limit(5000);
+    if(r.error&&/loai_may|mo_ta|schema cache/i.test(String(r.error.message||'')))r=await sb.from('push_subs').select('endpoint,user_name,updated_at').limit(5000);}catch(e){r={error:e};}
+  _tbDs=r.error?{loi:String((r.error&&r.error.message)||r.error)}:(r.data||[]);
+}
+function renderThietBi(view){
+  if(!_tbDs){view.appendChild(el('div','list-hint','Đang tải…'));tbTai().then(()=>{if(activeTab==='users')renderView();});return;}
+  if(_tbDs.loi){view.appendChild(el('div','note','<div>'+escHtml(L('Chưa tải được danh sách thiết bị')+': '+_tbDs.loi)+'</div>'));return;}
+  const loai=x=>x.loai_may||(/apple|windows/i.test(x.endpoint||'')?(/apple/i.test(x.endpoint)?'mobi':'pc'):'?');
+  const theo={};_tbDs.forEach(x=>{const k=x.user_name||'';if(!k)return;const t=theo[k]=theo[k]||{mobi:new Set(),pc:new Set(),kr:new Set(),luc:'',mt:new Set()};
+    const l=loai(x);(l==='mobi'?t.mobi:l==='pc'?t.pc:t.kr).add(x.endpoint);if(x.mo_ta)t.mt.add(x.mo_ta);if((x.updated_at||'')>t.luc)t.luc=x.updated_at;});
+  const ds=profiles.filter(p=>(p.status||'')==='active'&&p.role!=='admin').map(p=>{const nm=p.full_name||p.email||'';const t=theo[nm]||{mobi:new Set(),pc:new Set(),kr:new Set(),luc:'',mt:new Set()};
+    const coMobi=t.mobi.size>0,coPc=t.pc.size>0,coKr=t.kr.size>0;
+    const tt=!coMobi&&!coPc&&!coKr?'khong':(coMobi||coKr)&&(coPc||coKr)&&(coMobi&&coPc)?'du':'thieu';
+    return {p,nm,t,coMobi,coPc,coKr,tt};});
+  const dem={khong:0,thieu:0,du:0};ds.forEach(x=>dem[x.tt]++);
+  const nt=el('div','note');nt.innerHTML='<div></div>';nt.firstChild.textContent=L('Từ bản 1412-06, mọi tài khoản (trừ admin) mở app là bị bắt cài app + bật thông báo trên máy đang dùng. Danh sách dưới cho biết ai đã có điện thoại / máy tính nhận thông báo. Máy đăng ký trước bản này chưa ghi loại máy — hiện là "chưa rõ" cho tới lần họ mở app lại.');view.appendChild(nt);
+  const chips=el('div','chips');chips.style.margin='8px 0';
+  [['thieu',L('Chưa đủ 2 loại máy')+' · '+(dem.thieu+dem.khong)],['khong',L('Chưa có máy nào')+' · '+dem.khong],['du',L('Đủ điện thoại + máy tính')+' · '+dem.du],['',L('Tất cả')+' · '+ds.length]]
+    .forEach(([v,t])=>{const c=el('span','chip'+(_tbLoc===v?' on':''));c.textContent=t;c.onclick=()=>{_tbLoc=v;renderView();};chips.appendChild(c);});
+  const lm=el('button','btn btn-ghost btn-sm','↻ '+L('Tải lại'));lm.type='button';lm.onclick=()=>{_tbDs=null;renderView();};chips.appendChild(lm);
+  view.appendChild(chips);
+  const loc=ds.filter(x=>!_tbLoc||(_tbLoc==='thieu'?x.tt!=='du':x.tt===_tbLoc)).sort((a,b)=>({khong:0,thieu:1,du:2}[a.tt]-{khong:0,thieu:1,du:2}[b.tt])||a.nm.localeCompare(b.nm,'vi'));
+  const w=el('div','tbl-wrap');const t=el('table','tbl');
+  t.innerHTML='<thead><tr><th>'+escHtml(L('Người dùng'))+'</th><th>'+escHtml(L('Vai trò'))+'</th><th>'+escHtml(L('Điện thoại'))+'</th><th>'+escHtml(L('Máy tính'))+'</th><th>'+escHtml(L('Đăng ký gần nhất'))+'</th></tr></thead>';
+  const tb=el('tbody');
+  loc.forEach(x=>{const tr=el('tr');
+    const a=el('td');const ab=el('b');ab.textContent=x.nm;a.appendChild(ab);if(x.t.mt.size){const s2=el('div','cell-sub');s2.textContent=[...x.t.mt].join(' · ');a.appendChild(s2);}tr.appendChild(a);
+    const r=el('td');r.textContent=(ROLES[x.p.role]&&ROLES[x.p.role].label)||x.p.role||'';tr.appendChild(r);
+    const o=(co,n)=>{const td=el('td');td.textContent=co?'✅ '+n+' '+L('máy'):(x.coKr?'❔ '+L('chưa rõ'):'❌');if(!co&&!x.coKr)td.style.color='var(--red)';return td;};
+    tr.appendChild(o(x.coMobi,x.t.mobi.size));tr.appendChild(o(x.coPc,x.t.pc.size));
+    const l=el('td');l.textContent=x.t.luc?fmt(x.t.luc):'—';tr.appendChild(l);tb.appendChild(tr);});
+  t.appendChild(tb);w.appendChild(t);view.appendChild(w);
+}
 function renderUsers(view){
   const pend=profiles.filter(p=>(p.status||'pending')!=='active').length;
   const head=el('div','usr-banner');
@@ -19219,6 +19255,7 @@ function renderUsers(view){
     renderHubView(view,'users',[
       {k:'list',ico:HIC.list,title:'Danh sách & phân quyền',sub:'Tìm người dùng, gán vai trò và điểm bán',n:pend?pend+' tài khoản chờ duyệt/khóa':'',warm:!!pend,render:()=>{}},
       {k:'tree',ico:HIC.eye,title:'Sơ đồ tổ chức',sub:'Xem ai phụ trách điểm bán nào theo cây',render:()=>{}},
+      ...(session.role==='admin'?[{k:'thietbi',ico:HIC.list,title:'Thiết bị nhận thông báo',sub:'Ai đã cài app + bật thông báo trên điện thoại / máy tính — ai còn thiếu',render:()=>{}}]:[]),
       {k:'phanhe',ico:HIC.eye,title:'Phân hệ theo người dùng',sub:'Mỗi người đang thấy phân hệ nào — bấm Xem như để mở thử app dưới tài khoản đó',render:()=>{}},
       {k:'doikho',ico:HIC.list,title:'Yêu cầu đổi kho',sub:'Người được điều chuyển chỗ làm tự xin kho mới — duyệt là gán kho mới, gỡ kho cũ',n:(()=>{const c=ycdkChoToi().length;return c?c+' yêu cầu chờ duyệt':'';})(),warm:ycdkChoToi().length>0,render:()=>{}},
     ]);
@@ -19227,10 +19264,11 @@ function renderUsers(view){
   const bar=el('div','hub-bar');
   const back=el('button','btn btn-ghost btn-sm','← Chọn việc khác');
   back.onclick=()=>{hubOpen['users']=null;userEdit=null;renderView();};
-  bar.appendChild(back);bar.appendChild(el('div','ht',hubOpen['users']==='tree'?'Sơ đồ tổ chức':hubOpen['users']==='doikho'?'Yêu cầu đổi kho':hubOpen['users']==='phanhe'?'Phân hệ theo người dùng':'Danh sách & phân quyền'));
+  bar.appendChild(back);bar.appendChild(el('div','ht',hubOpen['users']==='tree'?'Sơ đồ tổ chức':hubOpen['users']==='doikho'?'Yêu cầu đổi kho':hubOpen['users']==='phanhe'?'Phân hệ theo người dùng':hubOpen['users']==='thietbi'?'Thiết bị nhận thông báo':'Danh sách & phân quyền'));
   view.appendChild(bar);
   if(hubOpen['users']==='tree'){renderUsersTree(view);return;}
   if(hubOpen['users']==='doikho'){ycdkVeDuyet(view,true);return;}
+  if(hubOpen['users']==='thietbi'){if(session.role!=='admin'){view.appendChild(el('div','note','Chỉ admin xem được mục này.'));return;}renderThietBi(view);return;}
   if(hubOpen['users']==='phanhe'){if(session.role!=='admin'){view.appendChild(el('div','note','Chỉ admin xem được mục này.'));return;}renderPhanHe(view);return;}
   // ---- toolbar ----
   const tb=el('div','usr-toolbar');
@@ -20556,6 +20594,68 @@ function showInstallBar(){
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;if(session)showInstallBar();});
 window.addEventListener('appinstalled',()=>{const b=document.getElementById('installBar');if(b)b.remove();toast('✓ Đã thêm Kiểm kê F&B vào màn hình chính');});
 
+/* ---- BẮT BUỘC CÀI APP + BẬT THÔNG BÁO (Khoa 14/12/2026: "áp chế họ phải tải về cả mobi lẫn PC để 100% có thông báo") ----
+   Mọi vai trừ admin: mỗi máy đăng nhập phải (1) mở bằng app đã cài, (2) cho phép thông báo, (3) đăng ký máy lên máy chủ.
+   Chưa đủ thì phủ kín màn hướng dẫn từng bước. Mất mạng thì bỏ qua (đang đếm dở không bị chặn).
+   Máy không hỗ trợ thông báo (iOS dưới 16.4, trình duyệt cũ) → cho dùng tiếp nhưng ghi lại để kế toán biết. */
+function trinhDuyetTrongApp(){return /FBAN|FBAV|FB_IAB|Zalo|Instagram|Line\/|MicroMessenger|; wv\)/i.test(navigator.userAgent||'');}
+async function trangThaiThongBao(){
+  const hoTro=('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window);
+  const cai=isStandalone(),quyen=('Notification' in window)?Notification.permission:'none';
+  let dk=false;
+  if(hoTro&&quyen==='granted'){try{const reg=await navigator.serviceWorker.ready;dk=!!(await reg.pushManager.getSubscription());}catch(e){}}
+  return {hoTro,cai,quyen,dk,ios:isIOS(),trongApp:trinhDuyetTrongApp()};
+}
+let _gateMo=false;
+async function batBuocCaiApp(){
+  if(!session||session.role==='admin'||_gateMo)return;
+  if(!mangOK||(typeof navigator!=='undefined'&&navigator.onLine===false))return;
+  let t=await trangThaiThongBao();
+  if(t.cai&&t.quyen==='granted'&&t.dk){ensurePushSub();return;}
+  if(t.cai&&!t.hoTro)return;   // máy không hỗ trợ thông báo — không chặn (admin thấy ở danh sách thiết bị)
+  _gateMo=true;
+  const bg=el('div','kyso-bg');bg.style.zIndex='990';const m=el('div','kyso');bg.appendChild(m);
+  const h=el('div','kyso-h');const tt=el('div');tt.appendChild(el('div','kyso-e',L('Bắt buộc')));const t2=el('div','kyso-t');t2.textContent=L('Cài app & bật thông báo');tt.appendChild(t2);h.appendChild(tt);m.appendChild(h);
+  const b=el('div','kyso-b');m.appendChild(b);document.body.appendChild(bg);
+  const ve=async()=>{
+    t=await trangThaiThongBao();b.innerHTML='';
+    if(t.cai&&t.quyen==='granted'&&t.dk){const r=await ensurePushSub();if(r.ok){bg.remove();_gateMo=false;toast(L('✓ Máy này đã nhận được thông báo của app'));return;}}
+    const p=el('div','kyso-phu');p.textContent=L('Kế toán gửi việc cần làm (bảng chênh lệch, phiếu chờ duyệt, lệch cần xử lý) qua thông báo. Mỗi máy Anh/Chị dùng — điện thoại lẫn máy tính — đều phải cài app và bật thông báo, nếu không sẽ bỏ sót việc.');b.appendChild(p);
+    const buoc=(ok,ten,huongDan,nut)=>{const d=el('div','cl-dx');d.style.marginTop='8px';const hd=el('div');const bb=el('b');bb.textContent=(ok?'✅ ':'○ ')+ten;hd.appendChild(bb);d.appendChild(hd);
+      if(!ok&&huongDan){const x=el('div','cell-sub');x.textContent=huongDan;d.appendChild(x);}if(!ok&&nut)d.appendChild(nut);b.appendChild(d);};
+    if(t.trongApp){buoc(false,L('Mở bằng trình duyệt'),L('Đang mở trong Zalo / Facebook. Bấm ⋯ ở góc → "Mở bằng trình duyệt" (Safari trên iPhone, Chrome trên Android) rồi đăng nhập lại.'));return;}
+    // 1. cài app
+    let nutCai=null,hdCai='';
+    if(!t.cai){
+      if(deferredPrompt){nutCai=el('button','btn btn-primary btn-sm','⬇ '+L('Cài app ngay'));nutCai.type='button';
+        nutCai.onclick=async()=>{const d=deferredPrompt;deferredPrompt=null;try{d.prompt();await d.userChoice;}catch(e){}ve();};
+        hdCai=L('Bấm nút dưới. Cài xong, mở app Kiểm kê F&B từ màn hình chính / Start menu (đóng tab trình duyệt này).');}
+      else if(t.ios)hdCai=L('Trên iPhone/iPad dùng Safari: bấm nút Chia sẻ (ô vuông mũi tên lên) → "Thêm vào MH chính" → Thêm. Rồi mở app Kiểm kê F&B từ màn hình chính và đăng nhập.');
+      else if(/Android/i.test(navigator.userAgent||''))hdCai=L('Trong Chrome: bấm ⋮ góc trên → "Cài đặt ứng dụng" / "Thêm vào màn hình chính". Đã cài rồi thì mở app từ màn hình chính, không mở bằng trình duyệt.');
+      else hdCai=L('Trên máy tính (Chrome / Edge): bấm biểu tượng cài đặt ở cuối thanh địa chỉ (màn hình có mũi tên) → Cài đặt. Đã cài rồi thì mở app Kiểm kê F&B từ Start menu / màn hình.');}
+    buoc(t.cai,L('Mở bằng app đã cài'),hdCai,nutCai);
+    // 2. quyền thông báo
+    let nutQ=null,hdQ='';
+    if(t.cai){
+      if(!t.hoTro)hdQ=L('Máy này không nhận được thông báo (iPhone cần iOS 16.4 trở lên). Cập nhật máy hoặc dùng máy khác.');
+      else if(t.quyen==='denied')hdQ=t.ios?L('Đã chặn thông báo. Vào Cài đặt iPhone → Thông báo → Kiểm kê F&B → bật Cho phép thông báo, rồi mở lại app.')
+        :L('Đã chặn thông báo. Bấm biểu tượng ổ khóa / cài đặt cạnh thanh địa chỉ (hoặc Cài đặt máy → Ứng dụng → Kiểm kê F&B → Thông báo) → Cho phép, rồi mở lại app.');
+      else if(t.quyen!=='granted'){nutQ=el('button','btn btn-primary btn-sm','🔔 '+L('Bật thông báo'));nutQ.type='button';
+        nutQ.onclick=async()=>{nutQ.disabled=true;await askNotifyPermission(false);await ensurePushSub();ve();};hdQ=L('Bấm nút dưới rồi chọn Cho phép.');}}
+    buoc(t.cai&&t.quyen==='granted',L('Cho phép thông báo'),t.cai?hdQ:L('Làm bước 1 trước.'),nutQ);
+    // 3. đăng ký máy
+    let nutDk=null;
+    if(t.cai&&t.quyen==='granted'&&!t.dk){nutDk=el('button','btn btn-primary btn-sm','🔗 '+L('Đăng ký máy này'));nutDk.type='button';
+      nutDk.onclick=async()=>{nutDk.disabled=true;const r=await ensurePushSub();if(!r.ok)toast(L('Chưa đăng ký được')+': '+r.why);ve();};}
+    buoc(t.cai&&t.quyen==='granted'&&t.dk,L('Đăng ký máy nhận thông báo'),'',nutDk);
+    if(t.cai&&!t.hoTro){const n=el('button','btn btn-ghost btn-sm',L('Dùng tạm (máy không hỗ trợ)'));n.type='button';n.style.marginTop='10px';
+      n.onclick=()=>{bg.remove();_gateMo=false;};b.appendChild(n);}
+    const kt=el('button','btn btn-ghost btn-sm','↻ '+L('Kiểm tra lại'));kt.type='button';kt.style.marginTop='10px';kt.onclick=()=>ve();b.appendChild(kt);
+    const dx=el('button','btn btn-ghost btn-sm',L('Đăng xuất'));dx.type='button';dx.style.cssText='margin-top:10px;margin-left:8px';dx.onclick=()=>{bg.remove();_gateMo=false;doLogout();};b.appendChild(dx);
+  };
+  await ve();
+}
+
 /* ---- Thông báo về điện thoại ---- */
 function notifyReady(){return ('Notification' in window)&&Notification.permission==='granted';}
 async function askNotifyPermission(silent){
@@ -20753,7 +20853,9 @@ async function ensurePushSub(){
         plant_code:'*',sloc_code:'*',user_name:session.name,updated_at:new Date().toISOString()});
       /* Máy dùng chung / người đã đổi vai: gỡ kênh '*' cũ để khỏi nhận báo việc của kế toán. */
       else{try{await sb.from('push_subs').delete().eq('endpoint',sub.endpoint).eq('plant_code','*');}catch(e){}}
-      const {error}=await sb.from('push_subs').upsert(rows,{onConflict:'endpoint,plant_code,sloc_code'});
+      const lm=(/iPhone|iPad|Android/i.test(navigator.userAgent||'')?'mobi':'pc'),mt=loaiMay();
+      let {error}=await sb.from('push_subs').upsert(rows.map(r=>Object.assign({},r,{loai_may:lm,mo_ta:mt})),{onConflict:'endpoint,plant_code,sloc_code'});
+      if(error&&/loai_may|mo_ta|schema cache|PGRST204/i.test(String(error.message||'')))({error}=await sb.from('push_subs').upsert(rows,{onConflict:'endpoint,plant_code,sloc_code'}));
       if(error){console.error('push_subs',error);return {ok:false,why:'Không lưu được lên máy chủ: '+(error.message||'')};}
     }
     return {ok:true};
@@ -20800,7 +20902,8 @@ function notifyWh(plant,sloc,msg,kind,title,truUser){
   dbIns('notifications',{id:nt.id,plant_code:plant,sloc_code:sloc,message:msg,kind:nt.kind,
     created_by:nt.by,read_flag:false});
   pushToWh(plant,sloc,title||NOTIF_TITLE[nt.kind]||'Kiểm kê F&B',msg,nt.kind,truUser);
-  if(nt.kind==='mala')pushToWh('*','*',title||NOTIF_TITLE[nt.kind]||'Kiểm kê F&B',msg,nt.kind,truUser);   // việc của kế toán
+  if(nt.kind==='mala'||(['clgt','lechcl','kkxoa','reconcile'].includes(nt.kind)&&!isPrivileged()))
+    pushToWh('*','*',title||NOTIF_TITLE[nt.kind]||'Kiểm kê F&B',msg,nt.kind,truUser);   // việc của kế toán: bộ phận gửi → về máy kế toán / admin (14/12)
   return nt;
 }
 /* ============ TỰ ĐỘNG NHẮC KHO TRỄ CẬP NHẬT ============
