@@ -3078,7 +3078,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1412-28';
+const APP_VER='1412-29';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -7278,7 +7278,16 @@ function renderDanhBa(v){
   let _h=0;ip.oninput=()=>{clearTimeout(_h);_h=setTimeout(()=>{nsTim=ip.value;soHien=60;ve();},200);};
   ve();
 }
-async function afterAuth(){
+/* Chỉ một lượt đăng nhập tại một thời điểm (14/12/2026). Lỗi "Màn PIN bị mở lại khi đang nhập" (26/11, bản 2611-11): app tự vào
+   màn PIN khi còn phiên, cùng lúc người dùng bấm Đăng nhập -> 2 lượt afterAuth chồng nhau, lượt sau xoá số PIN đang gõ.
+   Gốc đã hết từ 2611-16 (còn phiên phải bấm Đăng nhập); chốt thêm ở đây để mọi đường gọi sau này cũng không chồng được. */
+let _afterAuthDang=null;
+function afterAuth(){
+  if(_afterAuthDang)return _afterAuthDang;
+  _afterAuthDang=_afterAuth().finally(()=>{_afterAuthDang=null;});
+  return _afterAuthDang;
+}
+async function _afterAuth(){
   /* Mất mạng thì getUser()/profiles đều trượt. Có ảnh chụp thì vào thẳng chế độ
      ngoại tuyến để BP đếm tiếp, thay vì đá về màn đăng nhập (mất buổi đếm). */
   let user=null;
