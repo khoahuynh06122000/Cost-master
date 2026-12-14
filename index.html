@@ -2751,7 +2751,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1412-03';
+const APP_VER='1412-04';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -11373,7 +11373,8 @@ function clKhoiTD(box,k,d,o){
   pl.onchange=veDC;
   const r2=el('div','form-row');
   if(dx&&CL_NHAN.includes(dx.nhan)){const b=el('button','btn btn-ghost btn-sm');b.type='button';b.textContent=L('Lấy theo đề xuất');
-    b.onclick=()=>{sel.value=dx.nhan;if(!ph.value)ph.value=dx.phan_hoi||'';if(!yc.value)yc.value=dx.yeu_cau||'';doiYC();};r2.appendChild(b);}
+    b.onclick=()=>{sel.value=dx.nhan;if(!ph.value)ph.value=dx.phan_hoi||'';if(!yc.value)yc.value=dx.yeu_cau||'';doiYC();
+      if(dx.phan_loai&&!pl.value){pl.value=dx.phan_loai;if(Array.isArray(dx.dc)&&dx.dc.length&&!dcRows)dcRows=dx.dc.map(x=>Object.assign({},x));}doiPL();};r2.appendChild(b);}
   const luu=el('button','btn btn-primary btn-sm');luu.type='button';luu.textContent=L('Lưu kết luận');
   luu.onclick=async()=>{
     if(!sel.value){toast(L('Chọn kết luận trước khi lưu'));return;}
@@ -11999,7 +12000,12 @@ async function clApDeXuat(k,o,can,btn){
     +'\n\n'+L('Dòng đã có kết luận giữ nguyên. Sửa lại từng dòng được trước khi chốt.')))return;
   if(btn){btn.disabled=true;btn.textContent=L('Đang lưu…');}
   let ok=0,truot=0;
-  for(const d of ds){(await clLuuKL(k,d,d.dx.nhan,d.dx.phan_hoi,d.dx.yeu_cau||(CL_NHAN_BS.includes(d.dx.nhan)?L('Bổ sung chứng từ cho dòng này'):''),true))?ok++:truot++;}
+  /* 14/12: agent đề xuất kèm phân loại (điều chuyển → Z55 cần đủ dòng dc; tiệc; khác) — chỉ áp khi hợp lệ và dòng chưa phân loại */
+  const plDX=d=>{const x=d.dx||{};if(d.pl||!x.phan_loai||x.nhan==='Trả BP – giải trình lại'||x.nhan==='Không chấp nhận – đền hàng')return undefined;
+    if(x.phan_loai==='dieu_chuyen'){const dc=(Array.isArray(x.dc)?x.dc:[]).filter(r=>r.code&&r.tu&&r.den&&r.tu!==r.den&&Number(r.sl)>0&&/^\d{4}-\d{2}-\d{2}$/.test(r.ngay||''));
+      return dc.length?{phan_loai:'dieu_chuyen',dc}:undefined;}
+    return ['tiec','khac'].includes(x.phan_loai)?{phan_loai:x.phan_loai,dc:null}:undefined;};
+  for(const d of ds){(await clLuuKL(k,d,d.dx.nhan,d.dx.phan_hoi,d.dx.yeu_cau||(CL_NHAN_BS.includes(d.dx.nhan)?L('Bổ sung chứng từ cho dòng này'):''),true,plDX(d)))?ok++:truot++;}
   log('Áp đề xuất thẩm định',whName(k.plant,k.sloc)+' · kỳ '+periodVN(k.period)+' · '+ok+' dòng');
   if(truot)errBox('Chưa lưu hết',[L('Đã lưu')+' '+ok+' '+L('dòng')+', '+truot+' '+L('dòng chưa lưu được — bấm lại để thử tiếp.')]);
   else toast(L('Đã áp đề xuất cho')+' '+ok+' '+L('dòng'));
