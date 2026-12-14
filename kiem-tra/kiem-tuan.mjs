@@ -93,7 +93,11 @@ async function kiemCsdl() {
       // sẽ vớ cột của lệnh bên cạnh (bài học đợt rà soát 05/10).
       (duoi.match(/\.(eq|neq|in|like|ilike|order|gte|lte|gt|lt|is)\(\s*'([a-z_]+)'/g) || []).forEach(s => them(t, s.match(/'([a-z_]+)'/)[1]));
       const sel = duoi.match(/\.select\(\s*'([^']*)'/); if (sel) sel[1].split(',').map(x => x.trim()).filter(x => /^[a-z_]+$/.test(x)).forEach(c => them(t, c));
-      const pl = duoi.match(/\.(insert|upsert|update)\(\s*\{([^}]*)\}/); if (pl) (pl[2].match(/([a-z_]+)\s*:/g) || []).forEach(k => /_/.test(k) && them(t, k.replace(/[\s:]/g, '')));
+      // Chỉ lấy khoá ở TẦNG NGOÀI của payload — khoá trong ô jsonb lồng (vd mb5b:{so_lech,da_ap}) không phải cột (báo oan 14/12/2026).
+      const pm = duoi.match(/\.(insert|upsert|update)\(\s*\{/);
+      if (pm) { let d = 0, k = pm.index + pm[0].length - 1, ngoai = '';
+        for (; k < duoi.length; k++) { const ch = duoi[k]; if (ch === '{') { d++; if (d === 1) continue; } else if (ch === '}') { d--; if (d === 0) break; } if (d === 1) ngoai += ch; }
+        (ngoai.match(/([a-z0-9_]+)\s*:/g) || []).forEach(x => /_/.test(x) && them(t, x.replace(/[\s:]/g, ''))); }
     }
   }
   let thieu = 0, soCot = 0;
