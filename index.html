@@ -2335,6 +2335,7 @@ html.dark{--gd-card:var(--surface);--gd-card-line:rgba(255,255,255,.08);--gd-sh:
 /* ===== THANH TRÊN THEO MÙA LỄ + ĐỒNG HỒ (14/12/2026) — chỉ máy tính, không gọi máy chủ, chỉ transform/opacity ===== */
 #app .topbar{position:sticky}
 #app .topbar>*:not(.le-trang){position:relative;z-index:1}
+/* ===== THANH TRÊN MÙA LỄ + ĐỒNG HỒ PROMAX (14/12/2026) — Siêu nhẹ: 100% GPU (chỉ transform & opacity) ===== */
 .le-trang{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:0;display:none}
 .dong-ho{display:none;flex-direction:column;align-items:flex-end;line-height:1.1;padding:4px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);font-variant-numeric:tabular-nums}
 .dong-ho b{font-size:15px;letter-spacing:.02em}
@@ -2342,59 +2343,98 @@ html.dark{--gd-card:var(--surface);--gd-card-line:rgba(255,255,255,.08);--gd-sh:
 .dong-ho span{font-size:11px;color:var(--muted);white-space:nowrap}
 @keyframes dhNhay{50%{opacity:.25}}
 @media (min-width:901px){.le-trang{display:block}.dong-ho{display:flex}}
-/* tuyết đọng trên mép thanh */
-.le-tuyet-mai{position:absolute;left:0;right:0;top:0;height:13px;width:100%;filter:drop-shadow(0 1.5px 1.5px rgba(70,130,160,.45))}
-.le-hat{position:absolute;top:-8px;border-radius:50%;background:#fff;opacity:.9;box-shadow:0 0 4px rgba(255,255,255,.8);animation:leRoi linear infinite}
-html:not(.dark) .le-hat{background:#fff;box-shadow:0 0 0 1px rgba(110,160,190,.55),0 1px 3px rgba(70,130,160,.5)}
-@keyframes leRoi{0%{transform:translate3d(0,0,0)}50%{transform:translate3d(8px,38px,0)}100%{transform:translate3d(-4px,78px,0);opacity:0}}
-/* linh vật pixel: 16 giây một lượt, đi ngang trong 11 giây đầu; bước chân 2 khung (steps) */
-.le-xe{position:absolute;left:0;bottom:3px;width:100%;height:46px;animation:leXe 16s linear infinite;will-change:transform}
-.le-xe svg{position:absolute;left:0;bottom:0;transform:translateX(-100%);image-rendering:pixelated;shape-rendering:crispEdges;overflow:visible}
-@keyframes leXe{0%{transform:translateX(0)}70%{transform:translateX(calc(100% + 90px))}70.01%,100%{transform:translateX(calc(100% + 90px));opacity:0}}
-.px-a{animation:pxA .42s steps(1) infinite}.px-b{animation:pxB .42s steps(1) infinite}.px-nhun{animation:pxNhun .42s steps(1) infinite}
-@keyframes pxA{50%{opacity:0}}@keyframes pxB{0%{opacity:0}50%{opacity:1}}@keyframes pxNhun{50%{transform:translateY(-2px)}}
-.le-qua{position:absolute;bottom:20px;width:12px;height:12px;opacity:0;animation:leQua 16s linear infinite}
-.le-qua svg{width:100%;height:100%;display:block}
-.le-qua.q1{left:24%;animation-name:leQua1}.le-qua.q2{left:50%;animation-name:leQua2}.le-qua.q3{left:76%;animation-name:leQua3}
-@keyframes leQua1{0%,19.9%{opacity:0;transform:translate3d(0,0,0) rotate(0)}20%{opacity:1}27%{opacity:1;transform:translate3d(-6px,16px,0) rotate(-30deg)}30%,100%{opacity:0;transform:translate3d(-8px,18px,0) rotate(-40deg)}}
-@keyframes leQua2{0%,37.9%{opacity:0;transform:translate3d(0,0,0) rotate(0)}38%{opacity:1}45%{opacity:1;transform:translate3d(-6px,16px,0) rotate(25deg)}48%,100%{opacity:0;transform:translate3d(-8px,18px,0) rotate(35deg)}}
-@keyframes leQua3{0%,55.9%{opacity:0;transform:translate3d(0,0,0) rotate(0)}56%{opacity:1}63%{opacity:1;transform:translate3d(-6px,16px,0) rotate(-20deg)}66%,100%{opacity:0;transform:translate3d(-8px,18px,0) rotate(-30deg)}}
-/* Tết */
-.le-mai{position:absolute;top:-10px;width:12px;height:12px;animation:leRoi linear infinite}
-.le-long{position:absolute;top:0;width:22px;height:40px;transform-origin:50% 0;animation:leDu 3.2s ease-in-out infinite}
-@keyframes leDu{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
-@media (prefers-reduced-motion:reduce){.le-hat,.le-xe,.le-qua,.le-mai,.le-long,.dong-ho b i,.px-a,.px-b,.px-nhun{animation:none!important}.le-xe,.le-qua{display:none}}
 
-/* ===== HIỆU ỨNG MÙA LỄ Ở MÉP TRÊN KHUNG CHÍNH (14/12/2026) — Noel "Frost & Snow Dust", Tết "hoa mai". 100% CSS, chỉ transform/opacity ===== */
+/* Dải tuyết phủ mềm 3 lớp + nhũ băng 2 góc (không kéo giãn ngang nhũ băng, rõ cả nền sáng & tối) */
+.le-tuyet-mai{position:absolute;left:0;right:0;top:0;height:15px;width:100%;display:block}
+.le-tm-vien{opacity:.24}
+html:not(.dark) .le-tm-vien{opacity:.42}
+.le-bang{position:absolute;top:0;width:62px;height:21px;display:block}
+.le-bang.t{left:14px}.le-bang.p{right:14px;transform:scaleX(-1)}
+.le-bang .le-bg-vien{opacity:.24}
+html:not(.dark) .le-bang .le-bg-vien{opacity:.44}
+
+/* Hạt tuyết, bông tuyết 6 cánh & hoa rơi nhẹ trong thanh trên */
+.le-hat{position:absolute;top:-10px;border-radius:50%;background:#fff;opacity:.88;will-change:transform,opacity;animation:leRoi var(--d,8s) linear var(--dl,0s) infinite}
+html:not(.dark) .le-hat{background:#38BDF8;box-shadow:0 0 0 1px rgba(2,132,199,.28)}
+.le-bong{position:absolute;top:-14px;color:#E0F2FE;opacity:.92;will-change:transform,opacity;animation:leRoiXoay var(--d,9s) linear var(--dl,0s) infinite}
+html:not(.dark) .le-bong{color:#0284C7}
+.le-bong svg,.le-mai svg{width:100%;height:100%;display:block}
+.le-mai{position:absolute;top:-14px;width:12px;height:12px;will-change:transform,opacity;animation:leRoiXoay var(--d,9s) linear var(--dl,0s) infinite}
+.le-long{position:absolute;top:-1px;width:24px;height:44px;transform-origin:50% 0;will-change:transform;animation:leDu 3.4s ease-in-out infinite}
+.le-long svg{width:100%;height:100%;display:block}
+@keyframes leRoi{0%{transform:translate3d(0,0,0);opacity:0}14%{opacity:.9}55%{transform:translate3d(var(--gx,9px),34px,0);opacity:.85}100%{transform:translate3d(calc(var(--gx,9px) * -.45),68px,0);opacity:0}}
+@keyframes leRoiXoay{0%{transform:translate3d(0,0,0) rotate(0deg);opacity:0}14%{opacity:.92}55%{transform:translate3d(var(--gx,11px),34px,0) rotate(95deg);opacity:.88}100%{transform:translate3d(calc(var(--gx,11px) * -.4),68px,0) rotate(190deg);opacity:0}}
+@keyframes leDu{0%,100%{transform:rotate(-5.5deg)}50%{transform:rotate(5.5deg)}}
+
+/* Đoàn xe tuần lộc & Linh vật Bé Kho Vector sắc nét: chu kỳ 18s (lướt mượt 13s đầu, nghỉ 5s tránh rối mắt) */
+.le-xe{position:absolute;left:0;bottom:2px;width:100%;height:42px;will-change:transform,opacity;animation:leXe 18s linear infinite}
+.le-xe svg{position:absolute;left:0;bottom:0;transform:translateX(-100%);overflow:visible;display:block}
+@keyframes leXe{0%{transform:translate3d(0,0,0);opacity:1}71%{transform:translate3d(calc(100% + 132px),0,0);opacity:1}73%,100%{transform:translate3d(calc(100% + 132px),0,0);opacity:0}}
+.px-nhun{animation:pxNhun .56s ease-in-out infinite alternate}
+.px-chay-a{transform-box:fill-box;transform-origin:50% 15%;animation:pxChayA .34s ease-in-out infinite alternate}
+.px-chay-b{transform-box:fill-box;transform-origin:50% 15%;animation:pxChayB .34s ease-in-out infinite alternate}
+.px-buoc-a{transform-box:fill-box;transform-origin:50% 10%;animation:pxBuocA .36s ease-in-out infinite alternate}
+.px-buoc-b{transform-box:fill-box;transform-origin:50% 10%;animation:pxBuocB .36s ease-in-out infinite alternate}
+.px-khan{transform-box:fill-box;transform-origin:90% 35%;animation:pxKhan .52s ease-in-out infinite alternate}
+.px-co{transform-box:fill-box;transform-origin:0% 50%;animation:pxCo .65s ease-in-out infinite alternate}
+.px-lap{transform-box:fill-box;transform-origin:50% 50%;animation:pxLap .9s ease-in-out infinite alternate}
+.px-lap.l2{animation-delay:-.3s}.px-lap.l3{animation-delay:-.6s}
+@keyframes pxNhun{from{transform:translate3d(0,.4px,0)}to{transform:translate3d(0,-1.5px,0)}}
+@keyframes pxChayA{from{transform:rotate(-20deg)}to{transform:rotate(22deg)}}
+@keyframes pxChayB{from{transform:rotate(22deg)}to{transform:rotate(-18deg)}}
+@keyframes pxBuocA{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
+@keyframes pxBuocB{from{transform:rotate(16deg)}to{transform:rotate(-16deg)}}
+@keyframes pxKhan{from{transform:rotate(-7deg)}to{transform:rotate(9deg)}}
+@keyframes pxCo{from{transform:rotate(-4deg) scaleX(.96)}to{transform:rotate(5deg) scaleX(1.04)}}
+@keyframes pxLap{from{opacity:.22;transform:scale(.65)}to{opacity:1;transform:scale(1.18)}}
+
+/* Quà / lì xì / biểu tượng tung ra đồng bộ đúng khoảnh khắc xe tuần lộc & linh vật lướt ngang 25% - 52% - 78% */
+.le-qua{position:absolute;bottom:14px;width:15px;height:15px;opacity:0;will-change:transform,opacity;animation:leQua1 18s linear infinite}
+.le-qua svg{width:100%;height:100%;display:block;overflow:visible}
+.le-qua.q1{left:25%;animation-name:leQua1}.le-qua.q2{left:52%;animation-name:leQua2}.le-qua.q3{left:78%;animation-name:leQua3}
+@keyframes leQua1{0%,21.2%{opacity:0;transform:translate3d(0,4px,0) scale(.55) rotate(0deg)}22.4%{opacity:1;transform:translate3d(-5px,-11px,0) scale(1.06) rotate(-12deg)}27.5%{opacity:.95;transform:translate3d(-13px,8px,0) scale(.96) rotate(14deg)}31.2%,100%{opacity:0;transform:translate3d(-17px,16px,0) scale(.82) rotate(24deg)}}
+@keyframes leQua2{0%,39.4%{opacity:0;transform:translate3d(0,4px,0) scale(.55) rotate(0deg)}40.6%{opacity:1;transform:translate3d(-5px,-11px,0) scale(1.06) rotate(12deg)}45.7%{opacity:.95;transform:translate3d(-13px,8px,0) scale(.96) rotate(-15deg)}49.4%,100%{opacity:0;transform:translate3d(-17px,16px,0) scale(.82) rotate(-24deg)}}
+@keyframes leQua3{0%,57.2%{opacity:0;transform:translate3d(0,4px,0) scale(.55) rotate(0deg)}58.4%{opacity:1;transform:translate3d(-5px,-11px,0) scale(1.06) rotate(-10deg)}63.5%{opacity:.95;transform:translate3d(-13px,8px,0) scale(.96) rotate(16deg)}67.2%,100%{opacity:0;transform:translate3d(-17px,16px,0) scale(.82) rotate(22deg)}}
+@media (prefers-reduced-motion:reduce){.le-hat,.le-bong,.le-xe,.le-qua,.le-mai,.le-long,.dong-ho b i,.px-nhun,.px-chay-a,.px-chay-b,.px-buoc-a,.px-buoc-b,.px-khan,.px-co,.px-lap{animation:none!important}.le-xe,.le-qua{display:none}}
+
+/* ===== HIỆU ỨNG MÙA LỄ Ở MÉP TRÊN KHUNG SỐ LIỆU (3 tầng chiều sâu + bông tuyết/hoa Vector + ụ tuyết 3D) ===== */
 .hk-khung{position:relative}
-#app .stats.hk-khung,#app .card.hk-khung{overflow:visible}
-.hk-dai{position:absolute;left:0;right:0;bottom:100%;height:76px;overflow:hidden;pointer-events:none;contain:layout paint;z-index:3;transition:opacity .2s;
-  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 22%,#000 82%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0%,#000 22%,#000 82%,transparent 100%)}
-.hk-hat{position:absolute;top:-6px;border-radius:50%;background:#fff;will-change:transform;animation:hkRoi var(--d,9s) linear infinite;animation-delay:var(--dl,0s)}
-@keyframes hkRoi{0%{transform:translate3d(0,0,0)}50%{transform:translate3d(var(--gio,0px),40px,0)}100%{transform:translate3d(0,86px,0)}}
-.hk-hat.gan{box-shadow:0 0 2px 0.5px rgba(255,255,255,.9)}
-html:not(.dark) .hk-noel .hk-hat{box-shadow:0 0 0 0.8px rgba(120,175,210,.45),0 1px 3px rgba(70,130,170,.35)}
-.hk-tet .hk-hat{border-radius:60% 0 60% 0}
-.hk-vien{position:absolute;left:0;right:0;top:-1px;height:2px;pointer-events:none;z-index:3;transition:opacity .2s;border-radius:2px}
-.hk-noel .hk-vien{background:linear-gradient(90deg,transparent 4%,rgba(255,255,255,.9) 30%,rgba(186,230,253,.75) 55%,rgba(255,255,255,.85) 78%,transparent 96%)}
-html:not(.dark) .hk-noel .hk-vien{box-shadow:0 1px 2px rgba(90,150,185,.35)}
-.hk-tet .hk-vien{background:linear-gradient(90deg,transparent 4%,rgba(255,215,100,.95) 30%,rgba(230,70,70,.7) 55%,rgba(255,215,100,.9) 78%,transparent 96%)}
-.hk-dong{position:absolute;top:-5px;width:44px;height:8px;pointer-events:none;z-index:3;transition:opacity .2s}
-.hk-dong.t{left:12px}.hk-dong.p{right:12px;transform:scaleX(-1)}
-html:not(.dark) .hk-dong{filter:drop-shadow(0 1px 1px rgba(80,140,175,.4))}
-.hk-nut{position:absolute;top:-13px;right:16px;z-index:4;font-size:11px;font-weight:700;line-height:1;padding:5px 10px;border-radius:20px;border:1px solid var(--gd-top-line);
-  background:var(--gd-top);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:var(--ink);opacity:0;transform:translateY(3px);transition:opacity .25s,transform .3s var(--ra);cursor:pointer;white-space:nowrap}
-.hk-khung:hover>.hk-nut,.hk-nut:focus-visible{opacity:1;transform:none}
+#app .hk-khung.hk-khung{overflow:visible}
+.hk-dai{position:absolute;left:0;right:0;bottom:100%;height:108px;overflow:hidden;pointer-events:none;contain:layout paint;z-index:3;transition:opacity .22s;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 16%,#000 86%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0%,#000 16%,#000 86%,transparent 100%)}
+.hk-hat{position:absolute;top:-14px;border-radius:50%;will-change:transform,opacity;animation:hkRoi var(--d,9s) linear var(--dl,0s) infinite}
+@keyframes hkRoi{0%{transform:translate3d(0,0,0) rotate(0deg)}35%{transform:translate3d(var(--gio,8px),42px,0) rotate(calc(var(--rot,90deg) * .38))}72%{transform:translate3d(calc(var(--gio,8px) * -.55),86px,0) rotate(calc(var(--rot,90deg) * .76))}100%{transform:translate3d(calc(var(--gio,8px) * .2),124px,0) rotate(var(--rot,90deg))}}
+.hk-hat.gan{box-shadow:0 0 3px .5px rgba(255,255,255,.85)}
+html:not(.dark) .hk-noel .hk-hat.h-tron{background:#38BDF8!important;box-shadow:0 0 0 .8px rgba(2,132,199,.32)}
+.hk-hat.h-svg{background:none!important;border-radius:0;box-shadow:none!important}
+.hk-hat.h-svg svg{width:100%;height:100%;display:block;overflow:visible}
+html:not(.dark) .hk-noel .hk-hat.h-svg{color:#0284C7!important}
+
+/* Viền sương băng / sắc lễ & ụ tuyết/nhánh hoa 2 góc khung */
+.hk-vien{position:absolute;left:16px;right:16px;top:-1.5px;height:2.5px;pointer-events:none;z-index:3;transition:opacity .22s;border-radius:3px}
+.hk-noel .hk-vien{background:linear-gradient(90deg,transparent 2%,rgba(186,230,253,.85) 20%,rgba(255,255,255,.96) 50%,rgba(186,230,253,.85) 80%,transparent 98%)}
+html:not(.dark) .hk-noel .hk-vien{background:linear-gradient(90deg,transparent 2%,rgba(56,189,248,.65) 20%,rgba(14,165,233,.85) 50%,rgba(56,189,248,.65) 80%,transparent 98%)}
+.hk-tet .hk-vien{background:linear-gradient(90deg,transparent 2%,rgba(255,215,100,.95) 24%,rgba(239,68,68,.8) 50%,rgba(255,215,100,.95) 76%,transparent 98%)}
+.hk-dong{position:absolute;top:-11px;width:88px;height:13px;pointer-events:none;z-index:3;transition:opacity .22s}
+.hk-dong svg{width:100%;height:100%;display:block;overflow:visible}
+.hk-dong.t{left:18px}.hk-dong.p{right:18px;transform:scaleX(-1)}
+.hk-dong .hk-dg-vien{opacity:.22}
+html:not(.dark) .hk-dong .hk-dg-vien{opacity:.5}
+
+/* Nút bật/tắt hiệu ứng gọn nhẹ, mượt máy */
+.hk-nut{position:absolute;top:-13px;right:16px;z-index:4;font-size:11px;font-weight:700;line-height:1;padding:5px 10px;border-radius:20px;border:1px solid var(--gd-top-line,var(--line));
+  background:var(--surface);color:var(--ink);opacity:0;transform:translate3d(0,3px,0);transition:opacity .22s,transform .28s var(--ra,cubic-bezier(.2,.8,.2,1));cursor:pointer;white-space:nowrap}
+.hk-khung:hover>.hk-nut,.hk-nut:focus-visible{opacity:1;transform:translate3d(0,0,0)}
 .hk-khung.hk-tat>.hk-dai,.hk-khung.hk-tat>.hk-vien,.hk-khung.hk-tat>.hk-dong{opacity:0}
-.hk-khung.hk-tat>.hk-nut{opacity:.55;transform:none;padding:4px 7px;font-size:12px}
+.hk-khung.hk-tat>.hk-nut{opacity:.6;transform:translate3d(0,0,0);padding:4px 8px;font-size:12px}
 .hk-khung.hk-tat>.hk-nut:hover{opacity:1}
-@media (pointer:coarse){.hk-nut{opacity:.8;transform:none}}
+@media (pointer:coarse){.hk-nut{opacity:.82;transform:translate3d(0,0,0)}}
 .tab-an .hk-hat,.tab-an .le-trang *{animation-play-state:paused!important}
 @media (prefers-reduced-motion:reduce){.hk-dai{display:none}}
 
-/* hình hạt theo lễ */
-.hk-hat.h-canh{border-radius:60% 0 60% 0}
-.hk-hat.h-giay{border-radius:1px}
+/* Hình hạt cơ bản cho tầng xa & tầng giữa */
+.hk-hat.h-canh{border-radius:65% 0 65% 0}
+.hk-hat.h-giay{border-radius:1.5px}
 .hk-hat.h-sao{border-radius:0;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
 .hk-hat.h-tim{border-radius:0;clip-path:polygon(50% 100%,4% 52%,0 30%,10% 8%,30% 0,50% 16%,70% 0,90% 8%,100% 30%,96% 52%)}
 .hk-hat.h-sao.gan,.hk-hat.h-tim.gan{box-shadow:none}
@@ -3038,7 +3078,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1412-23';
+const APP_VER='1412-24';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -7377,62 +7417,145 @@ function leHienTai(d){
   }
   return '';
 }
-/* Linh vật pixel = hộp kho của logo có chân. Vẽ từ bản đồ ký tự (mỗi ký tự = 1 ô 2px). */
-const PX_MAU={Y:'#FFD400',G:'#2E8B57',O:'#F28C28',K:'#2B1B0E',P:'#FF7EB6',o:'#0B3A35',T:'#7FF0D8',B:'#2FB59C',e:'#082F2B',s:'#F2A63A',w:'#FFFFFF',l:'#9AA9A6',k:'#8B5A2B',r:'#D62828',W:'#FFFFFF',d:'#A8743F',D:'#7A4E26',n:'#5A3A1E',R:'#FF3B3B',E:'#D62828',g:'#F4C430'};
-const PX={
- than:['........oooooooo','.......oTTTTTTTTo','.......oBBBBBBBBo','.......oBBeBBeBBo','.......oBBeBBeBBo','.......ossssssssoo','.......oBBBBBBBBo','.......oBBBBBBBBo','.......oBBBBBBBBo','........oooooooo'],
- chanA:['.........o....o','.........o....o'],chanB:['..........o..o','........o......o'],
- bia:['...kk','..wwwww','..wllww','..wwwww','..wllww','..wwwww'],
- lixi:['...gg','..EEEEE','..EEgEE','..EEEEE','..EEEEE','...EEE'],
- co:['..kEEEEEEE','..kEEEYEEE','..kEYYYYYE','..kEEYYYEE','..kEEYEYEE','..kEEEEEEE','..k','..k'],
- den:['..k','..k','..kkk','....k','....Y','..YYYYY','...YRY','...Y.Y'],
- hoa:['...P.R','..RPRPR','...PRP','....G','...GG','....G'],
- bong:['...RRR','..RRRRR','..RRRRR','...RRR','....k','...k','..k'],
- bi:['....G','..OOOOO','.OOKOKOO','.OOOOOOO','.OKOKOKO','..OOOOO'],
- mu:['..............rrW','...........rrrrr','.........rrrrrrr','........WWWWWWWW'],
- nai:['........................n..n','........................nn.n','.........................nnn','.........................DDDD','........................DDeDDR','.........................DDDD','........................DDD','..d.ddddddddddddddddddddDD','...dddddddddddddddddddddd','...dddddddddddddddddddddd','...dddddddddddddddddddddd','....dddddddddddddddddddd'],
- naiA:['.....D...D........D...D','.....D...D........D...D','.....D...D........D...D'],naiB:['......D.D..........D.D','.....D...D........D...D','....D.....D......D.....D']
+/* Linh vật Vector Chibi sắc nét — Gấu Tuyết Bắc Cực Quàng Khăn Đỏ (Mẫu 5 anh Khoa chọn) & Đoàn xe tuần lộc Noel */
+function pxSaoLap(x,y,cls){
+  return '<path class="px-lap'+(cls?' '+cls:'')+'" d="M'+x+' '+(y-3)+'L'+(x+.9)+' '+(y-.9)+'L'+(x+3)+' '+y+'L'+(x+.9)+' '+(y+.9)+'L'+x+' '+(y+3)+'L'+(x-.9)+' '+(y+.9)+'L'+(x-3)+' '+y+'L'+(x-.9)+' '+(y-.9)+'Z" fill="#FDE047"/>';
+}
+function pxThanKho(x,y,mu){
+  let m='';
+  if(mu==='noel')m='<path d="M'+(x+1.3)+' '+(y+1.8)+'C'+(x+2.3)+' '+(y-7.2)+' '+(x+11.8)+' '+(y-9)+' '+(x+15.8)+' '+(y-2.2)+'L'+(x+17.8)+' '+(y+1.8)+'Z" fill="#DC2626" stroke="#FFF1F2" stroke-width=".6"/><rect x="'+(x+.1)+'" y="'+(y+.4)+'" width="18.6" height="3.2" rx="1.6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width=".45"/><circle cx="'+(x-.7)+'" cy="'+(y-2.2)+'" r="2.2" fill="#FFFFFF" stroke="#CBD5E1" stroke-width=".45"/>';
+  else if(mu==='tet')m='<rect x="'+(x+1.1)+'" y="'+(y-1.2)+'" width="16.6" height="3.8" rx="1.9" fill="#DC2626" stroke="#FDE047" stroke-width=".75"/><circle cx="'+(x+9.4)+'" cy="'+(y+.7)+'" r="1.4" fill="#FDE047"/>';
+  else if(mu==='halloween')m='<path d="M'+(x-.9)+' '+(y+1.8)+'L'+(x+19.7)+' '+(y+1.8)+'L'+(x+14.5)+' '+(y-.7)+'L'+(x+9.4)+' '+(y-8.4)+'L'+(x+4.3)+' '+(y-.7)+'Z" fill="#6D28D9" stroke="#DDD6FE" stroke-width=".55"/><rect x="'+(x+4.4)+'" y="'+(y-1)+'" width="10" height="1.9" rx=".8" fill="#FB923C"/>';
+  else if(mu==='party')m='<path d="M'+(x+4.6)+' '+(y+1.4)+'L'+(x+9.4)+' '+(y-7.8)+'L'+(x+14.2)+' '+(y+1.4)+'Z" fill="#38BDF8" stroke="#E0F2FE" stroke-width=".55"/><circle cx="'+(x+9.4)+'" cy="'+(y-8.3)+'" r="1.5" fill="#FDE047"/>';
+  else if(mu==='co')m='<rect x="'+(x+1.1)+'" y="'+(y-.8)+'" width="16.6" height="2.9" rx="1.45" fill="#DC2626" stroke="#FEF08A" stroke-width=".55"/><circle cx="'+(x+9.4)+'" cy="'+(y+.65)+'" r="1.05" fill="#FDE047"/>';
+  return '<g>'
+    /* Đuôi khăn len đỏ sọc vàng bay nhẹ phía sau */
+    +'<g class="px-khan"><path d="M'+(x+3)+' '+(y+11.5)+'L'+(x-3.5)+' '+(y+14.5)+'L'+(x-2)+' '+(y+17.5)+'L'+(x+4)+' '+(y+13.8)+'Z" fill="#DC2626" stroke="#FFF1F2" stroke-width=".55"/><line x1="'+(x-2.2)+'" y1="'+(y+13.8)+'" x2="'+(x-1.2)+'" y2="'+(y+16.5)+'" stroke="#FDE047" stroke-width="1.1"/></g>'
+    /* Thân gấu bông trắng kem + khăn quàng len đỏ sọc vàng */
+    +'<rect x="'+(x+1.5)+'" y="'+(y+10.2)+'" width="15.8" height="8.6" rx="4.2" fill="#FFFDF9" stroke="#475569" stroke-width=".8"/>'
+    +'<path d="M'+(x+2.2)+' '+(y+11.4)+'Q'+(x+9.5)+' '+(y+14.8)+' '+(x+16.6)+' '+(y+11.4)+'" fill="none" stroke="#DC2626" stroke-width="2.8" stroke-linecap="round"/>'
+    +'<path d="M'+(x+5)+' '+(y+12.3)+'v.3M'+(x+9.5)+' '+(y+13)+'v.3M'+(x+14)+' '+(y+12.3)+'v.3" stroke="#FDE047" stroke-width="1.6" stroke-linecap="round"/>'
+    /* Hai tai gấu tròn mũm mĩm */
+    +'<circle cx="'+(x+3.2)+'" cy="'+(y+2.2)+'" r="2.7" fill="#FFFDF9" stroke="#475569" stroke-width=".75"/><circle cx="'+(x+3.2)+'" cy="'+(y+2.2)+'" r="1.3" fill="#FDA4AF"/>'
+    +'<circle cx="'+(x+15.6)+'" cy="'+(y+2.2)+'" r="2.7" fill="#FFFDF9" stroke="#475569" stroke-width=".75"/><circle cx="'+(x+15.6)+'" cy="'+(y+2.2)+'" r="1.3" fill="#FDA4AF"/>'
+    /* Đầu gấu tròn, mắt đen long lanh, má hồng & mõm xinh */
+    +'<ellipse cx="'+(x+9.4)+'" cy="'+(y+7)+'" rx="8.1" ry="6.1" fill="#FFFDF9" stroke="#475569" stroke-width=".8"/>'
+    +'<ellipse cx="'+(x+10.2)+'" cy="'+(y+8.4)+'" rx="3.2" ry="2.3" fill="#F1F5F9"/>'
+    +'<circle cx="'+(x+6.9)+'" cy="'+(y+6.4)+'" r="1.3" fill="#0F172A"/><circle cx="'+(x+13.3)+'" cy="'+(y+6.4)+'" r="1.3" fill="#0F172A"/>'
+    +'<circle cx="'+(x+7.3)+'" cy="'+(y+6)+'" r=".45" fill="#FFF"/><circle cx="'+(x+13.7)+'" cy="'+(y+6)+'" r=".45" fill="#FFF"/>'
+    +'<ellipse cx="'+(x+4.8)+'" cy="'+(y+8.1)+'" rx="1.25" ry=".7" fill="#FDA4AF"/><ellipse cx="'+(x+15.2)+'" cy="'+(y+8.1)+'" rx="1.25" ry=".7" fill="#FDA4AF"/>'
+    +'<ellipse cx="'+(x+10.3)+'" cy="'+(y+7.7)+'" rx="1.3" ry=".95" fill="#1E293B"/>'
+    +'<path d="M'+(x+9.2)+' '+(y+9.2)+'Q'+(x+10.3)+' '+(y+10.2)+' '+(x+11.4)+' '+(y+9.2)+'" fill="none" stroke="#334155" stroke-width=".75" stroke-linecap="round"/>'
+    +m+'</g>';
+}
+const PX_DAO_CU={
+  lixi:'<g transform="translate(36,15)"><path d="M0 12Q6 6 12 1" fill="none" stroke="#92400E" stroke-width="1.3" stroke-linecap="round"/><circle cx="11.5" cy="1.5" r="2.6" fill="#FACC15"/><circle cx="7.5" cy="5" r="2.1" fill="#FDE047"/><circle cx="11.5" cy="1.5" r=".9" fill="#DC2626"/><rect x="4" y="8" width="9.5" height="13" rx="1.6" fill="#DC2626" stroke="#FDE047" stroke-width=".75"/><circle cx="8.75" cy="14.5" r="2.2" fill="#FDE047"/></g>',
+  den:'<g transform="translate(35,5)"><path d="M0 21L13 4" stroke="#B45309" stroke-width="1.3" stroke-linecap="round"/><g class="le-long" style="position:static;width:auto;height:auto"><line x1="13" y1="4" x2="13" y2="9" stroke="#F59E0B" stroke-width="1"/><ellipse cx="13" cy="15.5" rx="6.2" ry="6.8" fill="#EF4444" stroke="#FDE047" stroke-width=".8"/><ellipse cx="13" cy="15.5" rx="3.1" ry="6.6" fill="none" stroke="#FDE047" stroke-width=".6"/><circle cx="13" cy="15.5" r="1.9" fill="#FEF08A"/><path d="M13 22.3v4.8" stroke="#F59E0B" stroke-width="1.3" stroke-linecap="round"/></g></g>',
+  co:'<g transform="translate(36,7)"><line x1="1" y1="24" x2="1" y2="2" stroke="#D97706" stroke-width="1.5" stroke-linecap="round"/><circle cx="1" cy="1.8" r="1.3" fill="#FDE047"/><g class="px-co"><path d="M2 3C7 1.5 12 4.5 18 3V14C12 15.5 7 12.5 2 14Z" fill="#DC2626" stroke="#FCA5A5" stroke-width=".45"/><path d="M10 5.4l1.1 2.4 2.6.2-2 1.7.6 2.5-2.3-1.3-2.3 1.3.6-2.5-2-1.7 2.6-.2z" fill="#FDE047"/></g></g>',
+  hoa:'<g transform="translate(36,13)"><path d="M2 16L6 9M8 16L6 9M5 16L10 10" stroke="#15803D" stroke-width="1.3" stroke-linecap="round"/><path d="M1.5 13L6 19L10.5 13Z" fill="#FBCFE8" stroke="#F472B6" stroke-width=".6"/><circle cx="5" cy="8.5" r="3.2" fill="#F43F5E"/><circle cx="9.8" cy="9.5" r="2.9" fill="#FB7185"/><circle cx="7.4" cy="5.8" r="2.8" fill="#FBBF24"/><circle cx="5" cy="8.5" r="1" fill="#FEF08A"/></g>',
+  sen:'<g transform="translate(36,13)"><path d="M5 18V10" stroke="#15803D" stroke-width="1.4" stroke-linecap="round"/><ellipse cx="5" cy="11.5" rx="6" ry="2.2" fill="#4ADE80" opacity=".85"/><path d="M5 3C7 6 7.2 9.5 5 11.5C2.8 9.5 3 6 5 3Z" fill="#F472B6" stroke="#FCE7F3" stroke-width=".5"/><path d="M1 5.5C3.5 6.8 4.5 9.5 4.5 11.5C2 10.8.8 8.4 1 5.5ZM9 5.5C6.5 6.8 5.5 9.5 5.5 11.5C8 10.8 9.2 8.4 9 5.5Z" fill="#FBCFE8"/></g>',
+  tim:'<g transform="translate(36,6)"><path d="M8 15Q5 20 1 23" fill="none" stroke="#CBD5E1" stroke-width="1"/><path d="M8 15.2L2.6 9.8A3.7 3.7 0 0 1 8 4.8a3.7 3.7 0 0 1 5.4 5z" fill="#F43F5E" stroke="#FFE4E6" stroke-width=".65"/><circle cx="5.6" cy="6.8" r="1.1" fill="#FFF" opacity=".65"/></g>',
+  bong:'<g transform="translate(35,4)"><path d="M6 15Q4 21 1 25M13 17Q10 22 2 25" fill="none" stroke="#CBD5E1" stroke-width=".9"/><ellipse cx="6" cy="8.5" rx="4.8" ry="5.8" fill="#FB7185" stroke="#FFE4E6" stroke-width=".55"/><ellipse cx="13" cy="11" rx="4.4" ry="5.3" fill="#38BDF8" stroke="#E0F2FE" stroke-width=".55"/><circle cx="4.3" cy="6.2" r="1.1" fill="#FFF" opacity=".65"/><circle cx="11.5" cy="9" r="1" fill="#FFF" opacity=".65"/></g>',
+  bi:'<g transform="translate(36,15)"><path d="M2 7Q6.5 1 11 7" fill="none" stroke="#FDE047" stroke-width="1.1"/><ellipse cx="6.5" cy="11.5" rx="6.2" ry="5.2" fill="#F97316" stroke="#FED7AA" stroke-width=".6"/><path d="M4 9.8L5.3 11L3.7 11.5ZM9 9.8L7.7 11L9.3 11.5ZM4 13.3Q6.5 15.2 9 13.3" fill="#FEF08A"/></g>',
+  bia:'<g transform="translate(36,15)"><rect x="1" y="2" width="10.5" height="13.5" rx="1.8" fill="#F8FAFC" stroke="#64748B" stroke-width=".8"/><rect x="3.8" y=".8" width="5" height="2.4" rx="1" fill="#F59E0B"/><path d="M3.5 7.5l1.8 1.8 3.6-3.6M3.5 12h5.5" fill="none" stroke="#10B981" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g>'
 };
-function pxRect(map,dx,dy){let h='';map.forEach((row,y)=>{let x=0;while(x<row.length){const c=row[x];if(c==='.'||!PX_MAU[c]){x++;continue;}let n=1;while(row[x+n]===c)n++;
-  h+='<rect x="'+(x+dx)+'" y="'+(y+dy)+'" width="'+n+'" height="1" fill="'+PX_MAU[c]+'"/>';x+=n;}});return h;}
 function pxLinhVat(le){
-  const U=2;let W,H,h='';
-  if(le==='noel'){W=30;H=22;
-    h+='<g class="px-nhun">'+pxRect(PX.nai,0,7)+pxRect(PX.mu,5,0)+pxRect(PX.than.slice(1),5,4)+'</g><g class="px-a">'+pxRect(PX.naiA,0,19)+'</g><g class="px-b">'+pxRect(PX.naiB,0,19)+'</g>';
-  }else{W=26;H=15;
-    const VAT={tet:['lixi',5],trungthu:['den',1],giohung:['co',0],ql304:['co',0],quockhanh:['co',0],vulan:['hoa',4],valentine:['hoa',4],phunu83:['hoa',4],phunuvn:['hoa',4],nhagiao:['hoa',4],
-      nammoi:['bong',0],thieunhi:['bong',0],halloween:['bi',5]}[le]||['bia',5];
-    h+='<g class="px-nhun">'+pxRect(PX.than,0,3)+pxRect(PX[VAT[0]],16,VAT[1])+'</g><g class="px-a">'+pxRect(PX.chanA,0,13)+'</g><g class="px-b">'+pxRect(PX.chanB,0,13)+'</g>';}
-  return '<svg viewBox="0 0 '+W+' '+H+'" width="'+(W*U)+'" height="'+(H*U)+'" aria-hidden="true">'+h+'</svg>';
+  if(le==='noel'){
+    /* Đoàn xe trượt tuyết Hoàng gia & Tuần lộc Rudolph mũi đỏ lướt mượt (116x42, viền sáng rõ cả nền tối & nền sáng) */
+    return '<svg viewBox="0 0 116 42" width="116" height="42" aria-hidden="true">'
+      +pxSaoLap(5,29,'')+pxSaoLap(11,20,'l2')+pxSaoLap(14,34,'l3')
+      +'<g class="px-nhun">'
+      /* Gói quà đỏ hồng & xanh sapphire sau xe (0 màu xanh lá hộp kho) */
+      +'<rect x="20" y="16" width="9.5" height="9.5" rx="1.6" transform="rotate(-7 24 21)" fill="#E11D48" stroke="#FFE4E6" stroke-width=".6"/>'
+      +'<path d="M24.5 16v9.5M20 20.8h9.5" transform="rotate(-7 24 21)" stroke="#FDE047" stroke-width="1.3"/>'
+      +'<rect x="28" y="18" width="8.5" height="8.5" rx="1.5" transform="rotate(6 32 22)" fill="#2563EB" stroke="#DBEAFE" stroke-width=".6"/>'
+      /* Linh vật ngồi lái xe */
+      +pxThanKho(34.5,10,'noel')
+      /* Thân xe trượt tuyết đỏ nhung viền vàng kim */
+      +'<path d="M16 38.5H59C64.5 38.5 67 34 65.5 30.5C64.5 28.5 61.8 29.2 61.8 31.2C61.8 33 63.6 33.4 64.2 32.3" fill="none" stroke="#FBBF24" stroke-width="2" stroke-linecap="round"/>'
+      +'<line x1="25" y1="33.5" x2="25" y2="38.5" stroke="#FBBF24" stroke-width="1.8"/><line x1="48" y1="33.5" x2="48" y2="38.5" stroke="#FBBF24" stroke-width="1.8"/>'
+      +'<path d="M17 24.5C17 24.5 21 26 27 26H52C56.5 26 59.5 22.5 61 21C62 24.5 60.5 34 53 34.5H23.5C19 34.5 16.8 30.5 17 24.5Z" fill="#DC2626" stroke="#FDE68A" stroke-width="1.15" stroke-linejoin="round"/>'
+      +'<path d="M20 29.8H54" stroke="#FCA5A5" stroke-width=".9" stroke-linecap="round" opacity=".75"/>'
+      /* Dây cương vàng nối sang cổ tuần lộc */
+      +'<path d="M60.5 23.5Q73 29.5 87.5 22.5" fill="none" stroke="#FDE047" stroke-width="1.15" stroke-dasharray="2.2 1.4" stroke-linecap="round"/>'
+      +'</g>'
+      /* Tuần lộc Rudolph phi nước đại */
+      +'<g class="px-nhun" style="animation-delay:-.18s">'
+      +'<g class="px-chay-b"><path d="M78 28.5L74.5 37.5M82.5 28.5L85 37.5" stroke="#B4692E" stroke-width="2.3" stroke-linecap="round"/></g>'
+      +'<g class="px-chay-a"><path d="M92.5 28.5L96.5 37.5M95.5 28.5L91.5 37.5" stroke="#D98A46" stroke-width="2.3" stroke-linecap="round"/></g>'
+      +'<path d="M75.5 22.5C72.5 20.5 72.5 24.5 75.8 25.2Z" fill="#FEF3C7" stroke="#B4692E" stroke-width=".6"/>'
+      +'<ellipse cx="86" cy="25.5" rx="11" ry="5.6" fill="#D98A46" stroke="#FEF3C7" stroke-width=".8"/>'
+      +'<ellipse cx="86.5" cy="27.6" rx="7.5" ry="2.4" fill="#FDE8C8" opacity=".85"/>'
+      +'<path d="M91.5 24L96 15.5L101 18L96.5 26.5Z" fill="#D98A46"/>'
+      /* Sừng tuần lộc vàng hổ phách viền nâu (rõ nét cả nền sáng lẫn nền tối) */
+      +'<path d="M96.5 14.5L94 7.3M95 10.8L91.6 9.1M99 14.2L101.6 7M100.4 10.5L103.9 8.9" fill="none" stroke="#92400E" stroke-width="2.3" stroke-linecap="round"/>'
+      +'<path d="M96.5 14.5L94 7.3M95 10.8L91.6 9.1M99 14.2L101.6 7M100.4 10.5L103.9 8.9" fill="none" stroke="#FDE047" stroke-width="1.35" stroke-linecap="round"/>'
+      /* Vòng cổ đỏ + chuông vàng */
+      +'<path d="M91.2 23.2L97.4 25.8" stroke="#DC2626" stroke-width="2.4" stroke-linecap="round"/>'
+      +'<circle cx="95.2" cy="26.4" r="2.1" fill="#FBBF24" stroke="#78350F" stroke-width=".5"/>'
+      /* Đầu, tai, mắt long lanh & mũi đỏ phát sáng */
+      +'<ellipse cx="94.5" cy="15.2" rx="2.5" ry="1.4" transform="rotate(-28 94.5 15.2)" fill="#D98A46" stroke="#FEF3C7" stroke-width=".6"/>'
+      +'<ellipse cx="100.5" cy="17.5" rx="5.8" ry="4.2" fill="#E09451" stroke="#FEF3C7" stroke-width=".8"/>'
+      +'<circle cx="100.8" cy="16.6" r="1.25" fill="#1E1B18"/><circle cx="101.2" cy="16.2" r=".45" fill="#FFF"/>'
+      +'<circle cx="107.2" cy="17.8" r="4" fill="#EF4444" opacity=".28"/>'
+      +'<circle cx="107.2" cy="17.8" r="2.1" fill="#FF3B3B" stroke="#FFE4E6" stroke-width=".55"/>'
+      +'</g></svg>';
+  }
+  const CH={
+    tet:['tet','lixi'],trungthu:['','den'],giohung:['co','co'],ql304:['co','co'],quockhanh:['co','co'],
+    vulan:['','sen'],valentine:['','tim'],phunu83:['','hoa'],phunuvn:['','hoa'],nhagiao:['','hoa'],
+    nammoi:['party','bong'],thieunhi:['party','bong'],halloween:['halloween','bi']
+  }[le]||['','bia'];
+  return '<svg viewBox="0 0 58 38" width="58" height="38" aria-hidden="true">'
+    +pxSaoLap(5,26,'')+pxSaoLap(10,18,'l2')
+    +'<g class="px-buoc-b"><rect x="20.2" y="29.2" width="3.8" height="6.6" rx="1.9" fill="#E2E8F0" stroke="#475569" stroke-width=".65"/></g>'
+    +'<g class="px-buoc-a"><rect x="27" y="29.2" width="3.8" height="6.6" rx="1.9" fill="#FFFFFF" stroke="#475569" stroke-width=".65"/></g>'
+    +'<g class="px-nhun">'+pxThanKho(16,11.5,CH[0])+'<circle cx="35.2" cy="23.5" r="1.9" fill="#FFFDF9" stroke="#475569" stroke-width=".65"/>'+(PX_DAO_CU[CH[1]]||PX_DAO_CU.bia)+'</g>'
+    +'</svg>';
 }
 const LE_SVG={
- qua:c=>'<svg viewBox="0 0 12 12"><rect x="1" y="4" width="10" height="8" rx="1.5" fill="'+c+'"/><rect x="0" y="3" width="12" height="3" rx="1" fill="'+c+'"/><path d="M6 3v9" stroke="#FFE27A" stroke-width="1.6"/><path d="M6 3c-2-3-4-1-2 0M6 3c2-3 4-1 2 0" stroke="#FFE27A" stroke-width="1" fill="none"/></svg>',
- baoLx:'<svg viewBox="0 0 12 12"><rect x="2" y="0.5" width="8" height="11" rx="1" fill="#D62828"/><path d="M2 4l4 2 4-2" stroke="#F4C430" stroke-width="1" fill="none"/><circle cx="6" cy="7.5" r="1.6" fill="#F4C430"/></svg>',
- tim:c=>'<svg viewBox="0 0 12 12"><path d="M6 11L1.2 6.2A3 3 0 0 1 6 2.4a3 3 0 0 1 4.8 3.8z" fill="'+c+'"/></svg>',
- sao:c=>'<svg viewBox="0 0 12 12"><path d="M6 .5l1.6 3.6 3.9.3-3 2.5 1 3.8L6 8.6l-3.5 2.1 1-3.8-3-2.5 3.9-.3z" fill="'+c+'"/></svg>',
- hoa:c=>'<svg viewBox="0 0 12 12"><g fill="'+c+'"><circle cx="6" cy="3" r="2.6"/><circle cx="9" cy="6" r="2.6"/><circle cx="6" cy="9" r="2.6"/><circle cx="3" cy="6" r="2.6"/></g><circle cx="6" cy="6" r="1.6" fill="#FFE082"/></svg>',
- bong:c=>'<svg viewBox="0 0 12 12"><ellipse cx="6" cy="4.5" rx="3.8" ry="4.3" fill="'+c+'"/><path d="M6 8.8l-.8 1.2h1.6zM6 10q-1 1 0 2" stroke="#666" stroke-width=".6" fill="'+c+'"/></svg>',
- keo:c=>'<svg viewBox="0 0 12 12"><path d="M1 3l2.5 2L1 7zM11 3L8.5 5 11 7z" fill="'+c+'"/><circle cx="6" cy="5" r="2.8" fill="'+c+'"/><path d="M4.5 4.2l3 1.6" stroke="#fff" stroke-width=".8"/></svg>',
- mai:'<svg viewBox="0 0 12 12"><g fill="#FFC72C"><circle cx="6" cy="2.6" r="2.4"/><circle cx="9.3" cy="5" r="2.4"/><circle cx="8" cy="9" r="2.4"/><circle cx="4" cy="9" r="2.4"/><circle cx="2.7" cy="5" r="2.4"/></g><circle cx="6" cy="6" r="1.4" fill="#D9480F"/></svg>',
- long:'<svg viewBox="0 0 22 40"><path d="M11 0v8" stroke="#B8860B" stroke-width="1.4"/><ellipse cx="11" cy="20" rx="10" ry="11" fill="#D62828"/><path d="M4 12h14M4 28h14" stroke="#F4C430" stroke-width="2"/><path d="M11 31v7" stroke="#F4C430" stroke-width="1.6"/></svg>'
+  bongTuyet:'<svg viewBox="0 0 16 16"><g stroke="currentColor" stroke-width="1.35" stroke-linecap="round"><path d="M8 1.5v13M2.4 4.75l11.2 6.5M13.6 4.75l-11.2 6.5"/><path d="M6.3 3.2L8 4.8l1.7-1.6M6.3 12.8L8 11.2l1.7 1.6M3.1 6.9l2.2-.4-.6-2.1M12.9 9.1l-2.2.4.6 2.1M10.7 6.5l2.2.4-.6-2.1M5.3 9.5l-2.2-.4.6 2.1" fill="none" stroke-width="1"/></g></svg>',
+  nhuBang:'<svg viewBox="0 0 62 21"><path class="le-bg-vien" fill="#0284C7" d="M2 5.5C4.5 6.8 6 12 7.5 19.8C9.2 12 10.8 7.8 13.5 7.2C16.5 6.6 18.5 10 20.2 15C21.8 10 23.5 6.8 26.5 6.8C30 6.8 31.6 10.8 33.4 17.8C35 10.6 36.6 6.8 39.8 6.3C43.5 5.8 46 8.6 47.6 13C49.5 7.8 53.5 5.2 60 4.8V3H2Z"/><path fill="#BAE6FD" opacity=".9" d="M2 4.8C4.6 6 6 11 7.5 18.4C9.2 11 10.8 7 13.5 6.4C16.5 5.8 18.5 9 20.2 13.6C21.8 9 23.5 5.8 26.5 5.8C30 5.8 31.6 9.6 33.4 16.4C35 9.6 36.6 5.8 39.8 5.4C43.5 5 46 7.6 47.6 11.8C49.5 6.8 53.5 4.4 60 4V2H2Z"/><path fill="#FFFFFF" d="M0 0H62V4.4C54.5 4.8 49.8 6.2 47.6 9.6C46 6.2 43.5 4.2 39.6 4.6C36.4 5 35 7.8 33.4 13C31.8 7.8 30 4.8 26.4 4.8C23.4 4.8 21.8 7.2 20.2 10.8C18.5 6.8 16.4 4.6 13.3 5.2C10.6 5.8 9.2 8.8 7.5 14.5C6 8.6 4.4 4.8 0 4.4Z"/></svg>',
+  qua:c=>'<svg viewBox="0 0 16 16"><rect x="2" y="5.5" width="12" height="9.2" rx="1.8" fill="'+c+'" stroke="#FFF" stroke-width=".65"/><rect x="1" y="3.8" width="14" height="3" rx="1.1" fill="'+c+'" stroke="#FFF" stroke-width=".6"/><rect x="6.9" y="3.8" width="2.2" height="10.9" fill="#FDE047"/><rect x="2" y="9" width="12" height="1.9" fill="#FDE047" opacity=".9"/><path d="M8 3.8C5.5.8 2.8 2.2 4.8 3.8M8 3.8C10.5.8 13.2 2.2 11.2 3.8" fill="none" stroke="#FDE047" stroke-width="1.35" stroke-linecap="round"/></svg>',
+  baoLx:'<svg viewBox="0 0 16 16"><rect x="2.5" y="1" width="11" height="14" rx="1.8" fill="#DC2626" stroke="#FDE047" stroke-width=".8"/><path d="M2.8 4.6Q8 8.2 13.2 4.6" fill="none" stroke="#FDE047" stroke-width="1.1"/><circle cx="8" cy="9.6" r="2.4" fill="#FDE047"/><circle cx="8" cy="9.6" r=".9" fill="#DC2626"/></svg>',
+  tim:c=>'<svg viewBox="0 0 16 16"><path d="M8 14.2L2 8.2A3.8 3.8 0 0 1 8 3.5a3.8 3.8 0 0 1 6 4.7z" fill="'+c+'" stroke="#FFF" stroke-width=".6"/><circle cx="5.4" cy="5.6" r="1" fill="#FFF" opacity=".6"/></svg>',
+  sao:c=>'<svg viewBox="0 0 16 16"><path d="M8 1l2.1 4.5 4.9.5-3.7 3.3 1.1 4.8L8 11.5l-4.4 2.6 1.1-4.8L1 6l4.9-.5z" fill="'+c+'" stroke="#FFF" stroke-width=".55"/></svg>',
+  hoa:c=>'<svg viewBox="0 0 16 16"><g fill="'+c+'"><circle cx="8" cy="3.8" r="3.1"/><circle cx="12" cy="6.8" r="3.1"/><circle cx="10.5" cy="11.5" r="3.1"/><circle cx="5.5" cy="11.5" r="3.1"/><circle cx="4" cy="6.8" r="3.1"/></g><circle cx="8" cy="8" r="2.1" fill="#FEF08A"/></svg>',
+  bong:c=>'<svg viewBox="0 0 16 16"><ellipse cx="8" cy="6.2" rx="4.8" ry="5.4" fill="'+c+'" stroke="#FFF" stroke-width=".55"/><circle cx="6.2" cy="4.3" r="1.1" fill="#FFF" opacity=".65"/><path d="M8 11.6l-1 1.3h2zM8 12.9q-1.2 1.4.2 2.6" stroke="#94A3B8" stroke-width=".8" fill="none"/></svg>',
+  keo:c=>'<svg viewBox="0 0 16 16"><path d="M1 4.5L4.5 8 1 11.5zM15 4.5L11.5 8 15 11.5z" fill="'+c+'"/><circle cx="8" cy="8" r="3.8" fill="'+c+'" stroke="#FFF" stroke-width=".6"/><path d="M5.8 6.8c1.4-.9 3-.9 4.4 0M5.8 9.2c1.4.9 3 .9 4.4 0" fill="none" stroke="#FFF" stroke-width=".85" stroke-linecap="round"/></svg>',
+  mai:'<svg viewBox="0 0 14 14"><g fill="#FACC15"><circle cx="7" cy="3.1" r="2.7"/><circle cx="10.8" cy="5.8" r="2.7"/><circle cx="9.4" cy="10.3" r="2.7"/><circle cx="4.6" cy="10.3" r="2.7"/><circle cx="3.2" cy="5.8" r="2.7"/></g><circle cx="7" cy="7" r="1.7" fill="#DC2626"/><circle cx="7" cy="7" r=".7" fill="#FEF08A"/></svg>',
+  dao:'<svg viewBox="0 0 14 14"><g fill="#FB7185"><circle cx="7" cy="3.1" r="2.6"/><circle cx="10.8" cy="5.8" r="2.6"/><circle cx="9.4" cy="10.3" r="2.6"/><circle cx="4.6" cy="10.3" r="2.6"/><circle cx="3.2" cy="5.8" r="2.6"/></g><circle cx="7" cy="7" r="1.6" fill="#FDE047"/></svg>',
+  long:'<svg viewBox="0 0 24 44"><line x1="12" y1="0" x2="12" y2="7.5" stroke="#D97706" stroke-width="1.4"/><ellipse cx="12" cy="19.5" rx="10.2" ry="10.8" fill="#DC2626" stroke="#FDE047" stroke-width=".9"/><ellipse cx="12" cy="19.5" rx="5.4" ry="10.5" fill="none" stroke="#FDE047" stroke-width=".75" opacity=".85"/><rect x="7" y="7.5" width="10" height="2.4" rx="1" fill="#F59E0B"/><rect x="7" y="29.2" width="10" height="2.4" rx="1" fill="#F59E0B"/><path d="M12 16l3.2 3.5-3.2 3.5-3.2-3.5z" fill="#FDE047"/><path d="M10.2 31.6v8.5M12 31.6v10.2M13.8 31.6v8.5" stroke="#F59E0B" stroke-width="1.15" stroke-linecap="round"/></svg>'
 };
 function veLe(){
   const host=document.getElementById('leTrang');if(!host)return;const le=leHienTai();
-  const r=(a,b)=>a+Math.random()*(b-a);let h='';
+  if(!le){host.innerHTML='';return;}
+  const r=(a,b)=>a+Math.random()*(b-a),xDeu=(i,n)=>((i+r(.16,.84))/n*94+3).toFixed(1);
+  let h='';
   if(le==='noel'){
-    h+='<svg class="le-tuyet-mai" viewBox="0 0 1000 12" preserveAspectRatio="none"><path fill="#fff" opacity=".95" d="M0 0H1000V4C980 9 960 3 940 6S900 11 880 5 840 9 815 4 770 10 745 5 700 8 680 4 640 11 610 5 570 9 545 4 500 10 475 5 430 8 405 4 360 11 335 5 290 9 265 4 220 10 195 5 150 8 125 4 80 11 55 5 20 9 0 4Z"/></svg>';
-    for(let i=0;i<0;i++){const z=r(2.5,5);h+='<i class="le-hat" style="left:'+r(1,99).toFixed(1)+'%;width:'+z.toFixed(1)+'px;height:'+z.toFixed(1)+'px;animation-duration:'+r(6,11).toFixed(1)+'s;animation-delay:-'+r(0,10).toFixed(1)+'s"></i>';}
-    ['#D62828','#2E8B57','#2F6FD6'].forEach((c,i)=>{h+='<div class="le-qua q'+(i+1)+'">'+LE_SVG.qua(c)+'</div>';});
+    /* Dải tuyết 3 lớp sóng dài tự nhiên (không răng cưa) + cụm nhũ băng 2 góc cố định tỷ lệ */
+    h+='<svg class="le-tuyet-mai" viewBox="0 0 1200 15" preserveAspectRatio="none">'
+      +'<path class="le-tm-vien" fill="#0284C7" d="M0 0H1200V6.5C1145 12.5 1085 4.5 1020 8.8C955 13.2 895 5.2 825 9.6C750 14.2 690 4.8 615 8.5C540 12.2 480 14.5 405 8.8C335 3.8 270 13.5 195 9.2C125 5.2 65 12.2 0 7.2Z"/>'
+      +'<path fill="#DBEAFE" opacity=".9" d="M0 0H1200V5.2C1145 11 1085 3.4 1020 7.5C955 11.8 895 4 825 8.2C750 12.6 690 3.6 615 7.2C540 10.8 480 13 405 7.4C335 2.8 270 12 195 7.8C125 4 65 10.8 0 5.8Z"/>'
+      +'<path fill="#FFFFFF" opacity=".98" d="M0 0H1200V3.6C1140 8.6 1085 2.2 1020 5.6C955 9.2 895 2.6 825 6.2C750 9.8 690 2.4 615 5.4C540 8.2 480 10.2 405 5.5C335 1.8 270 9.4 195 5.8C125 2.6 65 8.4 0 4.2Z"/>'
+      +'</svg>'
+      +'<i class="le-bang t">'+LE_SVG.nhuBang+'</i><i class="le-bang p">'+LE_SVG.nhuBang+'</i>';
+    for(let i=0;i<9;i++){const z=r(2.6,4.6);h+='<i class="le-hat" style="left:'+xDeu(i,9)+'%;width:'+z.toFixed(1)+'px;height:'+z.toFixed(1)+'px;--d:'+r(6.2,9.8).toFixed(1)+'s;--dl:-'+r(0,9.5).toFixed(1)+'s;--gx:'+r(-14,14).toFixed(1)+'px"></i>';}
+    for(let i=0;i<4;i++){const z=r(9.5,12.5);h+='<i class="le-bong" style="left:'+xDeu(i,4)+'%;width:'+z.toFixed(1)+'px;height:'+z.toFixed(1)+'px;--d:'+r(7.5,10.8).toFixed(1)+'s;--dl:-'+r(0,10).toFixed(1)+'s;--gx:'+r(-16,16).toFixed(1)+'px">'+LE_SVG.bongTuyet+'</i>';}
+    ['#E11D48','#F59E0B','#2563EB'].forEach((c,i)=>{h+='<div class="le-qua q'+(i+1)+'">'+LE_SVG.qua(c)+'</div>';});
   }else if(le==='tet'){
-    for(let i=0;i<14;i++)h+='<i class="le-mai" style="left:'+r(1,99).toFixed(1)+'%;animation-duration:'+r(7,12).toFixed(1)+'s;animation-delay:-'+r(0,10).toFixed(1)+'s">'+LE_SVG.mai+'</i>';
-    h+='<i class="le-long" style="left:22%">'+LE_SVG.long+'</i><i class="le-long" style="left:62%;animation-delay:-1.4s">'+LE_SVG.long+'</i>';
+    for(let i=0;i<11;i++){const z=r(10,13.5);h+='<i class="le-mai" style="left:'+xDeu(i,11)+'%;width:'+z.toFixed(1)+'px;height:'+z.toFixed(1)+'px;--d:'+r(6.8,10.8).toFixed(1)+'s;--dl:-'+r(0,10).toFixed(1)+'s;--gx:'+r(-15,15).toFixed(1)+'px">'+(i%3===1?LE_SVG.dao:LE_SVG.mai)+'</i>';}
+    h+='<i class="le-long" style="left:21%">'+LE_SVG.long+'</i><i class="le-long" style="left:63%;animation-delay:-1.6s">'+LE_SVG.long+'</i>';
     [1,2,3].forEach(i=>{h+='<div class="le-qua q'+i+'">'+LE_SVG.baoLx+'</div>';});
-  }else if(le){
-    const ROI={trungthu:['sao',['#FFD54F','#FFB300','#FFF59D']],giohung:['sao',['#FFD400','#E53935','#FFD400']],ql304:['sao',['#FFD400','#E53935','#FFD400']],quockhanh:['sao',['#FFD400','#E53935','#FFD400']],
-      vulan:['hoa',['#F8BBD0','#F48FB1','#FCE4EC']],valentine:['tim',['#E84A6F','#FF6B8B','#FF9EB5']],phunu83:['hoa',['#FF7EB6','#E84A6F','#FFC2D1']],phunuvn:['hoa',['#FF7EB6','#E84A6F','#FFC2D1']],
-      nhagiao:['hoa',['#FFFFFF','#FFC2D1','#FFD54F']],nammoi:['sao',['#FFD400','#4FC3F7','#FF6B6B']],thieunhi:['bong',['#FF6B6B','#4FC3F7','#81C784']],halloween:['keo',['#FF9800','#7E57C2','#FF5722']]}[le];
-    if(ROI)ROI[1].forEach((c,i)=>{h+='<div class="le-qua q'+(i+1)+'">'+LE_SVG[ROI[0]](c)+'</div>';});
-    if(le==='trungthu')h+='<i class="le-long" style="left:22%">'+LE_SVG.long+'</i><i class="le-long" style="left:62%;animation-delay:-1.4s">'+LE_SVG.long+'</i>';
+  }else{
+    const ROI={trungthu:['sao',['#FDE047','#F59E0B','#FEF08A']],giohung:['sao',['#FACC15','#EF4444','#FDE047']],ql304:['sao',['#FACC15','#EF4444','#FDE047']],quockhanh:['sao',['#FACC15','#EF4444','#FDE047']],
+      vulan:['hoa',['#F9A8D4','#F472B6','#FBCFE8']],valentine:['tim',['#F43F5E','#FB7185','#FDA4AF']],phunu83:['hoa',['#FB7185','#F43F5E','#F9A8D4']],phunuvn:['hoa',['#FB7185','#F43F5E','#F9A8D4']],
+      nhagiao:['hoa',['#FBBF24','#FB7185','#F9A8D4']],nammoi:['sao',['#FACC15','#38BDF8','#FB7185']],thieunhi:['bong',['#FB7185','#38BDF8','#34D399']],halloween:['keo',['#F97316','#8B5CF6','#FB923C']]}[le];
+    if(ROI){
+      for(let i=0;i<9;i++){const z=r(9,12),c=ROI[1][i%ROI[1].length];h+='<i class="le-mai" style="left:'+xDeu(i,9)+'%;width:'+z.toFixed(1)+'px;height:'+z.toFixed(1)+'px;--d:'+r(7,10.8).toFixed(1)+'s;--dl:-'+r(0,10).toFixed(1)+'s;--gx:'+r(-14,14).toFixed(1)+'px">'+LE_SVG[ROI[0]](c)+'</i>';}
+      ROI[1].forEach((c,i)=>{h+='<div class="le-qua q'+(i+1)+'">'+LE_SVG[ROI[0]](c)+'</div>';});
+    }
+    if(le==='trungthu')h+='<i class="le-long" style="left:21%">'+LE_SVG.long+'</i><i class="le-long" style="left:63%;animation-delay:-1.6s">'+LE_SVG.long+'</i>';
   }
   h+='<div class="le-xe">'+pxLinhVat(le)+'</div>';
   host.innerHTML=h;
@@ -7448,6 +7571,78 @@ function veDongHo(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')veDongHo();});
 try{veDongHo();}catch(e){}
+/* ===== Hiệu ứng mùa lễ ở mép trên khung chính (14/12/2026) — 3 tầng chiều sâu + hạt Vector sắc nét + ụ tuyết/nhánh mai góc ===== */
+const HK_SVG={
+  tuyet:()=>'<svg viewBox="0 0 16 16"><g stroke="currentColor" stroke-width="1.35" stroke-linecap="round"><path d="M8 1.4v13.2M2.3 4.7l11.4 6.6M13.7 4.7L2.3 11.3"/><path d="M6.2 3.1L8 4.8l1.8-1.7M6.2 12.9L8 11.2l1.8 1.7M3 6.9l2.3-.4-.6-2.2M13 9.1l-2.3.4.6 2.2M10.7 6.5l2.3.4-.6-2.2M5.3 9.5L3 9.1l.6 2.2" fill="none" stroke-width="1"/></g></svg>',
+  mai:m=>'<svg viewBox="0 0 14 14"><g fill="'+m+'"><circle cx="7" cy="3" r="2.6"/><circle cx="10.8" cy="5.8" r="2.6"/><circle cx="9.3" cy="10.3" r="2.6"/><circle cx="4.7" cy="10.3" r="2.6"/><circle cx="3.2" cy="5.8" r="2.6"/></g><circle cx="7" cy="7" r="1.5" fill="#DC2626"/></svg>',
+  tim:m=>'<svg viewBox="0 0 14 14"><path d="M7 12.6L1.8 7.4A3.3 3.3 0 0 1 7 3.2a3.3 3.3 0 0 1 5.2 4.2z" fill="'+m+'"/></svg>',
+  sao:m=>'<svg viewBox="0 0 14 14"><path d="M7 .8l1.8 3.9 4.3.4-3.2 2.8.9 4.2L7 9.9l-3.8 2.2.9-4.2L.9 5.1l4.3-.4z" fill="'+m+'"/></svg>',
+  lap:m=>'<svg viewBox="0 0 14 14"><path d="M7 .6L8.8 5.2 13.4 7 8.8 8.8 7 13.4 5.2 8.8.6 7 5.2 5.2Z" fill="'+m+'"/></svg>',
+  bong:m=>'<svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.2" fill="'+m+'" opacity=".85"/><circle cx="5.2" cy="5" r="1.4" fill="#FFF" opacity=".7"/></svg>',
+  bi:m=>'<svg viewBox="0 0 14 14"><path d="M6.3 2.2Q7 1 8.2 1.8" fill="none" stroke="#22C55E" stroke-width="1.3" stroke-linecap="round"/><ellipse cx="7" cy="8.2" rx="5.4" ry="4.4" fill="'+m+'"/><path d="M4.8 7l1.1 1-1.3.4zm4.4 0L8.1 8l1.3.4zM4.8 10q2.2 1.5 4.4 0" fill="#FEF08A"/></svg>'
+};
+function hkGocSvg(kieu){
+  if(kieu==='tuyet')return '<svg viewBox="0 0 88 13">'
+    +'<path class="hk-dg-vien" fill="#0284C7" d="M1 11.8C7 7.5 13 5.8 20 6.8C26.5 7.6 31.5 3.4 40 3.6C48.5 3.8 53.5 7.8 61 7.2C68 6.7 76 8.2 87 11.8C76 12.3 12 12.3 1 11.8Z"/>'
+    +'<path fill="#BAE6FD" opacity=".92" d="M2 11.8C8 8.2 13.5 6.6 20.2 7.5C26.8 8.3 31.8 4.3 40 4.5C48.2 4.7 53.5 8.5 61 8C67.8 7.5 75.5 8.8 85.5 11.8Z"/>'
+    +'<path fill="#FFFFFF" d="M3.5 11.8C9 8.8 14 7.4 20.5 8.2C27 8.9 32 5.2 40.2 5.4C48.2 5.6 53.5 9.1 61 8.6C67.5 8.2 75 9.4 84 11.8Z"/>'
+    +'<g transform="translate(23,0)" stroke="#38BDF8" stroke-width="1.15" stroke-linecap="round"><path d="M4.6 .5v8.2M1 2.5l7.2 4.2M8.2 2.5L1 6.7"/></g>'
+    +'<circle cx="46" cy="3.2" r="1.15" fill="#38BDF8"/></svg>';
+  if(kieu==='mai')return '<svg viewBox="0 0 88 13">'
+    +'<path d="M4 11.8Q28 5.2 58 10.8" fill="none" stroke="#92400E" stroke-width="1.5" stroke-linecap="round"/>'
+    +'<g transform="translate(16,0)"><circle cx="5" cy="2.2" r="2" fill="#FACC15"/><circle cx="7.9" cy="4.3" r="2" fill="#FACC15"/><circle cx="6.7" cy="7.5" r="2" fill="#FACC15"/><circle cx="3.3" cy="7.5" r="2" fill="#FACC15"/><circle cx="2.1" cy="4.3" r="2" fill="#FACC15"/><circle cx="5" cy="5" r="1.15" fill="#DC2626"/></g>'
+    +'<circle cx="37" cy="7.2" r="2.1" fill="#FDE047"/><circle cx="48" cy="8.8" r="1.55" fill="#FB7185"/></svg>';
+  return '';
+}
+const HK={
+  noel:{ten:'tuyết',ico:'❄',mau:['#FFFFFF','#E0F2FE','#BAE6FD'],svg:'tuyet',goc:'tuyet',vien:['rgba(186,230,253,.88)','rgba(255,255,255,.96)','rgba(186,230,253,.88)']},
+  nammoi:{ten:'pháo giấy',ico:'✦',mau:['#FFD400','#FF6B6B','#38BDF8','#C084FC'],hinh:'giay',svg:'lap',vien:['rgba(255,215,90,.95)','rgba(56,189,248,.8)','rgba(255,107,107,.9)']},
+  tet:{ten:'hoa mai',ico:'✿',mau:['#FACC15','#FDE047','#FB7185'],hinh:'canh',svg:'mai',goc:'mai',vien:['rgba(250,204,21,.95)','rgba(239,68,68,.78)','rgba(250,204,21,.92)']},
+  valentine:{ten:'trái tim',ico:'♥',mau:['#FB7185','#FDA4AF','#F43F5E'],hinh:'tim',svg:'tim',vien:['rgba(253,164,175,.95)','rgba(244,63,94,.8)','rgba(253,164,175,.92)']},
+  phunu83:{ten:'cánh hoa',ico:'✿',mau:['#FB7185','#F9A8D4','#F43F5E'],hinh:'canh',svg:'mai',vien:['rgba(249,168,212,.95)','rgba(244,63,94,.75)','rgba(249,168,212,.92)']},
+  giohung:{ten:'sao vàng',ico:'★',mau:['#FACC15','#EF4444'],hinh:'sao',svg:'sao',vien:['rgba(239,68,68,.92)','rgba(250,204,21,.9)','rgba(239,68,68,.92)']},
+  ql304:{ten:'sao vàng',ico:'★',mau:['#FACC15','#EF4444'],hinh:'sao',svg:'sao',vien:['rgba(239,68,68,.92)','rgba(250,204,21,.9)','rgba(239,68,68,.92)']},
+  thieunhi:{ten:'bong bóng',ico:'●',mau:['#FB7185','#FACC15','#38BDF8','#34D399'],svg:'bong',vien:['rgba(251,113,133,.9)','rgba(56,189,248,.85)','rgba(52,211,153,.9)']},
+  vulan:{ten:'cánh sen',ico:'✿',mau:['#F9A8D4','#FBCFE8','#F472B6'],hinh:'canh',svg:'mai',vien:['rgba(249,168,212,.95)','rgba(255,255,255,.85)','rgba(244,114,182,.92)']},
+  quockhanh:{ten:'sao vàng',ico:'★',mau:['#FACC15','#EF4444'],hinh:'sao',svg:'sao',vien:['rgba(239,68,68,.92)','rgba(250,204,21,.9)','rgba(239,68,68,.92)']},
+  trungthu:{ten:'ánh trăng',ico:'☾',mau:['#FDE047','#FBBF24','#FEF08A'],hinh:'sao',svg:'lap',vien:['rgba(253,224,71,.95)','rgba(245,158,11,.8)','rgba(253,224,71,.92)']},
+  phunuvn:{ten:'cánh hoa',ico:'✿',mau:['#FB7185','#F9A8D4','#F43F5E'],hinh:'canh',svg:'mai',vien:['rgba(249,168,212,.95)','rgba(244,63,94,.75)','rgba(249,168,212,.92)']},
+  halloween:{ten:'bí ngô',ico:'☾',mau:['#F97316','#A855F7','#FBBF24'],svg:'bi',vien:['rgba(249,115,22,.92)','rgba(168,85,247,.85)','rgba(249,115,22,.92)']},
+  nhagiao:{ten:'cánh hoa',ico:'✿',mau:['#FDE047','#F9A8D4','#FB7185'],hinh:'canh',svg:'mai',vien:['rgba(253,224,71,.92)','rgba(249,168,212,.85)','rgba(251,113,133,.92)']}
+};
+/* 3 tầng chiều sâu: [cỡ min, cỡ max, độ rõ, thời gian min, thời gian max, lắc gió ±px, số hạt] -> tổng 32 hạt trải đều */
+const HK_LOP=[[2.2,3.2,.46,9.8,13.5,6,11],[3.6,5.2,.78,7.0,9.8,12,12],[9.2,12.8,.94,5.8,8.4,17,9]];
+function hkTat(le){try{return localStorage.getItem('kk_hk_tat_'+le)==='1';}catch(e){return false;}}
+function hkGan(v){
+  const le=leHienTai(),c=HK[le];if(!c||!v)return;
+  const k=v.querySelector('.stats,.card,.hub-grid');if(!k||k.querySelector(':scope>.hk-dai'))return;
+  k.classList.add('hk-khung','hk-'+le);k.classList.toggle('hk-tat',hkTat(le));const hinh=c.hinh||'tron',to=hinh==='tron'?1:1.65;
+  const r=(a,b)=>a+Math.random()*(b-a);let h='';
+  HK_LOP.forEach((L,li)=>{
+    const n=L[6];
+    for(let i=0;i<n;i++){
+      const x=((i+r(.14,.86))/n*96+2).toFixed(1),m=c.mau[(i+li)%c.mau.length];
+      const gio=(r(-L[5],L[5])||(L[5]*.5)).toFixed(1),rot=(li===0?0:(i%2?1:-1)*r(80,190)).toFixed(0);
+      if(li===2&&c.svg&&HK_SVG[c.svg]){
+        const z=r(L[0],L[1]).toFixed(1);
+        h+='<i class="hk-hat h-svg" style="left:'+x+'%;width:'+z+'px;height:'+z+'px;opacity:'+L[2]+';color:'+m
+          +';--d:'+r(L[3],L[4]).toFixed(1)+'s;--dl:-'+r(0,L[4]).toFixed(1)+'s;--gio:'+gio+'px;--rot:'+rot+'deg">'+HK_SVG[c.svg](m)+'</i>';
+      }else{
+        const z=r(L[0],L[1])*to;
+        h+='<i class="hk-hat h-'+hinh+(li===1?' gan':'')+'" style="left:'+x+'%;width:'+(hinh==='giay'?z*1.65:z).toFixed(1)+'px;height:'+z.toFixed(1)+'px;opacity:'+L[2]+';background:'+m
+          +';--d:'+r(L[3],L[4]).toFixed(1)+'s;--dl:-'+r(0,L[4]).toFixed(1)+'s;--gio:'+gio+'px;--rot:'+rot+'deg"></i>';
+      }
+    }
+  });
+  const dai=el('div','hk-dai');dai.setAttribute('aria-hidden','true');dai.innerHTML=h;k.appendChild(dai);
+  const vien=el('div','hk-vien');if(c.vien&&le!=='noel'&&le!=='tet')vien.style.background='linear-gradient(90deg,transparent 2%,'+c.vien[0]+' 24%,'+c.vien[1]+' 50%,'+c.vien[2]+' 76%,transparent 98%)';k.appendChild(vien);
+  if(c.goc){const gSvg=hkGocSvg(c.goc);if(gSvg)['t','p'].forEach(x=>{const d=el('div','hk-dong '+x);d.innerHTML=gSvg;k.appendChild(d);});}
+  const nut=el('button','hk-nut');nut.type='button';
+  const ve=()=>{const tat=k.classList.contains('hk-tat');nut.textContent=tat?c.ico:(c.ico+' '+L('Ẩn')+' '+L(c.ten));nut.title=tat?(L('Bật')+' '+L(c.ten)):(L('Ẩn')+' '+L(c.ten));};
+  nut.onclick=e=>{e.stopPropagation();const tat=!k.classList.contains('hk-tat');k.classList.toggle('hk-tat',tat);try{localStorage.setItem('kk_hk_tat_'+le,tat?'1':'0');}catch(e2){}ve();};
+  ve();k.appendChild(nut);
+}
+document.addEventListener('visibilitychange',()=>document.documentElement.classList.toggle('tab-an',document.hidden));
 function openNav(){$('#sidebar').classList.add('open');$('#scrim').classList.add('show');}
 function closeNav(){$('#sidebar').classList.remove('open');$('#scrim').classList.remove('show');}
 
@@ -7775,42 +7970,6 @@ function nhacLogoIOS(){try{
   const bK=el('button','btn btn-primary','Không nhắc lại');bK.onclick=()=>{try{localStorage.setItem('kk_logo_a_bao','1');}catch(e){}H.dong();};nut.appendChild(bK);
   try{dichMan(H.bg);}catch(e){}
 }catch(e){}}
-/* ===== Hiệu ứng mùa lễ ở mép trên khung chính (14/12/2026). Mẫu chung: mỗi lễ khai một mục trong HK. ===== */
-const HK={
-  noel:{ten:'tuyết',ico:'❄',mau:['#FFFFFF'],dong:'#FFFFFF',vien:['rgba(255,255,255,.9)','rgba(186,230,253,.75)','rgba(255,255,255,.85)']},
-  nammoi:{ten:'pháo giấy',ico:'✦',mau:['#FFD400','#FF6B6B','#4FC3F7','#B388FF'],hinh:'giay',vien:['rgba(255,215,90,.95)','rgba(79,195,247,.7)','rgba(255,107,107,.85)']},
-  tet:{ten:'hoa mai',ico:'✿',mau:['#FFC72C','#FFD966','#FFB3C1'],hinh:'canh',vien:['rgba(255,215,100,.95)','rgba(230,70,70,.7)','rgba(255,215,100,.9)']},
-  valentine:{ten:'trái tim',ico:'♥',mau:['#FF6B8B','#FF9EB5','#E84A6F'],hinh:'tim',vien:['rgba(255,158,181,.95)','rgba(232,74,111,.75)','rgba(255,158,181,.9)']},
-  phunu83:{ten:'cánh hoa',ico:'✿',mau:['#FF9EB5','#FFC2D1','#E84A6F'],hinh:'canh',vien:['rgba(255,194,209,.95)','rgba(232,74,111,.7)','rgba(255,194,209,.9)']},
-  giohung:{ten:'sao vàng',ico:'★',mau:['#FFD400','#E53935'],hinh:'sao',vien:['rgba(229,57,53,.9)','rgba(255,212,0,.85)','rgba(229,57,53,.9)']},
-  ql304:{ten:'sao vàng',ico:'★',mau:['#FFD400','#E53935'],hinh:'sao',vien:['rgba(229,57,53,.9)','rgba(255,212,0,.85)','rgba(229,57,53,.9)']},
-  thieunhi:{ten:'bong bóng',ico:'●',mau:['#FF6B6B','#FFD400','#4FC3F7','#81C784'],vien:['rgba(255,107,107,.9)','rgba(79,195,247,.8)','rgba(129,199,132,.9)']},
-  vulan:{ten:'cánh sen',ico:'✿',mau:['#F8BBD0','#FFFFFF','#F48FB1'],hinh:'canh',vien:['rgba(248,187,208,.95)','rgba(255,255,255,.8)','rgba(244,143,177,.9)']},
-  quockhanh:{ten:'sao vàng',ico:'★',mau:['#FFD400','#E53935'],hinh:'sao',vien:['rgba(229,57,53,.9)','rgba(255,212,0,.85)','rgba(229,57,53,.9)']},
-  trungthu:{ten:'ánh trăng',ico:'☾',mau:['#FFE082','#FFD54F','#FFF8E1'],hinh:'sao',vien:['rgba(255,224,130,.95)','rgba(255,179,0,.75)','rgba(255,224,130,.9)']},
-  phunuvn:{ten:'cánh hoa',ico:'✿',mau:['#FF9EB5','#FFC2D1','#E84A6F'],hinh:'canh',vien:['rgba(255,194,209,.95)','rgba(232,74,111,.7)','rgba(255,194,209,.9)']},
-  halloween:{ten:'bí ngô',ico:'☾',mau:['#FF9800','#7E57C2','#FFB74D'],vien:['rgba(255,152,0,.9)','rgba(126,87,194,.8)','rgba(255,152,0,.9)']},
-  nhagiao:{ten:'cánh hoa',ico:'✿',mau:['#FFFFFF','#FFC2D1','#FFD54F'],hinh:'canh',vien:['rgba(255,255,255,.9)','rgba(255,194,209,.8)','rgba(255,213,79,.9)']}
-};
-const HK_LOP=[[1,1.5,.35,10,14,3],[2,2.8,.7,7,10,6],[3.2,4.2,.9,5,7,10]];   /* cỡ min,max · độ rõ · thời gian rơi min,max · lắc ngang ±px */
-function hkTat(le){try{return localStorage.getItem('kk_hk_tat_'+le)==='1';}catch(e){return false;}}
-function hkGan(v){
-  const le=leHienTai(),c=HK[le];if(!c||!v)return;
-  const k=v.querySelector('.stats,.card,.hub-grid');if(!k||k.querySelector(':scope>.hk-dai'))return;
-  k.classList.add('hk-khung','hk-'+le);k.classList.toggle('hk-tat',hkTat(le));const hinh=c.hinh||'tron',to=hinh==='tron'?1:1.9;
-  const r=(a,b)=>a+Math.random()*(b-a);let h='';
-  HK_LOP.forEach((L,li)=>{for(let i=0;i<(li===0?12:li===1?10:7);i++){const z=r(L[0],L[1])*to,m=c.mau[Math.floor(Math.random()*c.mau.length)];
-    h+='<i class="hk-hat h-'+hinh+(li===2?' gan':'')+'" style="left:'+r(1,99).toFixed(1)+'%;width:'+(hinh==='giay'?z*1.7:z).toFixed(1)+'px;height:'+z.toFixed(1)+'px;opacity:'+L[2]+';background:'+m
-      +';--d:'+r(L[3],L[4]).toFixed(1)+'s;--dl:-'+r(0,L[4]).toFixed(1)+'s;--gio:'+(r(-L[5],L[5])).toFixed(1)+'px"></i>';}});
-  const dai=el('div','hk-dai');dai.setAttribute('aria-hidden','true');dai.innerHTML=h;k.appendChild(dai);
-  const vien=el('div','hk-vien');if(c.vien)vien.style.background='linear-gradient(90deg,transparent 4%,'+c.vien[0]+' 30%,'+c.vien[1]+' 55%,'+c.vien[2]+' 78%,transparent 96%)';k.appendChild(vien);
-  if(c.dong)['t','p'].forEach(x=>{const d=el('div','hk-dong '+x);d.innerHTML='<svg viewBox="0 0 44 8" width="44" height="8"><path fill="'+c.dong+'" d="M0 5C3 2 6 1 9 2S15 0 19 1 26 3 30 2 38 1 44 5V8H0Z" opacity=".92"/></svg>';k.appendChild(d);});
-  const nut=el('button','hk-nut');nut.type='button';
-  const ve=()=>{const tat=k.classList.contains('hk-tat');nut.textContent=tat?c.ico:(c.ico+' '+L('Ẩn')+' '+L(c.ten));nut.title=tat?(L('Bật')+' '+L(c.ten)):(L('Ẩn')+' '+L(c.ten));};
-  nut.onclick=e=>{e.stopPropagation();const tat=!k.classList.contains('hk-tat');k.classList.toggle('hk-tat',tat);try{localStorage.setItem('kk_hk_tat_'+le,tat?'1':'0');}catch(e2){}ve();};
-  ve();k.appendChild(nut);
-}
-document.addEventListener('visibilitychange',()=>document.documentElement.classList.toggle('tab-an',document.hidden));
 function renderViec(v){
   setTimeout(nhacLogoIOS,1500);
   const gio=new Date().getHours(),buoi=gio<11?'sáng':gio<13?'trưa':gio<18?'chiều':'tối';
