@@ -2331,6 +2331,39 @@ html.dark{--gd-card:var(--surface);--gd-card-line:rgba(255,255,255,.08);--gd-sh:
 .sidebar .sb-brand .mark.lg{border-radius:12px}
 @media (prefers-reduced-motion:no-preference){#logoA .lg-scan{animation:lgScan 2.8s ease-in-out infinite}}
 @keyframes lgScan{0%,100%{transform:translateY(-13px);opacity:.25}50%{transform:translateY(13px);opacity:1}}
+
+/* ===== THANH TRÊN THEO MÙA LỄ + ĐỒNG HỒ (14/12/2026) — chỉ máy tính, không gọi máy chủ, chỉ transform/opacity ===== */
+#app .topbar{position:sticky}
+#app .topbar>*:not(.le-trang){position:relative;z-index:1}
+.le-trang{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:0;display:none}
+.dong-ho{display:none;flex-direction:column;align-items:flex-end;line-height:1.1;padding:4px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+.dong-ho b{font-size:15px;letter-spacing:.02em}
+.dong-ho b i{font-style:normal;animation:dhNhay 2s steps(1) infinite}
+.dong-ho span{font-size:11px;color:var(--muted);white-space:nowrap}
+@keyframes dhNhay{50%{opacity:.25}}
+@media (min-width:901px){.le-trang{display:block}.dong-ho{display:flex}}
+/* tuyết đọng trên mép thanh */
+.le-tuyet-mai{position:absolute;left:0;right:0;top:0;height:13px;width:100%;filter:drop-shadow(0 1.5px 1.5px rgba(70,130,160,.45))}
+.le-hat{position:absolute;top:-8px;border-radius:50%;background:#fff;opacity:.9;box-shadow:0 0 4px rgba(255,255,255,.8);animation:leRoi linear infinite}
+html:not(.dark) .le-hat{background:#fff;box-shadow:0 0 0 1px rgba(110,160,190,.55),0 1px 3px rgba(70,130,160,.5)}
+@keyframes leRoi{0%{transform:translate3d(0,0,0)}50%{transform:translate3d(8px,38px,0)}100%{transform:translate3d(-4px,78px,0);opacity:0}}
+/* linh vật pixel: 16 giây một lượt, đi ngang trong 11 giây đầu; bước chân 2 khung (steps) */
+.le-xe{position:absolute;left:0;bottom:3px;width:100%;height:46px;animation:leXe 16s linear infinite;will-change:transform}
+.le-xe svg{position:absolute;left:0;bottom:0;transform:translateX(-100%);image-rendering:pixelated;shape-rendering:crispEdges;overflow:visible}
+@keyframes leXe{0%{transform:translateX(0)}70%{transform:translateX(calc(100% + 90px))}70.01%,100%{transform:translateX(calc(100% + 90px));opacity:0}}
+.px-a{animation:pxA .42s steps(1) infinite}.px-b{animation:pxB .42s steps(1) infinite}.px-nhun{animation:pxNhun .42s steps(1) infinite}
+@keyframes pxA{50%{opacity:0}}@keyframes pxB{0%{opacity:0}50%{opacity:1}}@keyframes pxNhun{50%{transform:translateY(-2px)}}
+.le-qua{position:absolute;bottom:20px;width:12px;height:12px;opacity:0;animation:leQua 16s linear infinite}
+.le-qua svg{width:100%;height:100%;display:block}
+.le-qua.q1{left:24%;animation-name:leQua1}.le-qua.q2{left:50%;animation-name:leQua2}.le-qua.q3{left:76%;animation-name:leQua3}
+@keyframes leQua1{0%,19.9%{opacity:0;transform:translate3d(0,0,0) rotate(0)}20%{opacity:1}27%{opacity:1;transform:translate3d(-6px,16px,0) rotate(-30deg)}30%,100%{opacity:0;transform:translate3d(-8px,18px,0) rotate(-40deg)}}
+@keyframes leQua2{0%,37.9%{opacity:0;transform:translate3d(0,0,0) rotate(0)}38%{opacity:1}45%{opacity:1;transform:translate3d(-6px,16px,0) rotate(25deg)}48%,100%{opacity:0;transform:translate3d(-8px,18px,0) rotate(35deg)}}
+@keyframes leQua3{0%,55.9%{opacity:0;transform:translate3d(0,0,0) rotate(0)}56%{opacity:1}63%{opacity:1;transform:translate3d(-6px,16px,0) rotate(-20deg)}66%,100%{opacity:0;transform:translate3d(-8px,18px,0) rotate(-30deg)}}
+/* Tết */
+.le-mai{position:absolute;top:-10px;width:12px;height:12px;animation:leRoi linear infinite}
+.le-long{position:absolute;top:0;width:22px;height:40px;transform-origin:50% 0;animation:leDu 3.2s ease-in-out infinite}
+@keyframes leDu{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+@media (prefers-reduced-motion:reduce){.le-hat,.le-xe,.le-qua,.le-mai,.le-long,.dong-ho b i,.px-a,.px-b,.px-nhun{animation:none!important}.le-xe,.le-qua{display:none}}
 </style>
 <script>try{if(localStorage.getItem('appDark')==='1')document.documentElement.classList.add('dark');}catch(e){}</script>
 </head>
@@ -2835,6 +2868,7 @@ html.dark{--gd-card:var(--surface);--gd-card-line:rgba(255,255,255,.08);--gd-sh:
 
   <div class="main">
     <header class="topbar">
+      <div class="le-trang" id="leTrang" aria-hidden="true"></div>
       <button class="hamb" onclick="openNav()">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
       </button>
@@ -2842,6 +2876,7 @@ html.dark{--gd-card:var(--surface);--gd-card-line:rgba(255,255,255,.08);--gd-sh:
       <div class="loc-chip" id="locChip"><span class="g"></span><span id="locText">—</span></div>
       <button class="netchip" id="netChip" onclick="xemHangDoi()" hidden></button>
       <button class="btn btn-ghost btn-sm xn-top" id="xemNhuBtn" onclick="moChonXemNhu()" title="Xem app dưới tài khoản người khác (chỉ xem)" hidden><span>👁</span><span class="xn-top-t">Xem như người dùng</span></button>
+      <div class="dong-ho" id="dongHo" aria-label="Giờ hiện tại"><b id="dhGio">--:--</b><span id="dhNgay"></span></div>
       <button class="bellbtn" id="bellBtn" onclick="toggleNotifPop()" title="Thông báo" aria-label="Thông báo">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
       </button>
@@ -2954,7 +2989,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1412-17';
+const APP_VER='1412-18';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -7228,6 +7263,70 @@ function doiThuSB(){const sb=document.getElementById('sidebar');if(!sb)return;co
   try{localStorage.setItem('kk_sb_thu_v1',thu?'1':'0');}catch(e){}
   const t=document.getElementById('sbTip');if(t)t.classList.remove('on');}
 try{if(localStorage.getItem('kk_sb_thu_v1')==='1'){const sb=document.getElementById('sidebar');if(sb)sb.classList.add('thu');}}catch(e){}
+/* ===== Mùa lễ trên thanh trên + đồng hồ (14/12/2026). Thử trước: thêm ?le=noel hoặc ?le=tet vào địa chỉ. ===== */
+const LE_TET={2027:'2027-02-06',2028:'2028-01-26',2029:'2029-02-13',2030:'2030-02-03'};
+function leHienTai(d){
+  try{const q=new URLSearchParams(location.search).get('le');if(q==='noel'||q==='tet'||q==='khong')return q==='khong'?'':q;}catch(e){}
+  d=d||new Date();const m=d.getMonth()+1,n=d.getDate(),y=d.getFullYear();
+  const t=LE_TET[y]||LE_TET[y+1];
+  if(t){const td=new Date(t+'T00:00:00'),k=(d-td)/864e5;if(k>=-14&&k<=10)return 'tet';}
+  if(m===12||(m===1&&n<=1))return 'noel';
+  return '';
+}
+/* Linh vật pixel = hộp kho của logo có chân. Vẽ từ bản đồ ký tự (mỗi ký tự = 1 ô 2px). */
+const PX_MAU={o:'#0B3A35',T:'#7FF0D8',B:'#2FB59C',e:'#082F2B',s:'#F2A63A',w:'#FFFFFF',l:'#9AA9A6',k:'#8B5A2B',r:'#D62828',W:'#FFFFFF',d:'#A8743F',D:'#7A4E26',n:'#5A3A1E',R:'#FF3B3B',E:'#D62828',g:'#F4C430'};
+const PX={
+ than:['........oooooooo','.......oTTTTTTTTo','.......oBBBBBBBBo','.......oBBeBBeBBo','.......oBBeBBeBBo','.......ossssssssoo','.......oBBBBBBBBo','.......oBBBBBBBBo','.......oBBBBBBBBo','........oooooooo'],
+ chanA:['.........o....o','.........o....o'],chanB:['..........o..o','........o......o'],
+ bia:['...kk','..wwwww','..wllww','..wwwww','..wllww','..wwwww'],
+ lixi:['...gg','..EEEEE','..EEgEE','..EEEEE','..EEEEE','...EEE'],
+ mu:['..............rrW','...........rrrrr','.........rrrrrrr','........WWWWWWWW'],
+ nai:['........................n..n','........................nn.n','.........................nnn','.........................DDDD','........................DDeDDR','.........................DDDD','........................DDD','..d.ddddddddddddddddddddDD','...dddddddddddddddddddddd','...dddddddddddddddddddddd','...dddddddddddddddddddddd','....dddddddddddddddddddd'],
+ naiA:['.....D...D........D...D','.....D...D........D...D','.....D...D........D...D'],naiB:['......D.D..........D.D','.....D...D........D...D','....D.....D......D.....D']
+};
+function pxRect(map,dx,dy){let h='';map.forEach((row,y)=>{let x=0;while(x<row.length){const c=row[x];if(c==='.'||!PX_MAU[c]){x++;continue;}let n=1;while(row[x+n]===c)n++;
+  h+='<rect x="'+(x+dx)+'" y="'+(y+dy)+'" width="'+n+'" height="1" fill="'+PX_MAU[c]+'"/>';x+=n;}});return h;}
+function pxLinhVat(le){
+  const U=2;let W,H,h='';
+  if(le==='noel'){W=30;H=22;
+    h+='<g class="px-nhun">'+pxRect(PX.nai,0,7)+pxRect(PX.mu,5,0)+pxRect(PX.than.slice(1),5,4)+'</g><g class="px-a">'+pxRect(PX.naiA,0,19)+'</g><g class="px-b">'+pxRect(PX.naiB,0,19)+'</g>';
+  }else{W=24;H=12;
+    const mon=le==='tet'?PX.lixi:PX.bia;
+    h+='<g class="px-nhun">'+pxRect(PX.than,0,0)+pxRect(mon,16,2)+'</g><g class="px-a">'+pxRect(PX.chanA,0,10)+'</g><g class="px-b">'+pxRect(PX.chanB,0,10)+'</g>';}
+  return '<svg viewBox="0 0 '+W+' '+H+'" width="'+(W*U)+'" height="'+(H*U)+'" aria-hidden="true">'+h+'</svg>';
+}
+const LE_SVG={
+ qua:c=>'<svg viewBox="0 0 12 12"><rect x="1" y="4" width="10" height="8" rx="1.5" fill="'+c+'"/><rect x="0" y="3" width="12" height="3" rx="1" fill="'+c+'"/><path d="M6 3v9" stroke="#FFE27A" stroke-width="1.6"/><path d="M6 3c-2-3-4-1-2 0M6 3c2-3 4-1 2 0" stroke="#FFE27A" stroke-width="1" fill="none"/></svg>',
+ baoLx:'<svg viewBox="0 0 12 12"><rect x="2" y="0.5" width="8" height="11" rx="1" fill="#D62828"/><path d="M2 4l4 2 4-2" stroke="#F4C430" stroke-width="1" fill="none"/><circle cx="6" cy="7.5" r="1.6" fill="#F4C430"/></svg>',
+ mai:'<svg viewBox="0 0 12 12"><g fill="#FFC72C"><circle cx="6" cy="2.6" r="2.4"/><circle cx="9.3" cy="5" r="2.4"/><circle cx="8" cy="9" r="2.4"/><circle cx="4" cy="9" r="2.4"/><circle cx="2.7" cy="5" r="2.4"/></g><circle cx="6" cy="6" r="1.4" fill="#D9480F"/></svg>',
+ long:'<svg viewBox="0 0 22 40"><path d="M11 0v8" stroke="#B8860B" stroke-width="1.4"/><ellipse cx="11" cy="20" rx="10" ry="11" fill="#D62828"/><path d="M4 12h14M4 28h14" stroke="#F4C430" stroke-width="2"/><path d="M11 31v7" stroke="#F4C430" stroke-width="1.6"/></svg>'
+};
+function veLe(){
+  const host=document.getElementById('leTrang');if(!host)return;const le=leHienTai();
+  const r=(a,b)=>a+Math.random()*(b-a);let h='';
+  if(le==='noel'){
+    h+='<svg class="le-tuyet-mai" viewBox="0 0 1000 12" preserveAspectRatio="none"><path fill="#fff" opacity=".95" d="M0 0H1000V4C980 9 960 3 940 6S900 11 880 5 840 9 815 4 770 10 745 5 700 8 680 4 640 11 610 5 570 9 545 4 500 10 475 5 430 8 405 4 360 11 335 5 290 9 265 4 220 10 195 5 150 8 125 4 80 11 55 5 20 9 0 4Z"/></svg>';
+    for(let i=0;i<16;i++){const z=r(2.5,5);h+='<i class="le-hat" style="left:'+r(1,99).toFixed(1)+'%;width:'+z.toFixed(1)+'px;height:'+z.toFixed(1)+'px;animation-duration:'+r(6,11).toFixed(1)+'s;animation-delay:-'+r(0,10).toFixed(1)+'s"></i>';}
+    ['#D62828','#2E8B57','#2F6FD6'].forEach((c,i)=>{h+='<div class="le-qua q'+(i+1)+'">'+LE_SVG.qua(c)+'</div>';});
+  }else if(le==='tet'){
+    for(let i=0;i<14;i++)h+='<i class="le-mai" style="left:'+r(1,99).toFixed(1)+'%;animation-duration:'+r(7,12).toFixed(1)+'s;animation-delay:-'+r(0,10).toFixed(1)+'s">'+LE_SVG.mai+'</i>';
+    h+='<i class="le-long" style="left:22%">'+LE_SVG.long+'</i><i class="le-long" style="left:62%;animation-delay:-1.4s">'+LE_SVG.long+'</i>';
+    [1,2,3].forEach(i=>{h+='<div class="le-qua q'+i+'">'+LE_SVG.baoLx+'</div>';});
+  }
+  h+='<div class="le-xe">'+pxLinhVat(le)+'</div>';
+  host.innerHTML=h;
+}
+const DH_THU={vi:['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'],en:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']};
+let _dhT=0,_dhNgay='';
+function veDongHo(){
+  clearTimeout(_dhT);const d=new Date(),g=document.getElementById('dhGio'),n=document.getElementById('dhNgay');
+  if(g){const p=x=>String(x).padStart(2,'0');g.innerHTML=p(d.getHours())+'<i>:</i>'+p(d.getMinutes());}
+  if(n){const en=typeof LANG!=='undefined'&&LANG==='en';n.textContent=(en?DH_THU.en:DH_THU.vi)[d.getDay()]+', '+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();}
+  const ng=d.toDateString();if(ng!==_dhNgay){_dhNgay=ng;try{veLe();}catch(e){}}   /* sang ngày mới thì xét lại mùa lễ */
+  _dhT=setTimeout(veDongHo,60000-d.getSeconds()*1000-d.getMilliseconds()+50);   /* chỉ chạy đúng đầu mỗi phút */
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')veDongHo();});
+try{veDongHo();}catch(e){}
 function openNav(){$('#sidebar').classList.add('open');$('#scrim').classList.add('show');}
 function closeNav(){$('#sidebar').classList.remove('open');$('#scrim').classList.remove('show');}
 
