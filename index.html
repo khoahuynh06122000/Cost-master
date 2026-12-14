@@ -2751,7 +2751,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1412-08';
+const APP_VER='1412-09';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -20607,6 +20607,7 @@ async function trangThaiThongBao(){
   return {hoTro,cai,quyen,dk,ios:isIOS(),trongApp:trinhDuyetTrongApp()};
 }
 let _gateMo=false,_gateVe=null,_daCai=false;
+function iosCu(){const m=/(?:iPhone|iPad|iPod)[^)]*OS (\d+)_(\d+)/.exec(navigator.userAgent||'');if(!m)return false;const v=+m[1]+(+m[2])/100;return v<16.04;}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&session&&!_gateMo&&typeof batBuocCaiApp==='function')batBuocCaiApp(true).catch(()=>{});});
 /* Mũi tên chỉ đúng nút Chia sẻ của iPhone/iPad (Safari: giữa thanh dưới trên iPhone, góc trên phải trên iPad; Chrome iOS: góc trên phải). */
 function chiNutChiaSe(){
@@ -20624,6 +20625,7 @@ function chiNutChiaSe(){
 }
 async function batBuocCaiApp(kiemLai){
   if(!session||session.role==='admin'||_gateMo)return;
+  if(iosCu())return;   // iPhone/iPad dưới iOS 16.4 không nhận được thông báo web dù có cài — không ép (Khoa 14/12)
   /* 100% ép (Khoa 14/12): chưa cài app thì chặn ở MỌI trường hợp, kể cả mất mạng. Mất mạng chỉ bỏ qua bước xin quyền / đăng ký (cần máy chủ). */
   if((!mangOK||(typeof navigator!=='undefined'&&navigator.onLine===false))&&isStandalone())return;
   let t=await trangThaiThongBao();
