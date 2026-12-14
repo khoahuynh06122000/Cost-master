@@ -3078,7 +3078,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1412-24';
+const APP_VER='1412-25';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -14875,8 +14875,8 @@ function dcRequestForm(v,kind){
       const _oL=DC_O_LAP[kind];
       const _ky=_oL?await kySoPhieu(rec,_oL,soCuaO(items,'lap')):true;
       tb.forEach(x=>notifyWh(x.plant,x.sloc,x.msg,x.kind,x.title));
-      if(_ky===false)toast(_oL==='nhan'?'Đã gửi phiếu '+id+' nhưng CHƯA KÝ — bấm "✍ Ký phiếu (người nhận)" ở thẻ phiếu'
-        :'Đã gửi phiếu '+id+' nhưng CHƯA KÝ — bấm "✍ Ký phiếu (người xuất)" ở thẻ phiếu, chưa ký thì bên kia chưa nhận / duyệt được');
+      if(_ky===false)baoChuaKy('Phiếu '+id+' đã gửi nhưng CHƯA KÝ',[_oL==='nhan'?'Phiếu đã lên hệ thống nhưng <b>chưa có chữ ký của Anh/Chị</b>. Mở thẻ phiếu, bấm <b>✍ Ký phiếu (người nhận)</b> để ký.'
+        :'Phiếu đã lên hệ thống nhưng <b>chưa có chữ ký của Anh/Chị</b>. Chưa ký thì bên kia <b>chưa nhận / duyệt được</b>. Mở thẻ phiếu, bấm <b>✍ Ký phiếu (người xuất)</b>.'],'Phiếu: '+id);
       else toast(kind==='du'?'Đã gửi phiếu '+id+' — chờ bếp nhận':'Đã gửi phiếu '+id+' — chờ duyệt');
     }
     renderView();
@@ -15274,6 +15274,16 @@ async function mauCuaToi(epTai){
 /* Vé ký (14/12/2026): nhập PIN đúng ở lần ký đầu -> máy chủ cấp vé gắn với phiên đăng nhập này; giữ TRONG BỘ NHỚ (không lưu máy),
    tắt / tải lại app là mất. Có vé thì ký phiếu điều chuyển / biên bản kiểm kê không hỏi PIN nữa. */
 let _veKy=null;
+/* Báo CHƯA KÝ phải ở lại màn đến khi người dùng đóng (toast vài giây rồi tắt dễ bị bỏ qua, tưởng đã ký xong — Khoa 14/12/2026).
+   Đang có hộp báo lỗi khác (vd lỗi máy chủ khi ký) thì nối thêm dòng vào hộp đó thay vì đè mất. */
+function baoChuaKy(tieuDe,dong,chiTiet){
+  const cu=document.getElementById('errBox'),ul=cu&&cu.querySelector('ul');
+  if(ul){(dong||[]).slice().reverse().forEach(x=>{const li=document.createElement('li');li.innerHTML=x;li.style.fontWeight='600';ul.insertBefore(li,ul.firstChild);});return;}
+  errBox(tieuDe,dong,chiTiet);
+}
+let _kyTatDaBao=false;
+function baoKyTat(){if(_kyTatDaBao)return;_kyTatDaBao=true;
+  baoChuaKy('Ký số đang tạm tắt',['Máy chủ đang tạm tắt ký số. Phiếu / biên bản vẫn được xử lý nhưng <b>KHÔNG có chữ ký số</b> — báo kế toán để kiểm tra.'],'');}
 async function goiKy(body){
   if(body&&body.pin){const {pin,...con}=body;body=Object.assign(con,await maPin(pin));}
   const tk=((await sb.auth.getSession()).data.session||{}).access_token||'';
@@ -15529,8 +15539,9 @@ async function kySoPhieu(r,vai,qty){
   if(!m){m=await moVeChuKy({});if(!m)return _kySoTat?'tat':false;}
   const NHAN={giao:r.kind==='huy'?'Người xuất (kho hủy)':'Người xuất (bên giao)',nhan:'Người nhận',duyet:'Kế toán duyệt hủy'};
   if(_veKy){let j;try{j=await goiKy({id:r.id,vai,qty,veKy:_veKy});}catch(e){j={loi:'mang'};}
-    if(j.ok){r.chuKy=j.chuKy;log('Ký số phiếu '+r.id,(NHAN[vai]||vai)+' · vé ký trong phiên');toast('✍ Đã ký '+r.id);return true;}
-    if(j.loi==='chua_bat'){_kySoTat=true;return 'tat';}
+    if(j.ok&&j.chuKy&&j.chuKy[vai]){r.chuKy=j.chuKy;log('Ký số phiếu '+r.id,(NHAN[vai]||vai)+' · vé ký trong phiên');toast('✍ Đã ký '+r.id);return true;}
+    if(j.ok){baoChuaKy('Chưa ký được phiếu '+r.id,['Máy chủ trả lời nhưng chữ ký chưa được ghi vào phiếu. Tải lại trang rồi ký lại.'],'Phiếu: '+r.id+'\nÔ ký: '+vai);return false;}
+    if(j.loi==='chua_bat'){_kySoTat=true;baoKyTat();return 'tat';}
     if(j.loi==='pin_khoa'){_veKy=null;alert(cauLoiKy(j));pinDangXuat();return false;}
     if(j.loi==='mang'){errBox('Chưa ký được phiếu '+r.id,['Chưa kết nối mạng — bật Wi-Fi hoặc 4G rồi bấm lại.'],'');return false;}
     if(j.loi!=='ve_het'){errBox('Chưa ký được phiếu '+r.id,[cauLoiKy(j)],'Phiếu: '+r.id+'\nÔ ký: '+vai+'\nMã: '+(j.loi||'')+' · '+(j.st||''));return false;}
@@ -15558,8 +15569,9 @@ async function kySoPhieu(r,vai,qty){
       bK.disabled=true;bK.textContent='Đang ký…';loi.textContent='';
       let j;try{j=await goiKy({id:r.id,vai,pin:pin.value,qty});}catch(e){j={loi:'mang'};}
       bK.disabled=false;bK.textContent='✍ Ký';
-      if(j.ok){if(j.veKy)_veKy=j.veKy;r.chuKy=j.chuKy;log('Ký số phiếu '+r.id,NHAN[vai]||vai);H.dong();xong(true);return;}
-      if(j.loi==='chua_bat'){_kySoTat=true;H.dong();xong('tat');return;}
+      if(j.ok&&j.chuKy&&j.chuKy[vai]){if(j.veKy)_veKy=j.veKy;r.chuKy=j.chuKy;log('Ký số phiếu '+r.id,NHAN[vai]||vai);H.dong();xong(true);return;}
+      if(j.ok){if(j.veKy)_veKy=j.veKy;H.dong();baoChuaKy('Chưa ký được phiếu '+r.id,['Máy chủ trả lời nhưng chữ ký chưa được ghi vào phiếu. Tải lại trang rồi ký lại.'],'Phiếu: '+r.id+'\nÔ ký: '+vai);xong(false);return;}
+      if(j.loi==='chua_bat'){_kySoTat=true;baoKyTat();H.dong();xong('tat');return;}
       if(j.loi==='pin_khoa'){alert(cauLoiKy(j));H.dong();xong(false);pinDangXuat();return;}
       if(j.loi==='mang'){loi.textContent='Chưa kết nối mạng — bật Wi-Fi hoặc 4G rồi bấm Ký lại.';return;}
       if(j.loi==='pin_sai'||j.loi==='pin_sai_dang'||j.loi==='ban_tranh'){pin.value='';pin.focus();loi.textContent=cauLoiKy(j);return;}
@@ -15902,10 +15914,15 @@ async function kyBienBan(list,vai){
   if(_kySoTat)return 'tat';
   if(!m){m=await moVeChuKy({});if(!m)return _kySoTat?'tat':false;}
   const s0=list[0];
-  const xongKK=j=>{Object.keys(j.ky||{}).forEach(id=>{(submissions||[]).forEach(x=>{if(x.id===id)x.chuKy=j.ky[id];});list.forEach(x=>{if(x.id===id)x.chuKy=j.ky[id];});});};
+  const xongKK=j=>{Object.keys(j.ky||{}).forEach(id=>{(submissions||[]).forEach(x=>{if(x.id===id)x.chuKy=j.ky[id];});list.forEach(x=>{if(x.id===id)x.chuKy=j.ky[id];});});
+    /* Máy chủ ký từng biên bản; cái nào vừa bị xử lý nơi khác / không có quyền thì bỏ qua mà vẫn trả ok → phải nói rõ, đừng để tưởng đã ký hết. */
+    const chua=list.filter(x=>!(j.ky&&j.ky[x.id]));
+    if(chua.length)baoChuaKy('Có '+chua.length+' biên bản CHƯA KÝ được',['Đã ký '+(list.length-chua.length)+'/'+list.length+' biên bản. Các biên bản dưới đây <b>chưa có chữ ký</b> — thường do biên bản vừa được duyệt / trả lại ở nơi khác hoặc không thuộc kho Anh/Chị phụ trách. Tải lại trang rồi kiểm tra lại:',
+      chua.slice(0,15).map(x=>x.id).join(', ')+(chua.length>15?' … và '+(chua.length-15)+' biên bản nữa':'')],'Phiếu: '+chua.map(x=>x.id).join(', '));
+    return list.length-chua.length;};
   if(_veKy){let j;try{j=await goiKy({action:'ky_kk',vai,ids:list.map(x=>x.id),veKy:_veKy});}catch(e){j={loi:'mang'};}
-    if(j.ok){xongKK(j);log((vai==='kt'?'Kế toán ký biên bản kiểm kê':'Ký biên bản kiểm kê')+' · vé ký trong phiên',list.map(x=>x.id).join(', '));toast('✍ Đã ký '+list.length+' biên bản');return j;}
-    if(j.loi==='chua_bat'){_kySoKKTat=true;return 'tat';}
+    if(j.ok){const n=xongKK(j);log((vai==='kt'?'Kế toán ký biên bản kiểm kê':'Ký biên bản kiểm kê')+' · vé ký trong phiên',Object.keys(j.ky||{}).join(', '));if(n)toast('✍ Đã ký '+n+' biên bản');return j;}
+    if(j.loi==='chua_bat'){_kySoKKTat=true;baoKyTat();return 'tat';}
     if(j.loi==='pin_khoa'){_veKy=null;alert(cauLoiKy(j));pinDangXuat();return false;}
     if(j.loi==='mang'){errBox('Chưa ký được biên bản',['Chưa kết nối mạng — bật Wi-Fi hoặc 4G rồi bấm lại.'],'');return false;}
     if(j.loi!=='ve_het'){errBox('Chưa ký được biên bản',[cauLoiKy(j)],'Phiếu: '+list.map(x=>x.id).join(', ')+'\nMã: '+(j.loi||'')+' · '+(j.st||''));return false;}
@@ -15937,7 +15954,7 @@ async function kyBienBan(list,vai){
       bK.disabled=false;bK.textContent='✍ Ký';
       if(j.ok){if(j.veKy)_veKy=j.veKy;xongKK(j);
         log(vai==='kt'?'Kế toán ký biên bản kiểm kê':'Ký biên bản kiểm kê',list.map(x=>x.id).join(', '));H.dong();xong(j);return;}
-      if(j.loi==='chua_bat'){_kySoKKTat=true;H.dong();xong('tat');return;}
+      if(j.loi==='chua_bat'){_kySoKKTat=true;baoKyTat();H.dong();xong('tat');return;}
       if(j.loi==='pin_khoa'){alert(cauLoiKy(j));H.dong();xong(false);pinDangXuat();return;}
       if(j.loi==='mang'){loi.textContent='Chưa kết nối mạng — bật Wi-Fi hoặc 4G rồi bấm Ký lại.';return;}
       if(j.loi==='pin_sai'||j.loi==='pin_sai_dang'||j.loi==='ban_tranh'){pin.value='';pin.focus();loi.textContent=cauLoiKy(j);return;}
