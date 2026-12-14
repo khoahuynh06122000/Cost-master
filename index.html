@@ -1665,7 +1665,7 @@
   #view.vao>*{animation:mucIn .34s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i,0)*40ms)}
   #view.vao .hub-tile{animation:mucIn .34s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--j,0)*45ms + 60ms)}
   #view.vao [data-tr]{animation:dongIn .26s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--r,0)*22ms + 90ms)}
-  @keyframes mucIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  @keyframes mucIn{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:none}}
   @keyframes dongIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
   @media (prefers-reduced-motion:reduce){#view.vao>*,#view.vao .hub-tile,#view.vao [data-tr]{animation:none!important}}
   @keyframes pageIn{from{opacity:0;transform:translateY(8px) scale(.998)}to{opacity:1;transform:none}}
@@ -2140,6 +2140,101 @@
 .xn-i{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:9px 12px;cursor:pointer;font:inherit}
 .xn-i:hover,.xn-i:focus-visible{border-color:var(--brand);background:var(--t-mint)}
 .xn-ten{font-weight:800;font-size:13.5px}.xn-phu{font-size:12px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+
+/* ===== GIAO DIỆN MỚI — ĐỢT 1 (14/12/2026): thanh bên 2 cột nổi, viên sáng trượt, thanh trên kính, nền xanh sóng =====
+   Chỉ dùng transform / opacity cho chuyển động. Không làm mờ nền (backdrop-filter) trên khối lớn — chỉ thanh trên. */
+:root{--mem:cubic-bezier(.32,.72,0,1);--ra:cubic-bezier(.16,1,.3,1);
+  --gd-glow:radial-gradient(45% 40% at 82% 0%,rgba(255,196,120,.42),transparent 70%),linear-gradient(180deg,#E6F5F2 0%,#CDEBE4 55%,#B5E0D6 100%);
+  --wv1:rgba(255,255,255,.38);--wv2:rgba(120,205,190,.26);--wv3:rgba(70,175,158,.18);
+  --sb-bg:linear-gradient(180deg,#0F5E55,#0A3F3A 60%,#082F2B);--sb-rail:#F3F9F7;--sb-rail-ink:#0B3A35;--sb-line:rgba(255,255,255,.16);
+  --sb-pill:rgba(255,255,255,.08);--sb-pill-h:rgba(255,255,255,.15);--sb-on-ink:#0B3A35;--sb-dot:#0A3F3A;
+  --gd-top:rgba(255,255,255,.7);--gd-top-line:rgba(255,255,255,.75)}
+html.dark{--gd-glow:radial-gradient(40% 38% at 80% 0%,rgba(214,128,40,.18),transparent 70%),linear-gradient(180deg,#0b1220 0%,#0d1729 60%,#0f1d33 100%);
+  --wv1:rgba(80,140,200,.07);--wv2:rgba(63,191,169,.06);--wv3:rgba(63,191,169,.05);
+  --sb-bg:linear-gradient(180deg,#15233f,#0c1528 60%,#0a1120);--sb-rail:#D8E0EC;--sb-rail-ink:#1a2540;--sb-line:rgba(255,255,255,.12);
+  --sb-pill:rgba(255,255,255,.06);--sb-pill-h:rgba(255,255,255,.11);--sb-on-ink:#13213b;--sb-dot:#0c1528;
+  --gd-top:rgba(15,24,42,.76);--gd-top-line:rgba(255,255,255,.08)}
+#app{position:relative;grid-template-columns:auto minmax(0,1fr)}
+.gd-glow{position:fixed;inset:0;background:var(--gd-glow);pointer-events:none;z-index:0}
+.gd-nen{position:fixed;left:0;right:0;bottom:0;height:62vh;pointer-events:none;z-index:0}
+.gd-nen svg{position:absolute;inset:0;width:100%;height:100%}
+html.dark .content{background:transparent}
+#app>.main{position:relative;z-index:1}
+/* thanh bên */
+#app>.sidebar{z-index:41;margin:14px 0 14px 14px;top:14px;height:calc(100vh - 28px);align-self:start;width:296px;display:grid;grid-template-columns:minmax(0,1fr) 54px;
+  background:none;border-radius:26px;overflow:hidden;border:1px solid rgba(255,255,255,.12);color:#fff;
+  box-shadow:0 30px 60px -28px rgba(4,40,36,.6),0 8px 18px -10px rgba(4,40,36,.3);transition:width .46s var(--mem)}
+html.dark #app>.sidebar{border:1px solid rgba(255,255,255,.08);box-shadow:0 30px 60px -28px rgba(0,0,0,.7)}
+.sidebar .sb-c{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--sb-bg)}
+.sidebar .sb-r{background:var(--sb-rail);display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 0 16px;color:var(--sb-rail-ink);border-left:1px solid rgba(0,0,0,.05);min-height:0}
+.sidebar .rb{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:#fff;border:1px solid rgba(11,58,53,.10);color:var(--sb-rail-ink);transition:transform .3s var(--ra),background .25s}
+.sidebar .rb:hover{transform:translateY(-1px);background:#EAF6F3}
+.sidebar .sb-r .sp{flex:1}
+.sidebar .vlbl{writing-mode:vertical-rl;transform:rotate(180deg);font:600 10px ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.18em;text-transform:uppercase;color:#3F5F5A;white-space:nowrap;max-height:60%;overflow:hidden}
+html.dark .sidebar .vlbl{color:#33415e}
+.sidebar .vlbl.doi{animation:gdVl .45s var(--ra)}
+@keyframes gdVl{from{opacity:0;transform:rotate(180deg) translateY(6px)}}
+.sidebar .sb-mo{display:none}
+.sidebar .sb-brand{border-bottom:0;padding:16px 14px 10px}
+.sidebar .sb-brand .mark{border-radius:50%;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.45),transparent 55%),linear-gradient(140deg,#3FBFA9,#0E5C55);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.sidebar .sb-brand .bs{opacity:.85}
+.sidebar .sb-nav{position:relative;gap:6px;padding:6px 10px 10px 12px;scrollbar-width:none;overflow-x:hidden}
+.sidebar .sb-nav::-webkit-scrollbar{display:none}
+.sidebar .sb-label{flex:none;opacity:.72;padding:10px 6px 2px;color:#E2F2EE}
+.sidebar .nav-item{z-index:1;flex:none;height:40px;padding:0 12px;border-radius:12px;background:var(--sb-pill);border:1px solid var(--sb-line);color:#fff;font-size:13.5px;
+  white-space:nowrap;transition:background .25s,color .3s var(--mem)}
+.sidebar .nav-item>span:not(.badge){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.sidebar .nav-item:hover{background:var(--sb-pill-h);color:#fff}
+.sidebar .nav-item.active{background:rgba(255,255,255,.2);color:#fff}
+.sidebar .nav-item.active:before{display:none}
+.sb-nav.co-pill .nav-item.active{background:transparent;border-color:transparent;color:var(--sb-on-ink);transition:color .3s var(--mem) .08s}
+.sb-nav.co-pill .nav-item.active svg{opacity:1}
+.sb-pill{position:absolute;left:0;top:0;border-radius:12px;background:#fff;box-shadow:0 10px 22px -12px rgba(0,0,0,.55);pointer-events:none;z-index:0;
+  transition:transform .42s var(--mem),width .42s var(--mem),height .42s var(--mem),border-radius .42s var(--mem);will-change:transform}
+html.dark .sb-pill{background:#EAF0F8}
+.sb-pill.tuc{transition:none}
+.sidebar .sb-user{border-top:1px solid var(--sb-line);margin:0 10px;padding:12px 4px}
+.sidebar .sb-user .av{position:relative;background:linear-gradient(140deg,#3FBFA9,#0E5C55)}
+.sidebar .sb-user .ur{opacity:.85}
+.sidebar .sb-acts-r{display:flex;flex-direction:column;gap:8px;margin:0}
+.sidebar .sb-acts-r button{width:36px;height:36px;padding:0;border-radius:12px;display:grid;place-items:center;background:#fff;border:1px solid rgba(11,58,53,.10);color:var(--sb-rail-ink);transition:transform .3s var(--ra),background .25s}
+.sidebar .sb-acts-r button:hover{transform:translateY(-1px);background:#EAF6F3;color:var(--sb-rail-ink)}
+.sidebar .sb-user .un,.sidebar .sb-user .ur{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-tip{position:fixed;z-index:90;pointer-events:none;padding:6px 10px;border-radius:9px;background:#0B3A35;color:#fff;font-size:12.5px;font-weight:600;white-space:nowrap;
+  opacity:0;transform:translateX(-6px);transition:opacity .22s var(--ra),transform .28s var(--ra);box-shadow:0 8px 20px -8px rgba(0,0,0,.5)}
+.sb-tip.on{opacity:1;transform:none}
+/* thanh trên dạng kính nổi */
+#app .topbar{margin:14px 14px 0 18px;top:14px;border-radius:18px;background:var(--gd-top);border:1px solid var(--gd-top-line);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 1px 2px rgba(16,34,31,.05),0 10px 30px -14px rgba(16,34,31,.22)}
+html.dark #app .topbar{background:var(--gd-top);border:1px solid var(--gd-top-line)}
+#app .content{padding:22px 14px 26px 18px}
+/* thu gọn (chỉ máy tính) */
+@media (min-width:901px){
+  #app>.sidebar.thu{width:68px;grid-template-columns:68px 0}
+  .sidebar.thu .sb-r{visibility:hidden}
+  .sidebar.thu .sb-c{align-items:center}
+  .sidebar.thu .sb-mo{display:grid;place-items:center;width:36px;height:36px;margin:14px 0 4px;border-radius:50%;background:#fff;color:#0B3A35;flex:none}
+  .sidebar.thu .sb-brand{display:none}
+  .sidebar.thu .sb-label,.sidebar.thu .lang-bar,.sidebar.thu .sb-ver,.sidebar.thu .sb-user>div:not(.av){display:none}
+  .sidebar.thu .sb-nav{width:100%;align-items:center;padding:6px 0 10px}
+  .sidebar.thu .nav-item{width:36px;height:36px;padding:0;justify-content:center;border-radius:50%;flex:none}
+  .sidebar.thu .nav-item>span:not(.badge){display:none}
+  .sidebar.thu .nav-item .badge{position:absolute;top:-2px;right:-2px;min-width:10px;height:10px;padding:0!important;font-size:0!important;margin:0!important;border:2px solid var(--sb-dot)!important}
+  .sidebar.thu .sb-user{flex-direction:column;margin:0;padding:10px 0;gap:6px;width:100%}
+}
+@media (max-width:900px){
+  #app>.sidebar{position:fixed;top:10px;left:10px;bottom:10px;margin:0;height:auto;align-self:stretch;width:min(296px,calc(100vw - 20px));transform:translateX(calc(-100% - 14px));transition:transform .42s var(--mem);z-index:50}
+  #app>.sidebar.open{transform:none}
+  #app .topbar{margin:10px 10px 0;top:10px}
+  #app .content{padding:16px 10px 22px}
+}
+#view.vao>*{animation:mucIn .5s var(--ra) both;animation-delay:calc(var(--i,0)*55ms)}
+#view.vao .hub-tile{animation:mucIn .45s var(--ra) both;animation-delay:calc(var(--j,0)*40ms + 80ms)}
+#view.vao [data-tr]{animation:dongIn .4s var(--ra) both;animation-delay:calc(var(--r,0)*22ms + 100ms)}
+@media (prefers-reduced-motion:reduce){
+  #app>.sidebar,.sb-pill,.sidebar .nav-item,.sb-tip,.sidebar .vlbl.doi{transition:none!important;animation:none!important}
+  #view.vao>*,#view.vao .hub-tile,#view.vao [data-tr]{animation:none!important}
+}
 </style>
 <script>try{if(localStorage.getItem('appDark')==='1')document.documentElement.classList.add('dark');}catch(e){}</script>
 </head>
@@ -2604,7 +2699,10 @@
 
 <!-- ============ APP ============ -->
 <div id="app" class="hidden">
+  <div class="gd-glow" aria-hidden="true"></div><div class="gd-nen" aria-hidden="true"><svg viewBox="0 0 1440 600" preserveAspectRatio="none"><path fill="var(--wv1)" d="M0,120 C240,60 520,180 760,120 C1000,60 1240,160 1440,110 L1440,600 L0,600 Z"/><path fill="var(--wv2)" d="M0,230 C260,290 520,170 780,230 C1040,290 1260,190 1440,240 L1440,600 L0,600 Z"/><path fill="var(--wv3)" d="M0,350 C220,300 500,410 760,350 C1020,290 1240,400 1440,345 L1440,600 L0,600 Z"/></svg></div>
   <aside class="sidebar" id="sidebar">
+   <div class="sb-c">
+    <button class="sb-mo" onclick="doiThuSB()" title="Mở rộng thanh bên" aria-label="Mở rộng thanh bên"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 17l5-5-5-5"/><path d="M6 17l5-5-5-5"/></svg></button>
     <div class="sb-brand">
       <div class="mark">BN</div>
       <div><div class="bt">Kiểm kê F&B</div><div class="bs">Sun World Ba Na Hills</div></div>
@@ -2613,7 +2711,14 @@
     <div class="sb-user">
       <div class="av" id="userAv" onclick="moHoSoCuaToi()" title="Hồ sơ của tôi">K</div>
       <div style="min-width:0"><div class="un" id="userName" onclick="moHoSoCuaToi()">—</div><div class="ur" id="userRole">—</div></div>
-      <div class="sb-acts">
+    </div>
+    <div class="lang-bar" id="langBar"></div>
+    <div class="sb-ver" id="sbVer" title="Bấm để tải lại bản mới nhất"></div>
+   </div>
+   <div class="sb-r">
+    <button class="rb" onclick="doiThuSB()" title="Thu gọn thanh bên" aria-label="Thu gọn thanh bên"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 17l-5-5 5-5"/><path d="M18 17l-5-5 5-5"/></svg></button>
+    <button class="rb" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Lên đầu trang" aria-label="Lên đầu trang"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg></button>
+      <div class="sb-acts sb-acts-r">
         <button id="sbDoiKho" onclick="moDoiKho()" title="Đổi kho phụ trách" hidden>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
         </button>
@@ -2624,10 +2729,11 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
         </button>
       </div>
-    </div>
-    <div class="lang-bar" id="langBar"></div>
-    <div class="sb-ver" id="sbVer" title="Bấm để tải lại bản mới nhất"></div>
+    <div class="sp"></div>
+    <div class="vlbl" id="sbVlbl"></div>
+   </div>
   </aside>
+  <div class="sb-tip" id="sbTip"></div>
   <div class="scrim" id="scrim" onclick="closeNav()"></div>
 
   <div class="main">
@@ -2751,7 +2857,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1412-09';
+const APP_VER='1412-10';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -6988,6 +7094,41 @@ async function doLogout(){
 function logout(){doLogout();}
 
 /* nav drawer */
+/* ===== Thanh bên 2 cột (giao diện mới 14/12/2026): viên sáng trượt, chữ dọc, thu gọn, tên mục khi rê chuột ===== */
+let _sbPill=null,_sbNhan='',_sbRO=null;
+function sbDatPill(tuc){
+  const n=document.getElementById('sbNav');if(!n)return;
+  const a=n.querySelector('.nav-item.active');let p=n.querySelector('.sb-pill');
+  if(!a||!a.offsetHeight){n.classList.remove('co-pill');if(p)p.remove();
+    if(a&&(sbDatPill._thu=(sbDatPill._thu||0)+1)<20)setTimeout(()=>sbDatPill(true),250);return;}
+  sbDatPill._thu=0;
+  const moi={x:a.offsetLeft,y:a.offsetTop,w:a.offsetWidth,h:a.offsetHeight,r:getComputedStyle(a).borderRadius};
+  if(!p){p=document.createElement('div');p.className='sb-pill';n.insertBefore(p,n.firstChild);
+    const cu=_sbPill&&!tuc?_sbPill:moi;p.classList.add('tuc');
+    p.style.cssText=`width:${cu.w}px;height:${cu.h}px;border-radius:${cu.r};transform:translate3d(${cu.x}px,${cu.y}px,0)`;
+    void p.offsetWidth;p.classList.remove('tuc');}
+  else if(tuc){p.classList.add('tuc');}
+  p.style.width=moi.w+'px';p.style.height=moi.h+'px';p.style.borderRadius=moi.r;p.style.transform=`translate3d(${moi.x}px,${moi.y}px,0)`;
+  if(tuc){void p.offsetWidth;p.classList.remove('tuc');}
+  _sbPill=moi;n.classList.add('co-pill');
+}
+function sbSauVe(){
+  const n=document.getElementById('sbNav');if(!n)return;
+  sbDatPill(false);
+  const nh=(TABS[activeTab]&&TABS[activeTab].label)||'',v=document.getElementById('sbVlbl');
+  if(v&&nh!==_sbNhan){_sbNhan=nh;v.textContent=nh;v.classList.remove('doi');void v.offsetWidth;v.classList.add('doi');}
+  if(!_sbRO&&window.ResizeObserver){_sbRO=new ResizeObserver(()=>sbDatPill(true));_sbRO.observe(n);}
+  if(!n._tip){n._tip=1;const t=document.getElementById('sbTip');
+    n.addEventListener('mouseover',e=>{const it=e.target.closest('.nav-item'),sb=document.getElementById('sidebar');
+      if(!t||!it||!sb.classList.contains('thu')||innerWidth<=900){if(t)t.classList.remove('on');return;}
+      const sp=it.querySelector('span:not(.badge)');t.textContent=sp?sp.textContent:'';const r=it.getBoundingClientRect();
+      t.style.left=(r.right+12)+'px';t.style.top=(r.top+r.height/2-15)+'px';t.classList.add('on');});
+    n.addEventListener('mouseleave',()=>{if(t)t.classList.remove('on');});}
+}
+function doiThuSB(){const sb=document.getElementById('sidebar');if(!sb)return;const thu=sb.classList.toggle('thu');
+  try{localStorage.setItem('kk_sb_thu_v1',thu?'1':'0');}catch(e){}
+  const t=document.getElementById('sbTip');if(t)t.classList.remove('on');}
+try{if(localStorage.getItem('kk_sb_thu_v1')==='1'){const sb=document.getElementById('sidebar');if(sb)sb.classList.add('thu');}}catch(e){}
 function openNav(){$('#sidebar').classList.add('open');$('#scrim').classList.add('show');}
 function closeNav(){$('#sidebar').classList.remove('open');$('#scrim').classList.remove('show');}
 
@@ -7046,6 +7187,7 @@ function renderNav(){
   });
   const other=mine.filter(k=>!used.has(k)&&TABS[k]); // tab lạ chưa xếp nhóm -> nhóm Khác (an toàn)
   if(other.length){n.appendChild(el('div','sb-label','Khác'));other.forEach(k=>{used.add(k);addItem(k);});}
+  try{sbSauVe();}catch(e){}
 }
 /* ============ PHÂN TÍCH (thay Tổng hợp + Tiến độ) ============ */
 function _parseVNTime(t){const m=String(t||'').match(/(\d{2})\/(\d{2})\/(\d{4})/);return m?new Date(+m[3],+m[2]-1,+m[1]):null;}
