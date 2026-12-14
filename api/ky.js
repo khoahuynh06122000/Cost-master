@@ -74,7 +74,7 @@ const xuLy = async (req, res) => {
   let b;
   try { b = await doc(req); } catch (e) { return res.status(400).json({ loi: 'du_lieu', error: e.message }); }
   b._tk = tk;
-  { const lm = moPin(b); if (lm) return res.status(400).json({ loi: lm }); }
+  { const lm = moPin(b, tk); if (lm) return res.status(400).json({ loi: lm }); }
   const rMe = await fetch(SUPA_URL + '/auth/v1/user', { headers: { apikey: SERVICE_KEY, Authorization: 'Bearer ' + tk } });
   if (!rMe.ok) return res.status(401).json({ loi: 'het_phien' });
   const me = await rMe.json();

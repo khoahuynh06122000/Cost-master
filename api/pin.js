@@ -89,7 +89,7 @@ const xuLy = async (req, res) => {
   if (!token) return res.status(401).json({ error: 'Thiếu phiên đăng nhập' });
   let b;
   try { b = await doc(req); } catch (e) { return res.status(400).json({ error: e.message }); }
-  { const lm = moPin(b); if (lm) return res.status(400).json({ error: lm }); }
+  { const lm = moPin(b, token); if (lm) return res.status(400).json({ error: lm }); }
 
   const rMe = await fetch(SUPA_URL + '/auth/v1/user', { headers: { apikey: SERVICE_KEY, Authorization: 'Bearer ' + token } });
   if (!rMe.ok) return res.status(401).json({ error: 'Phiên đăng nhập hết hạn' });
