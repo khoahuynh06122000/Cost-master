@@ -2954,7 +2954,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1412-15';
+const APP_VER='1412-16';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -7176,6 +7176,7 @@ async function enterApp(){
   });
 }
 async function doLogout(){
+  _veKy=null;
   _navOK=true;
   /* Còn phiếu chưa gửi mà đăng xuất là mất buổi đếm — hỏi cho chắc. */
   if(outboxHienCount()&&!confirm('Còn '+outboxHienCount()+' mục (số kiểm / nhập kho / phiếu điều chuyển) CHƯA GỬI được lên máy chủ.\n\n'
@@ -7542,12 +7543,17 @@ function vcChart(host){
 /* Logo mới (14/12/2026): máy không tự đổi biểu tượng NGOÀI app (màn hình chính iPhone, ghim taskbar Windows) — nhắc một lần trên mọi máy đã cài */
 function nhacLogoIOS(){try{
   const cai=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
-  if(!cai||localStorage.getItem('kk_logo_a_bao'))return;localStorage.setItem('kk_logo_a_bao','1');
+  if(!cai||localStorage.getItem('kk_logo_a_bao')||window._logoDaBao)return;window._logoDaBao=1;
   const ua=navigator.userAgent,ios=/iP(hone|ad|od)/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),adr=/Android/i.test(ua);
   const cach=ios?'iPhone / iPad: giữ biểu tượng app cũ → Xoá khỏi màn hình chính (không mất dữ liệu) → mở Safari vào app → nút Chia sẻ → Thêm vào MH chính.'
     :adr?'Android: máy tự đổi biểu tượng trong 1–2 ngày. Muốn đổi ngay: gỡ biểu tượng app cũ → mở Chrome vào app → menu ⋮ → Cài đặt ứng dụng / Thêm vào màn hình chính.'
     :'Máy tính: biểu tượng ghim dưới thanh taskbar không tự đổi. Bấm chuột phải biểu tượng cũ dưới taskbar → Bỏ ghim (Unpin), rồi trong cửa sổ app bấm nút ⋯ góc trên phải → Ghim vào thanh tác vụ (Pin to taskbar).';
-  errBox('✓ App đã đổi logo mới',[cach,'Không bắt buộc — bên trong app đã là logo mới. Chỉ làm nếu muốn biểu tượng bên ngoài cũng đổi.']);
+  const H=_hopKy('App đã đổi logo mới','');H.h.querySelector('.kyso-e').textContent='Thông báo';
+  [cach,'Không bắt buộc — bên trong app đã là logo mới. Chỉ làm nếu muốn biểu tượng bên ngoài cũng đổi.'].forEach(x=>{const d=el('div','kyso-phu');d.textContent=x;d.style.marginBottom='8px';H.b.appendChild(d);});
+  const nut=el('div','kyso-nut');H.b.appendChild(nut);
+  const bS=el('button','btn btn-ghost','Để sau');bS.onclick=()=>H.dong();nut.appendChild(bS);
+  const bK=el('button','btn btn-primary','Không nhắc lại');bK.onclick=()=>{try{localStorage.setItem('kk_logo_a_bao','1');}catch(e){}H.dong();};nut.appendChild(bK);
+  try{dichMan(H.bg);}catch(e){}
 }catch(e){}}
 function renderViec(v){
   setTimeout(nhacLogoIOS,1500);
@@ -14849,6 +14855,9 @@ async function mauCuaToi(epTai){
   _mauCuaToi=(data||[])[0]||null;if(_mauCuaToi)_mauKy[_mauCuaToi.id]=_mauCuaToi;
   return _mauCuaToi;
 }
+/* Vé ký (14/12/2026): nhập PIN đúng ở lần ký đầu -> máy chủ cấp vé gắn với phiên đăng nhập này; giữ TRONG BỘ NHỚ (không lưu máy),
+   tắt / tải lại app là mất. Có vé thì ký phiếu điều chuyển / biên bản kiểm kê không hỏi PIN nữa. */
+let _veKy=null;
 async function goiKy(body){
   const tk=((await sb.auth.getSession()).data.session||{}).access_token||'';
   const r=await fetch('/api/ky',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},body:JSON.stringify(body)});
@@ -15102,6 +15111,13 @@ async function kySoPhieu(r,vai,qty){
   if(_kySoTat)return 'tat';
   if(!m){m=await moVeChuKy({});if(!m)return _kySoTat?'tat':false;}
   const NHAN={giao:r.kind==='huy'?'Người xuất (kho hủy)':'Người xuất (bên giao)',nhan:'Người nhận',duyet:'Kế toán duyệt hủy'};
+  if(_veKy){let j;try{j=await goiKy({id:r.id,vai,qty,veKy:_veKy});}catch(e){j={loi:'mang'};}
+    if(j.ok){r.chuKy=j.chuKy;log('Ký số phiếu '+r.id,(NHAN[vai]||vai)+' · vé ký trong phiên');toast('✍ Đã ký '+r.id);return true;}
+    if(j.loi==='chua_bat'){_kySoTat=true;return 'tat';}
+    if(j.loi==='pin_khoa'){_veKy=null;alert(cauLoiKy(j));pinDangXuat();return false;}
+    if(j.loi==='mang'){errBox('Chưa ký được phiếu '+r.id,['Chưa kết nối mạng — bật Wi-Fi hoặc 4G rồi bấm lại.'],'');return false;}
+    if(j.loi!=='ve_het'){errBox('Chưa ký được phiếu '+r.id,[cauLoiKy(j)],'Phiếu: '+r.id+'\nÔ ký: '+vai+'\nMã: '+(j.loi||'')+' · '+(j.st||''));return false;}
+    _veKy=null;}
   return await new Promise(xong=>{
     const H=_hopKy('Ký số phiếu '+r.id,'');
     const nd=el('div','kyso-nd');
@@ -15115,7 +15131,7 @@ async function kySoPhieu(r,vai,qty){
     const o=el('div','kyso-o');o.appendChild(el('div','kyso-vai',NHAN[vai]||vai));
     const sv=el('div');sv.innerHTML=svgChuKy(m,64);o.appendChild(sv);
     const tn=el('div','kyso-ten');tn.textContent=session.name||'';o.appendChild(tn);H.b.appendChild(o);
-    H.b.appendChild(el('div','kyso-goi','Tôi đã kiểm tra và xác nhận nội dung trên. Nhập mã PIN để ký.'));
+    H.b.appendChild(el('div','kyso-goi','Tôi đã kiểm tra và xác nhận nội dung trên. Nhập mã PIN để ký — chỉ nhập một lần, các lần ký sau đến khi tắt app không phải nhập lại.'));
     const pin=_oPin();H.b.appendChild(pin);const loi=el('div','kyso-loi');H.b.appendChild(loi);
     const nut=el('div','kyso-nut');H.b.appendChild(nut);
     const bH=el('button','btn btn-ghost','Huỷ');bH.onclick=()=>{H.dong();xong(false);};nut.appendChild(bH);
@@ -15125,7 +15141,7 @@ async function kySoPhieu(r,vai,qty){
       bK.disabled=true;bK.textContent='Đang ký…';loi.textContent='';
       let j;try{j=await goiKy({id:r.id,vai,pin:pin.value,qty});}catch(e){j={loi:'mang'};}
       bK.disabled=false;bK.textContent='✍ Ký';
-      if(j.ok){r.chuKy=j.chuKy;log('Ký số phiếu '+r.id,NHAN[vai]||vai);H.dong();xong(true);return;}
+      if(j.ok){if(j.veKy)_veKy=j.veKy;r.chuKy=j.chuKy;log('Ký số phiếu '+r.id,NHAN[vai]||vai);H.dong();xong(true);return;}
       if(j.loi==='chua_bat'){_kySoTat=true;H.dong();xong('tat');return;}
       if(j.loi==='pin_khoa'){alert(cauLoiKy(j));H.dong();xong(false);pinDangXuat();return;}
       if(j.loi==='mang'){loi.textContent='Chưa kết nối mạng — bật Wi-Fi hoặc 4G rồi bấm Ký lại.';return;}
@@ -15469,6 +15485,14 @@ async function kyBienBan(list,vai){
   if(_kySoTat)return 'tat';
   if(!m){m=await moVeChuKy({});if(!m)return _kySoTat?'tat':false;}
   const s0=list[0];
+  const xongKK=j=>{Object.keys(j.ky||{}).forEach(id=>{(submissions||[]).forEach(x=>{if(x.id===id)x.chuKy=j.ky[id];});list.forEach(x=>{if(x.id===id)x.chuKy=j.ky[id];});});};
+  if(_veKy){let j;try{j=await goiKy({action:'ky_kk',vai,ids:list.map(x=>x.id),veKy:_veKy});}catch(e){j={loi:'mang'};}
+    if(j.ok){xongKK(j);log((vai==='kt'?'Kế toán ký biên bản kiểm kê':'Ký biên bản kiểm kê')+' · vé ký trong phiên',list.map(x=>x.id).join(', '));toast('✍ Đã ký '+list.length+' biên bản');return j;}
+    if(j.loi==='chua_bat'){_kySoKKTat=true;return 'tat';}
+    if(j.loi==='pin_khoa'){_veKy=null;alert(cauLoiKy(j));pinDangXuat();return false;}
+    if(j.loi==='mang'){errBox('Chưa ký được biên bản',['Chưa kết nối mạng — bật Wi-Fi hoặc 4G rồi bấm lại.'],'');return false;}
+    if(j.loi!=='ve_het'){errBox('Chưa ký được biên bản',[cauLoiKy(j)],'Phiếu: '+list.map(x=>x.id).join(', ')+'\nMã: '+(j.loi||'')+' · '+(j.st||''));return false;}
+    _veKy=null;}
   return await new Promise(xong=>{
     const H=_hopKy(vai==='kt'?'Kế toán ký duyệt biên bản kiểm kê':'Ký biên bản kiểm kê','');
     const nd=el('div','kyso-nd');
@@ -15484,7 +15508,7 @@ async function kyBienBan(list,vai){
     const o=el('div','kyso-o');o.appendChild(el('div','kyso-vai',vai==='kt'?'Đại diện kế toán':'Đại diện kiểm kê'));
     const sv=el('div');sv.innerHTML=svgChuKy(m,64);o.appendChild(sv);
     const tn=el('div','kyso-ten');tn.textContent=session.name||'';o.appendChild(tn);H.b.appendChild(o);
-    H.b.appendChild(el('div','kyso-goi',vai==='kt'?'Tôi đã kiểm tra số kiểm kê và đồng ý duyệt. Nhập mã PIN để ký.':'Tôi xác nhận số đã kiểm đếm là đúng thực tế. Nhập mã PIN để ký.'));
+    H.b.appendChild(el('div','kyso-goi',(vai==='kt'?'Tôi đã kiểm tra số kiểm kê và đồng ý duyệt. Nhập mã PIN để ký':'Tôi xác nhận số đã kiểm đếm là đúng thực tế. Nhập mã PIN để ký')+' — chỉ nhập một lần, các lần ký sau đến khi tắt app không phải nhập lại.'));
     const pin=_oPin();H.b.appendChild(pin);const loi=el('div','kyso-loi');H.b.appendChild(loi);
     const nut=el('div','kyso-nut');H.b.appendChild(nut);
     const bH=el('button','btn btn-ghost',vai==='bp'?'Để sau':'Huỷ');bH.onclick=()=>{H.dong();xong(false);};nut.appendChild(bH);
@@ -15494,7 +15518,7 @@ async function kyBienBan(list,vai){
       bK.disabled=true;bK.textContent='Đang ký…';loi.textContent='';
       let j;try{j=await goiKy({action:'ky_kk',vai,ids:list.map(x=>x.id),pin:pin.value});}catch(e){j={loi:'mang'};}
       bK.disabled=false;bK.textContent='✍ Ký';
-      if(j.ok){Object.keys(j.ky||{}).forEach(id=>{(submissions||[]).forEach(x=>{if(x.id===id)x.chuKy=j.ky[id];});list.forEach(x=>{if(x.id===id)x.chuKy=j.ky[id];});});
+      if(j.ok){if(j.veKy)_veKy=j.veKy;xongKK(j);
         log(vai==='kt'?'Kế toán ký biên bản kiểm kê':'Ký biên bản kiểm kê',list.map(x=>x.id).join(', '));H.dong();xong(j);return;}
       if(j.loi==='chua_bat'){_kySoKKTat=true;H.dong();xong('tat');return;}
       if(j.loi==='pin_khoa'){alert(cauLoiKy(j));H.dong();xong(false);pinDangXuat();return;}

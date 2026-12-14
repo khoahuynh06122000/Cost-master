@@ -17,6 +17,37 @@
 // Trả { ok:true, ... } | { loi:'<mã>', ... }  (mã lỗi để app nói thành câu nghiệp vụ)
 const { bocLoi } = require('../lib/ghi-loi');
 const { kiemPin, supa } = require('../lib/pin-kiem');
+const crypto = require('crypto');
+/* VÉ KÝ (Khoa 14/12/2026): nhập PIN đúng ở lần ký đầu -> máy chủ cấp vé ký gắn với ĐÚNG phiên đăng nhập (session_id của JWT),
+   hạn 12 giờ. App giữ vé trong bộ nhớ (không lưu máy), tắt / tải lại app là mất -> lần ký sau lại hỏi PIN.
+   Chỉ dùng cho ký phiếu điều chuyển + biên bản kiểm kê. Vẽ lại chữ ký mẫu và chốt tháng VẪN bắt PIN mỗi lần. */
+const VE_KEY = crypto.createHash('sha256').update('kk-veky|' + (process.env.PIN_PEPPER || '') + '|' + (process.env.SUPABASE_SERVICE_ROLE_KEY || '')).digest();
+const VE_HAN = 12 * 3600e3;
+function phienCua(tk) { try { return String(JSON.parse(Buffer.from(String(tk).split('.')[1], 'base64url').toString()).session_id || ''); } catch (e) { return ''; } }
+function taoVe(uid, ph) { if (!ph) return null; const p = Buffer.from(JSON.stringify({ u: uid, s: ph, e: Date.now() + VE_HAN })).toString('base64url');
+  return p + '.' + crypto.createHmac('sha256', VE_KEY).update(p).digest('base64url'); }
+function veHopLe(v, uid, ph) {
+  const [p, g] = String(v || '').split('.'); if (!p || !g || !ph) return false;
+  const dung = crypto.createHmac('sha256', VE_KEY).update(p).digest();let gb;try { gb = Buffer.from(g, 'base64url'); } catch (e) { return false; }
+  if (gb.length !== dung.length || !crypto.timingSafeEqual(gb, dung)) return false;
+  let o; try { o = JSON.parse(Buffer.from(p, 'base64url').toString()); } catch (e) { return false; }
+  return o.u === uid && o.s === ph && Number(o.e) > Date.now();
+}
+/* Có vé hợp lệ (và PIN không đang bị khoá) -> khỏi PIN. Không thì kiểm PIN như cũ; đúng PIN -> cấp vé mới. */
+async function xacNhanKy(me, b) {
+  const ph = phienCua(b._tk);
+  if (b.veKy) {
+    if (veHopLe(b.veKy, me.id, ph)) {
+      const u = ((await supa('user_pin?user_id=eq.' + encodeURIComponent(me.id) + '&select=khoa', { method: 'GET' })) || [])[0];
+      if (u && !u.khoa) return { ve: b.veKy };
+      return { st: 403, j: { loi: 'pin_khoa' } };
+    }
+    if (!b.pin) return { st: 403, j: { loi: 've_het' } };
+  }
+  const kp = await kiemPinTraLoi(me, b.pin);
+  if (kp) return kp;
+  return { ve: taoVe(me.id, ph) };
+}
 const { noiDungDC, soCuaO, bamSha256, O_KY, O_LAP, O_LAP_BB, nguonSo, noiDungKK } = require('../lib/chu-ky-dc');
 
 const SUPA_URL = (process.env.SUPABASE_URL || 'https://jygrdbuwveitrlfuwigs.supabase.co').replace(/\/+$/, '');
@@ -41,6 +72,7 @@ const xuLy = async (req, res) => {
   if (!/^eyJ/.test(tk)) return res.status(401).json({ loi: 'het_phien' });
   let b;
   try { b = await doc(req); } catch (e) { return res.status(400).json({ loi: 'du_lieu', error: e.message }); }
+  b._tk = tk;
   const rMe = await fetch(SUPA_URL + '/auth/v1/user', { headers: { apikey: SERVICE_KEY, Authorization: 'Bearer ' + tk } });
   if (!rMe.ok) return res.status(401).json({ loi: 'het_phien' });
   const me = await rMe.json();
@@ -127,8 +159,8 @@ const xuLy = async (req, res) => {
   }
 
   // 4. PIN — kiểm SAU các bước trên để bấm nhầm phiếu không mất lượt thử
-  const kp = await kiemPinTraLoi(me, b.pin);
-  if (kp) return res.status(kp.st).json(kp.j);
+  const kp = await xacNhanKy(me, b);
+  if (kp.st) return res.status(kp.st).json(kp.j);
 
   // 5. Ghi chữ ký — có điều kiện trạng thái, người khác vừa xử lý thì 0 dòng
   const sig = { vai, uid: me.id, ten: ns.ho_ten || pf.full_name || '', maNv: ns.ma_nv, emailCty: ns.email_cty || '',
@@ -137,7 +169,7 @@ const xuLy = async (req, res) => {
   const w = await supa('transfer_requests?id=eq.' + enc(id) + '&status=eq.' + enc(canTrangThai) + '&select=id', {
     method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ chu_ky: moi }) });
   if (!Array.isArray(w) || !w.length) return res.status(409).json({ loi: 'sai_trang_thai' });
-  return res.status(200).json({ ok: true, chuKy: moi });
+  return res.status(200).json({ ok: true, chuKy: moi, veKy: kp.ve || undefined });
 };
 
 async function nguoiKy(me) {
@@ -219,9 +251,9 @@ async function kyKiemKe(res, me, b) {
   if (!rows.some(duoc)) return res.status(403).json({ loi: 'khong_quyen' });
   if (vai === 'bp' && rows[0].status !== 'Chờ duyệt') return res.status(409).json({ loi: 'sai_trang_thai', trangThai: rows[0].status });
   if (vai === 'bp' && rows[0].chu_ky && rows[0].chu_ky.bp) return res.status(409).json({ loi: 'da_ky' });
-  const kp = await kiemPinTraLoi(me, b.pin);
-  if (kp) return res.status(kp.st).json(kp.j);
-  const kq = { ok: true, ky: {}, boQua: [] };
+  const kp = await xacNhanKy(me, b);
+  if (kp.st) return res.status(kp.st).json(kp.j);
+  const kq = { ok: true, ky: {}, boQua: [], veKy: kp.ve || undefined };
   let vt = 0;
   await Promise.all(Array.from({ length: Math.min(8, rows.length) }, async () => {
     while (vt < rows.length) {
