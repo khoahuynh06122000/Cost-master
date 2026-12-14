@@ -3078,7 +3078,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1412-25';
+const APP_VER='1412-26';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -4092,7 +4092,7 @@ function isMissingZoneCol(err){
 }
 function warnZoneCol(){
   if(warnZoneCol._done)return;warnZoneCol._done=true;
-  toast('⚠ Chưa lưu được số tách theo từng tiểu kho — phiếu vẫn gửi bình thường, tổng vẫn đúng. Báo kế toán để xử lý.');
+  errBox('Chưa lưu được số tách theo tiểu kho',['Phiếu vẫn gửi bình thường, <b>số tổng vẫn đúng</b>, nhưng chi tiết từng tiểu kho chưa lên máy chủ.','Báo kế toán để xử lý.'],'Bảng: submissions · cột zones');
 }
 /* BẾP ghi thêm NGÀY + GHI CHÚ cho từng mã lúc đếm (Khoa 01/10/2026).
    Để ở CỘT RIÊNG `item_notes`, KHÔNG nhét vào `items`: `items` là {mã: số} mà
@@ -4105,7 +4105,7 @@ function isMissingNoteCol(err){
 }
 function warnNoteCol(){
   if(warnNoteCol._done)return;warnNoteCol._done=true;
-  toast('\u26a0 Chưa lưu được ngày / ghi chú của từng mã — số kiểm kê vẫn gửi bình thường, tổng vẫn đúng. Báo kế toán để xử lý.');
+  errBox('Chưa lưu được ngày / ghi chú của từng mã',['Số kiểm kê vẫn gửi bình thường, <b>tổng vẫn đúng</b>, nhưng ngày và ghi chú từng mã chưa lên máy chủ.','Báo kế toán để xử lý.'],'Bảng: submissions / weekly_counts · cột item_notes');
 }
 /* Chỉ giữ ngày/ghi chú của mã THẬT SỰ CÓ SỐ trong phiếu — bỏ số một mã rồi mà
    ghi chú còn nằm lại thì kế toán đọc phiếu sẽ thấy dòng không có số mà có chú
@@ -4638,7 +4638,7 @@ function learnMaterials(list){
     if(!cur){const m={code:it.code,name:nm,uom:it.uom||''};masterByCode[it.code]=m;DATA.materials.push(m);batch.push(m);}
     else if(!cur.name||cur.name==='?'||cur.name===it.code){cur.name=nm;_vnCache.delete(cur.code);if(it.uom&&!cur.uom)cur.uom=it.uom;batch.push({code:cur.code,name:cur.name,uom:cur.uom||''});}
   });
-  if(sb&&batch.length){try{sb.from('materials').upsert(batch).then(({error})=>{if(error)console.error('learnMaterials',error);});}catch(e){console.error(e);}}
+  if(sb&&batch.length){try{sb.from('materials').upsert(batch).then(({error})=>{if(error){console.error('learnMaterials',error);errBox('Chưa lưu được tên mã vào danh mục',[batch.length+' mã vừa học tên <b>chưa lên máy chủ</b> — máy khác sẽ chưa thấy tên mới. Báo kế toán / admin.'],'Bảng: materials'+NL+(error.message||'')+NL+batch.slice(0,20).map(x=>x.code).join(', '));}});}catch(e){console.error(e);}}
   return batch.length;
 }
 /* Ghi tên mã lên danh mục tổng, CHỜ máy chủ nhận (24/10/2026). Trả {ok:[mã đã lên], loi:[thông điệp]}.
@@ -4914,7 +4914,8 @@ async function syncAllMaterials(){
     catch(e){err+=chunk.length;console.error(e);}
   }
   log('Đồng bộ danh mục lên Supabase',`${ok} mã${err?', lỗi '+err:''}`);
-  toast(err?`Đồng bộ xong ${ok} mã, lỗi ${err} (xem F12)`:`✓ Đã đồng bộ ${ok} mã lên Supabase`);
+  if(err)errBox('Đồng bộ danh mục chưa trọn vẹn',['Đã lên máy chủ <b>'+ok+'</b> mã, <b>'+err+' mã CHƯA lên</b>. Bấm đồng bộ lại; vẫn lỗi thì gửi nội dung lỗi cho admin.'],'Bảng: materials');
+  else toast(`✓ Đã đồng bộ ${ok} mã lên Supabase`);
 }
 /* Kế toán định lượng chỉ phụ trách bếp. Cắt dữ liệu về đúng kho được gán NGAY SAU
    khi tải, thay vì đi sửa từng màn: dashboard, danh sách phiếu, thông báo, chênh lệch
@@ -5479,10 +5480,23 @@ async function guiLoiApp(){
     else if(/42P01|does not exist|schema cache/i.test((error.message||'')+(error.code||'')))_loiTat=true;
   }catch(e){}finally{_loiDangGui=false;}
 }
+/* TRUNG THỰC (Khoa 14/12/2026): lỗi bất ngờ không được chỉ ghi ngầm — người dùng phải thấy để biết thao tác vừa rồi
+   có thể chưa xong và báo lại. Mỗi lỗi hiện một lần mỗi phiên; bỏ lỗi mạng (đã có báo riêng) và lỗi vô hại của trình duyệt. */
+const _jsDaBao=new Set();
+function baoLoiJS(td,chiTiet){try{
+  td=String(td||'');if(!td||/^Script error\.?$/i.test(td)||/ResizeObserver loop|Failed to fetch|NetworkError|Load failed|AbortError|The user aborted|Non-Error promise rejection/i.test(td))return;
+  if(_jsDaBao.has(td)||_jsDaBao.size>=5)return;_jsDaBao.add(td);
+  const dong=['App vừa gặp lỗi: <b>'+escHtml(td.slice(0,200))+'</b>','Thao tác vừa rồi <b>có thể chưa hoàn tất</b> — kiểm tra lại kết quả (phiếu, số đã nhập). Nếu thiếu thì làm lại, vẫn lỗi thì bấm Sao chép nội dung lỗi gửi kế toán / admin.'];
+  const cu=document.getElementById('errBox'),ul=cu&&cu.querySelector('ul');
+  if(ul){dong.slice().reverse().forEach(x=>{const li=document.createElement('li');li.innerHTML=x;ul.insertBefore(li,ul.firstChild);});return;}
+  setTimeout(()=>{try{errBox('App gặp lỗi',dong,String(chiTiet||td).slice(0,1500));}catch(e){}},0);
+}catch(e){}}
 window.addEventListener('error',ev=>{try{if(!ev||!ev.message)return;
+  baoLoiJS(ev.message,(ev.filename?String(ev.filename).split('/').pop():'')+':'+(ev.lineno||'')+(ev.error&&ev.error.stack?' | '+String(ev.error.stack).split('\n').slice(0,4).join(' | '):''));
   ghiLoiApp('js',ev.message,null,(ev.filename?String(ev.filename).split('/').pop():'')+':'+(ev.lineno||'')+':'+(ev.colno||'')+(ev.error&&ev.error.stack?' | '+String(ev.error.stack).split('\n').slice(0,3).join(' | '):''));}catch(e){}});
 window.addEventListener('unhandledrejection',ev=>{try{const r=ev&&ev.reason;const m=r&&(r.message||String(r));if(!m)return;
   if(/Failed to fetch|NetworkError|Load failed|AbortError/i.test(m))return;   /* rớt mạng: đã có xử lý riêng, không phải lỗi app */
+  baoLoiJS(m,r&&r.stack?String(r.stack).split('\n').slice(0,4).join(' | '):m);
   ghiLoiApp('promise',m,r&&r.code,r&&r.stack?String(r.stack).split('\n').slice(0,3).join(' | '):'');}catch(e){}});
 function egDoc(){try{return JSON.parse(localStorage.getItem(EG_LS)||'{}')||{};}catch(e){return {};}}
 function egBang(url){const m=/\/(rest|auth|storage|functions)\/v1\/([^/?#]+)/.exec(url);if(!m)return 'khac';return m[1]==='rest'?(m[2]==='rpc'?'rpc':m[2]):m[1];}
@@ -5908,7 +5922,7 @@ async function dbLoadAll(){
     /* Kéo khóa AI của tài khoản về máy — CHỈ MỘT LẦN mỗi phiên, vòng đồng bộ 45s
        không cần hỏi lại. */
     if(!_aiKeyDaKeo){_aiKeyDaKeo=true;try{aiKeyKeoVe().catch(()=>{});}catch(e){}}  /* không bắt màn chờ đợi phần này */
-  }catch(e){console.error('dbLoadAll lỗi',e);toast('Lỗi tải dữ liệu từ máy chủ');}
+  }catch(e){console.error('dbLoadAll lỗi',e);errBox('Chưa tải được dữ liệu từ máy chủ',['Số liệu đang hiện có thể <b>chưa phải mới nhất</b>. Kiểm tra mạng rồi tải lại trang (F5).','Nếu tải lại vẫn lỗi, bấm Sao chép nội dung lỗi gửi kế toán / admin.'],String(e&&e.stack||e&&e.message||e));}
   finally{_dangTai=Math.max(0,_dangTai-1);if(!_dangTai&&_flushCho){_flushCho=false;setTimeout(()=>{try{outboxFlush();}catch(e){}},0);}}
 }
 function fmt(ts){try{return new Date(ts).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'});}catch(e){return ts||'';}}
@@ -6360,13 +6374,17 @@ async function doSignUp(){
      thì bỏ cột đó rồi ghi lại, người dùng vẫn đăng ký được bình thường. */
   if(data.user){
     const ho={id:data.user.id,email,full_name:name,status:'pending',requested_plant:reqPlant||null,requested_sloc:reqSloc||null};
+    let _loiHS=null;
     try{
-      const r=await sb.from('profiles').upsert(Object.assign({requested_slocs:dsKho},ho),{onConflict:'id'});
+      let r=await sb.from('profiles').upsert(Object.assign({requested_slocs:dsKho},ho),{onConflict:'id'});
       if(r&&r.error&&/requested_slocs|schema cache|column/i.test(r.error.message||'')){
         console.warn('Chưa có cột requested_slocs — ghi hồ sơ không kèm danh sách kho');
-        await sb.from('profiles').upsert(ho,{onConflict:'id'});
+        r=await sb.from('profiles').upsert(ho,{onConflict:'id'});
       }
-    }catch(e){try{await sb.from('profiles').upsert(ho,{onConflict:'id'});}catch(e2){}}
+      if(r&&r.error)_loiHS=r.error.message||'lỗi';
+    }catch(e){try{const r2=await sb.from('profiles').upsert(ho,{onConflict:'id'});if(r2&&r2.error)_loiHS=r2.error.message||'lỗi';}catch(e2){_loiHS=String(e2&&e2.message||e2);}}
+    /* Trung thực (Khoa 14/12/2026): hồ sơ đăng ký không ghi được thì admin không thấy người này để duyệt — phải nói ra. */
+    if(_loiHS)errBox('Đã tạo tài khoản nhưng CHƯA ghi được hồ sơ đăng ký',['Tài khoản <b>'+escHtml(email)+'</b> đã tạo, nhưng thông tin họ tên / kho đăng ký <b>chưa lên máy chủ</b> nên quản trị có thể không thấy để duyệt.','Báo kế toán / admin kèm nội dung lỗi này.'],'Bảng: profiles'+NL+_loiHS);
   }
   msg.textContent='';
   $('#authMsg').textContent='✓ Đăng ký thành công! Chờ quản trị gán quyền, rồi đăng nhập.';
@@ -7086,7 +7104,8 @@ function renderSuCo(v){
         bat.onclick=async()=>{const t=nd.value.trim();if(!t){toast(L('Chưa có nội dung'));return;}
           if(!confirm(L('Hiện dòng này ở đầu màn hình của MỌI người dùng?')+'\n\n'+t))return;bat.disabled=true;
           const tat=kieu.value==='xong'?D.tba.filter(r=>r.bat&&r.muc!=='xong').map(r=>r.id):[];
-          if(tat.length)await sb.from('thong_bao_app').update({bat:false,tat_at:new Date().toISOString()}).in('id',tat);
+          if(tat.length){const rt=await sb.from('thong_bao_app').update({bat:false,tat_at:new Date().toISOString()}).in('id',tat).select('id');
+            if(rt.error||!rt.data||rt.data.length<tat.length)errBox(L('Chưa tắt được tin "Đang lỗi" cũ'),[L('Các tin "Đang lỗi" cũ có thể vẫn đang hiện cho mọi người — tắt tay ở danh sách bên dưới.')],'Bảng: thong_bao_app'+NL+((rt.error&&rt.error.message)||((rt.data||[]).length+'/'+tat.length+' dòng')));}
           await scGhi('thong_bao_app',q=>q.insert({noi_dung:t,muc:kieu.value,bat:true,tao_boi:session.name||null}).select('id'),L('Đã bật thông báo'));tbaTai();};
         const ft=el('div','sc-act');ft.appendChild(bat);f.appendChild(ft);h.appendChild(f);
         if(kieu.value==='xong'||D.tba.some(r=>r.bat&&r.muc!=='xong'))h.appendChild(el('div','list-hint',escHtml(L('Bật tin "Đã sửa xong" sẽ tự tắt các tin "Đang lỗi" đang bật. Tin "Đã sửa xong" tự ẩn sau 24 giờ.'))));
@@ -7194,7 +7213,8 @@ async function afterAuth(){
   try{const {data}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();prof=data;}catch(e){console.error(e);}
   const um=user.user_metadata||{};
   if(!prof){ // trigger có thể chưa chạy — tạo tạm (kèm điểm bán đã đăng ký)
-    try{await sb.from('profiles').upsert({id:user.id,email:user.email,full_name:um.full_name||'',status:'pending',requested_plant:um.requested_plant||null,requested_sloc:um.requested_sloc||null},{onConflict:'id'});}catch(e){}
+    try{const r0=await sb.from('profiles').upsert({id:user.id,email:user.email,full_name:um.full_name||'',status:'pending',requested_plant:um.requested_plant||null,requested_sloc:um.requested_sloc||null},{onConflict:'id'});
+      if(r0&&r0.error)errBox('Chưa ghi được hồ sơ chờ duyệt',['Hồ sơ của Anh/Chị <b>chưa lên máy chủ</b> nên quản trị có thể không thấy để duyệt. Báo kế toán / admin.'],'Bảng: profiles'+NL+r0.error.message);}catch(e){}
     prof={role:null,status:'pending',email:user.email,requested_plant:um.requested_plant||null,requested_sloc:um.requested_sloc||null};
   } else if(!prof.requested_plant&&um.requested_plant){ // backfill khi trigger cũ chưa chép điểm bán
     try{await sb.from('profiles').update({requested_plant:um.requested_plant,requested_sloc:um.requested_sloc||null}).eq('id',user.id);}catch(e){}
@@ -8340,7 +8360,7 @@ function downloadTemplateXlsx(filename,header,rows){
     const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Mau');
     XLSX.writeFile(wb,filename);
     toast('Đã tải file mẫu: '+filename);
-  }catch(e){console.error(e);toast('Lỗi tạo file mẫu: '+((e&&e.message)||e));}
+  }catch(e){console.error(e);errBox('Chưa tạo được file mẫu',['File mẫu <b>chưa được tải về</b>. Thử lại; vẫn lỗi thì gửi nội dung lỗi cho admin.'],String(e&&e.stack||e&&e.message||e));}
 }
 // Xuất Excel tồn đầu kỳ THỰC TẾ của 1 kho (Mã/Tên/ĐVT/Số lượng tồn)
 function exportOpeningXlsx(plant,sloc){
@@ -8358,7 +8378,7 @@ function exportOpeningXlsx(plant,sloc){
     const fn='TonDauKy_'+sanitizeFilename(plantName(plant))+'_'+sloc+'.xlsx';
     XLSX.writeFile(wb,fn);
     toast('Đã tải tồn đầu kỳ: '+fn+' ('+rows.length+' mã)');
-  }catch(e){console.error(e);toast('Lỗi tải tồn đầu kỳ: '+((e&&e.message)||e));}
+  }catch(e){console.error(e);errBox('Chưa tải được file tồn đầu kỳ',['File <b>chưa được tải về</b>. Thử lại; vẫn lỗi thì gửi nội dung lỗi cho admin.'],String(e&&e.stack||e&&e.message||e));}
 }
 // Lấy danh mục [ [mã,tên,đvt], ... ] của 1 kho: ưu tiên danh sách kế toán mở kỳ, rồi danh mục điểm bán, rồi tồn đầu kỳ
 function templateRowsFor(plant,sloc,period,tuan){
@@ -8583,10 +8603,10 @@ function commitKKUpload(r,period,cb,tuan,thay){
   r.fixedMats.forEach(m=>matMap[m.code]={code:m.code,name:m.name,uom:m.uom});
   r.newCodesForPlant.forEach(c=>{if(!matMap[c]){const m=masterByCode[c];matMap[c]={code:c,name:(m&&m.name)||c,uom:(m&&m.uom)||''};}});
   const matArr=Object.values(matMap);
-  const afterMat=()=>{if(sb&&r.newCodesForPlant.length)sb.from('plant_materials').upsert(r.newCodesForPlant.map(c=>({plant_code:r.plant,code:c}))).then(({error})=>{if(error)console.error('plant_materials',error);});};
+  const afterMat=()=>{if(sb&&r.newCodesForPlant.length)sb.from('plant_materials').upsert(r.newCodesForPlant.map(c=>({plant_code:r.plant,code:c}))).then(({error})=>{if(error){console.error('plant_materials',error);errBox('Chưa thêm được mã vào danh mục kho',[r.newCodesForPlant.length+' mã mới <b>chưa vào danh mục kho</b> trên máy chủ (số liệu đã lưu vẫn đúng). Báo kế toán / admin.'],'Bảng: plant_materials'+NL+(error.message||''));}});};
   if(sb&&(!mangOK||(typeof navigator!=='undefined'&&navigator.onLine===false))){
     r.newCodesForPlant.forEach(c=>outboxThem({loai:'pm',id:'PM|'+r.plant+'|'+c,row:{plant_code:r.plant,code:c}}));return;}
-  if(sb&&matArr.length)sb.from('materials').upsert(matArr).then(({error})=>{if(error)console.error('materials',error);afterMat();}); else afterMat();
+  if(sb&&matArr.length)sb.from('materials').upsert(matArr).then(({error})=>{if(error){console.error('materials',error);errBox('Chưa lưu được mã mới vào danh mục tổng',[matArr.length+' mã mới <b>chưa lên danh mục tổng</b> trên máy chủ. Báo kế toán / admin.'],'Bảng: materials'+NL+(error.message||''));}afterMat();}); else afterMat();
   };
   /* Kiểm kê tuần: vẫn học mã mới vào danh mục như trên (để lần đếm sau có tên hàng),
      nhưng KHÔNG tạo phiếu — chỉ ghi một bản số tuần. */
@@ -12507,7 +12527,9 @@ async function mb5bSo(ky,btn){
   else{_cs.mb=r.j;_cs.mbLoi='';
     for(const c of _cs.ds){const sk=r.j.so[c.plant_code+'|'+c.sloc_code];if(!sk)continue;
       const lech=csSoSanh(c,sk,!!(_cs.z55&&_cs.z55.post));
-      try{await sb.from('cl_chot').update({mb5b:{luc:r.j.luc,file:r.j.ten_file,so_lech:lech.length,lech:lech.slice(0,300)},mb5b_at:new Date().toISOString()}).eq('id',c.id);}catch(e){}}}
+      try{const ru=await sb.from('cl_chot').update({mb5b:{luc:r.j.luc,file:r.j.ten_file,so_lech:lech.length,lech:lech.slice(0,300)},mb5b_at:new Date().toISOString()}).eq('id',c.id).select('id');
+        if(ru.error||!ru.data||!ru.data.length)(_cs.mbLuuLoi=_cs.mbLuuLoi||[]).push(c.plant_code+'-'+c.sloc_code);}catch(e){(_cs.mbLuuLoi=_cs.mbLuuLoi||[]).push(c.plant_code+'-'+c.sloc_code);}}
+    if(_cs.mbLuuLoi&&_cs.mbLuuLoi.length){errBox(L('Chưa lưu được kết quả MB5B lên máy chủ'),[L('Số so sánh vẫn hiện trên màn này, nhưng các kho sau CHƯA lưu lên máy chủ (máy khác sẽ không thấy):')+' '+_cs.mbLuuLoi.join(', ')],'Bảng: cl_chot');_cs.mbLuuLoi=[];}}
   renderView();
 }
 async function mb5bAp(k,c,sapKho,z55Post,n,mb,btn){
@@ -13683,7 +13705,7 @@ function renderCountSheet(v){
     if(!counting.tuan){
     if(!plantMaterials[counting.plant])plantMaterials[counting.plant]=[];
     if(!plantMaterials[counting.plant].includes(c)){plantMaterials[counting.plant].push(c);
-      if(sb)sb.from('plant_materials').upsert({plant_code:counting.plant,code:c}).then(({error})=>{if(error)console.error('plant_materials',error);});}
+      if(sb)sb.from('plant_materials').upsert({plant_code:counting.plant,code:c}).then(({error})=>{if(error){console.error('plant_materials',error);errBox('Chưa thêm được mã vào danh mục kho',['Mã <b>'+c+'</b> vẫn đếm được ở lần này nhưng <b>chưa vào danh mục kho</b> trên máy chủ. Báo kế toán / admin.'],'Bảng: plant_materials'+NL+(error.message||''));}});}
     }
     log(counting.tuan?'Thêm mã khi kiểm kê tuần (không vào danh mục)':'Thêm mã chưa có trên kho khi kiểm kê',c+' · '+picked.name+' · '+whName(counting.plant,counting.sloc));
     arMsg.innerHTML='<span style="color:var(--green)">✓ Đã thêm <b>'+picked.name+'</b> vào danh sách — dùng ô tìm bên dưới để nhập số</span>';
@@ -17166,7 +17188,7 @@ function dcNhapKho(v){
     hg['!cols']=[{wch:90}];
     const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'NhapKho');XLSX.utils.book_append_sheet(wb,hg,'HuongDan');
     XLSX.writeFile(wb,'Mau_nhap_kho_'+plantSel.value+'_'+slocSel.value+'.xlsx');toast(L('Đã tải file mẫu nhập kho'));
-  }catch(e){console.error(e);toast('Lỗi tạo file mẫu');}};
+  }catch(e){console.error(e);errBox('Chưa tạo được file mẫu nhập kho',['File mẫu <b>chưa được tải về</b>. Thử lại; vẫn lỗi thì gửi nội dung lỗi cho admin.'],String(e&&e.stack||e&&e.message||e));}};
   xIn.onchange=()=>{const f=xIn.files[0];if(!f)return;xPrev.innerHTML='';
     readSheetRows(f,rows=>{
       const kq=nkDocExcel(rows,plantSel.value,slocSel.value,_isoNgay(new Date()));   // dòng trống ngày = ngày nạp file (30/10/2026)
@@ -18127,8 +18149,8 @@ async function deleteSubmission(s,cb){
   if(!confirm(subDeleteImpactText(s)))return;
   // Xóa trên máy chủ TRƯỚC rồi mới sửa RAM: RLS chặn thì không báo thành công giả nữa
   const r=await dbDel('submissions',{id:s.id});
-  if(!r.ok){toast('Máy chủ báo lỗi — phiếu CHƯA bị xóa. Xem Console để biết chi tiết.');return;}
-  if(r.count===0){toast('Máy chủ từ chối xóa phiếu. Phiếu vẫn còn — dùng "↩ Hủy duyệt (mở lại kỳ)" để mở khóa ngay.');return;}
+  if(!r.ok){errBox('Phiếu CHƯA bị xóa',['Máy chủ báo lỗi nên phiếu <b>'+s.id+'</b> vẫn còn nguyên.'],'Bảng: submissions · xoá '+s.id);return;}
+  if(r.count===0){errBox('Phiếu CHƯA bị xóa',['Máy chủ từ chối xóa phiếu <b>'+s.id+'</b> — phiếu vẫn còn.','Dùng <b>↩ Hủy duyệt (mở lại kỳ)</b> để mở khóa ngay.'],'Bảng: submissions · 0 dòng');return;}
   submissions=submissions.filter(x=>x.id!==s.id);
   if(opFromThis&&hasPrev){const _m={items:{...s.prevOpening.items},fromId:s.prevOpening.fromId,at:s.prevOpening.at,by:s.prevOpening.by};
     const _o=await dbUpsertOpening(s.plant,s.sloc,_m);
@@ -18156,8 +18178,8 @@ async function unapproveSubmission(s,cb){
   t+='\nKhông có dữ liệu nào bị xóa hẳn. Bấm OK để hủy duyệt.';
   if(!confirm(t))return;
   const r=await dbUpd('submissions',{id:s.id},{status:'Chờ duyệt',approved_by:null,approved_at:null});
-  if(!r.ok){toast('Máy chủ báo lỗi — phiếu CHƯA đổi. Xem Console.');return;}
-  if(r.count===0){toast('Máy chủ từ chối cập nhật — phiếu vẫn đang duyệt. Báo kế toán xử lý.');return;}
+  if(!r.ok){errBox('Phiếu CHƯA được mở lại',['Máy chủ báo lỗi nên phiếu <b>'+s.id+'</b> vẫn ở trạng thái Đã duyệt.'],'Bảng: submissions · cập nhật '+s.id);return;}
+  if(r.count===0){errBox('Phiếu CHƯA được mở lại',['Máy chủ từ chối cập nhật — phiếu <b>'+s.id+'</b> vẫn đang ở trạng thái Đã duyệt.','Báo kế toán xử lý.'],'Bảng: submissions · 0 dòng');return;}
   s.status='Chờ duyệt';s.approvedBy=null;s.approvedAt=null;
   if(opFromThis&&hasPrev){const _m={items:{...s.prevOpening.items},fromId:s.prevOpening.fromId,at:s.prevOpening.at,by:s.prevOpening.by};
     const _o=await dbUpsertOpening(s.plant,s.sloc,_m);
@@ -20295,11 +20317,11 @@ function openUserDrawer(view,p){
     /* Xoá hồ sơ phải kiểm số dòng thật; trượt thì trả lại quyền kho đã gỡ (rà soát 26/10/2026) — trước đây gỡ kho rồi
        xoá hồ sơ không kiểm, máy chủ chặn thì báo "Đã xóa" mà hồ sơ vẫn kích hoạt và mất hết kho. */
     let cu=[];try{const r0=await sb.from('user_plants').select('user_id,plant_code,sloc_code').eq('user_id',p.id);cu=(r0&&r0.data)||[];}catch(e){}
-    try{await sb.from('user_plants').delete().eq('user_id',p.id);}catch(e){}
+    let _goKho=true;try{const rd=await sb.from('user_plants').delete().eq('user_id',p.id);if(rd&&rd.error)_goKho=false;}catch(e){_goKho=false;}
     let rr;try{rr=await sb.from('profiles').delete().eq('id',p.id).select();}catch(e){rr={error:e};}
     if(rr.error||!Array.isArray(rr.data)||!rr.data.length){
-      if(cu.length){try{await sb.from('user_plants').insert(cu);}catch(e){}}
-      errBox('Không xóa được người dùng',['Hồ sơ <b>vẫn còn</b> — máy chủ chưa cho xóa.','Quyền kho của người này đã được trả lại như cũ.'],'Bảng: profiles'+NL+((rr.error&&rr.error.message)||'0 dòng'));return;}
+      let _traKho=true;if(cu.length&&_goKho){try{const ri=await sb.from('user_plants').insert(cu);if(ri&&ri.error)_traKho=false;}catch(e){_traKho=false;}}
+      errBox('Không xóa được người dùng',['Hồ sơ <b>vẫn còn</b> — máy chủ chưa cho xóa.',(_traKho?'Quyền kho của người này đã được trả lại như cũ.':'<b>CHƯA trả lại được quyền kho</b> cho người này ('+cu.length+' kho) — vào Phân quyền tick lại kho cho họ.')],'Bảng: profiles'+NL+((rr.error&&rr.error.message)||'0 dòng'));return;}
     delete userPlants[p.id];profiles=profiles.filter(x=>x.id!==p.id);log('Xóa người dùng',p.email||p.id);userEdit=null;toast('Đã xóa');renderView();
   };
   ov.appendChild(dr);view.appendChild(ov);
@@ -20524,7 +20546,7 @@ async function luuTenEn(m,ten,o){
       ],'Bảng: materials'+NL+(r.error.message||''));
       return;
     }
-  }catch(e){m.nameEn=cu;if(o)o.value=cu;toast('Chưa lưu được — kiểm tra mạng');return;}
+  }catch(e){m.nameEn=cu;if(o)o.value=cu;errBox('Chưa lưu được tên tiếng Anh',['Tên của mã <b>'+escHtml(m.code||'')+'</b> vẫn là tên cũ. Kiểm tra mạng rồi nhập lại.'],String(e&&e.message||e));return;}
   if(o){o.style.borderColor='var(--green)';setTimeout(()=>{o.style.borderColor='';},900);}
 }
 /* Nạp hàng loạt từ Excel: khớp theo MÃ HÀNG, không khớp theo tên.
@@ -21041,7 +21063,7 @@ async function sendTeamsText(text){
   const cfg=getCfg();if(!cfg.teams){toast('Chưa cấu hình link Teams (vào Cài đặt AI)');return false;}
   try{await fetch(cfg.teams,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:text});
     toast('Đã gửi tới Teams — kiểm tra channel');log('Gửi báo cáo Teams',(text||'').slice(0,60));return true;
-  }catch(e){toast('Lỗi gửi Teams: '+e.message);return false;}
+  }catch(e){errBox('Chưa gửi được tin tới Teams',['Báo cáo <b>chưa tới Teams</b>. Kiểm tra mạng và link Teams trong Cài đặt AI rồi gửi lại.'],String(e&&e.message||e));return false;}
 }
 async function genReport(kind,extra){
   const cfg=getCfg();
