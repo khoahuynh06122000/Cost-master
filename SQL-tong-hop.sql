@@ -833,3 +833,75 @@ select count(*) from pg_policies where tablename = 'cl_file_final';   -- phải 
 alter table public.push_subs add column if not exists loai_may text;   -- 'mobi' | 'pc'
 alter table public.push_subs add column if not exists mo_ta   text;   -- VD 'Android · Chrome · app cài'
 select count(*) from information_schema.columns where table_name='push_subs' and column_name in ('loai_may','mo_ta');   -- phải ra 2
+
+-- ================== PHẦN 62 — RÀO TÀI KHOẢN CHƯA DUYỆT + CHỐNG TỰ NÂNG QUYỀN (14/12/2026) ============
+-- Vì sao: máy chủ đang cho TỰ ĐĂNG KÝ và KHÔNG cần xác nhận email (mailer_autoconfirm = true). Người lạ đăng ký là có
+-- phiên đăng nhập thật + tự đặt được mã PIN lần đầu -> qua được cổng PIN -> đọc được mọi bảng có policy "authenticated
+-- using (true)" (chữ ký mẫu, sổ điều chuyển, lệch cần xử lý…). Phần này:
+--   A. Cổng "tài khoản phải ĐANG HOẠT ĐỘNG" (RESTRICTIVE) cho mọi bảng có RLS — trừ profiles / bảng kín / nhật ký lỗi.
+--   B. Rào bảng profiles: chỉ admin (hoặc giám sát duyệt nhân viên / bếp trưởng) đổi được vai, trạng thái;
+--      chỉ admin gắn mã nhân viên; không ai tự đổi tên / email sau khi đã được duyệt; đăng ký mới luôn là 'pending'.
+-- Không đụng dữ liệu nào. Hoàn tác ở cuối phần.
+
+create or replace function public.tk_hoat_dong() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.profiles where id = auth.uid() and status = 'active')
+$$;
+revoke all on function public.tk_hoat_dong() from public, anon;
+grant execute on function public.tk_hoat_dong() to authenticated;
+
+do $$
+declare t record;
+begin
+  for t in select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+           where n.nspname = 'public' and c.relkind = 'r' and c.relrowsecurity
+             and c.relname not in ('profiles', 'user_pin', 'user_pin_mo', 'bao_mat_cau_hinh', 'loi_app', 'egress_ngay')
+  loop
+    execute format('drop policy if exists tk_cong on public.%I', t.relname);
+    execute format('create policy tk_cong on public.%I as restrictive for all to authenticated using ((select public.tk_hoat_dong())) with check ((select public.tk_hoat_dong()))', t.relname);
+  end loop;
+end $$;
+
+create or replace function public.profiles_rao() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare vai text; tt text;
+begin
+  -- khoá service role (agent, /api) và SQL Editor (không có người đăng nhập) được làm mọi thứ
+  if auth.uid() is null or coalesce(auth.jwt() ->> 'role', '') = 'service_role' then return new; end if;
+  select role, status into vai, tt from public.profiles where id = auth.uid();
+  if vai = 'admin' and tt = 'active' then return new; end if;
+  if tg_op = 'INSERT' then
+    if coalesce(new.status, 'pending') <> 'pending' or new.role in ('admin', 'ketoan_vien', 'ketoan_dl', 'giam_sat') or new.ma_nv is not null then
+      raise exception 'Không được tự đặt vai / trạng thái / mã nhân viên khi đăng ký' using errcode = '42501';
+    end if;
+    return new;
+  end if;
+  -- UPDATE
+  if new.ma_nv is distinct from old.ma_nv then
+    raise exception 'Chỉ quản trị viên gắn được mã nhân viên' using errcode = '42501';
+  end if;
+  if old.status = 'active' and (new.full_name is distinct from old.full_name or new.email is distinct from old.email) then
+    raise exception 'Không tự đổi tên / email sau khi đã được duyệt — nhờ quản trị viên' using errcode = '42501';
+  end if;
+  if new.role is distinct from old.role or new.status is distinct from old.status then
+    -- giám sát đang hoạt động duyệt / từ chối nhân viên, bếp trưởng (không đụng được vai quản lý, không tự duyệt mình)
+    if vai = 'giam_sat' and tt = 'active' and new.id <> auth.uid()
+       and coalesce(old.role, '') not in ('admin', 'ketoan_vien', 'ketoan_dl', 'giam_sat')
+       and coalesce(new.role, '') in ('', 'nhan_vien', 'bep_truong') then
+      return new;
+    end if;
+    raise exception 'Không có quyền đổi vai / trạng thái tài khoản' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+drop trigger if exists profiles_rao on public.profiles;
+create trigger profiles_rao before insert or update on public.profiles for each row execute function public.profiles_rao();
+
+-- KIỂM: phải ra 2 dòng (số bảng có cổng tk_cong >= 30, và trigger profiles_rao)
+select 'so bang co cong tai khoan hoat dong' as muc, count(*)::text as kq from pg_policies where policyname = 'tk_cong'
+union all select 'trigger profiles_rao', count(*)::text from pg_trigger where tgname = 'profiles_rao';
+
+-- HOÀN TÁC (chỉ chạy khi cần gỡ):
+-- do $$ declare t record; begin for t in select tablename from pg_policies where policyname='tk_cong' loop
+--   execute format('drop policy tk_cong on public.%I', t.tablename); end loop; end $$;
+-- drop trigger if exists profiles_rao on public.profiles;
