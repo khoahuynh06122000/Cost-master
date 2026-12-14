@@ -787,3 +787,43 @@ select count(*) from pg_policies where tablename = 'cl_chot';   -- phải ra 4
 -- ============================================================
 alter table public.cl_chot add column if not exists chot_ton jsonb;
 select count(*) from information_schema.columns where table_name = 'cl_chot' and column_name = 'chot_ton';   -- phải ra 1
+
+-- ============================================================
+-- PHẦN 60 — FILE CHỐT CUỐI CÙNG TỪNG KHO (14/12/2026, bản 1412-05)
+-- Sau Bước 7 (chốt tồn) agent trên máy anh Khoa dựng file chênh lệch final (số đã chốt + thẩm định + chốt tồn),
+-- app tải lên đây để lưu bằng chứng cho BKS. Bảng riêng — KHÔNG để file trong cl_chot (mỗi lần tải cl_chot sẽ kéo cả file).
+-- Đọc: admin + kế toán; ghi: admin. Chạy lại an toàn.
+-- ============================================================
+create table if not exists public.cl_file_final (
+  id          text primary key,              -- = cl_kho.id
+  period      text not null,
+  plant_code  text not null,
+  sloc_code   text not null,
+  ten_file    text not null,
+  du_lieu     text not null,                 -- base64 của file .xlsx
+  bam         text,                          -- mã băm số liệu bản chốt lúc dựng (app so để biết file đã cũ)
+  kich_thuoc  integer,
+  tao_by      text,
+  tao_at      timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create index if not exists cl_file_final_ky_idx on public.cl_file_final (period);
+alter table public.cl_file_final enable row level security;
+do $$
+begin
+  execute 'drop policy if exists clf_doc on public.cl_file_final';
+  execute 'create policy clf_doc on public.cl_file_final for select to authenticated using (public.is_privileged())';
+  execute 'drop policy if exists clf_admin on public.cl_file_final';
+  execute 'create policy clf_admin on public.cl_file_final for all to authenticated
+    using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = ''admin'' and p.status = ''active''))
+    with check (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = ''admin'' and p.status = ''active''))';
+  execute 'drop policy if exists pin_cong on public.cl_file_final';
+  execute 'create policy pin_cong on public.cl_file_final as restrictive for all to authenticated using ((select public.pin_mo())) with check ((select public.pin_mo()))';
+  execute 'drop policy if exists ver_cong on public.cl_file_final';
+  execute 'create policy ver_cong on public.cl_file_final as restrictive for all to authenticated using ((select public.ver_ok())) with check ((select public.ver_ok()))';
+end $$;
+create or replace function public.cl_file_final_cham() returns trigger language plpgsql as $fn$
+begin new.updated_at := now(); return new; end $fn$;
+drop trigger if exists cl_file_final_cham on public.cl_file_final;
+create trigger cl_file_final_cham before update on public.cl_file_final for each row execute function public.cl_file_final_cham();
+select count(*) from pg_policies where tablename = 'cl_file_final';   -- phải ra 4
