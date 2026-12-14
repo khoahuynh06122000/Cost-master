@@ -2751,7 +2751,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1412-06';
+const APP_VER='1412-07';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -20574,7 +20574,7 @@ function isStandalone(){
 }
 function isIOS(){return /iphone|ipad|ipod/i.test(navigator.userAgent);}
 function showInstallBar(){
-  if(isStandalone()||document.getElementById('installBar'))return;
+  if(isStandalone()||_gateMo||document.getElementById('installBar'))return;
   try{if(localStorage.getItem(PWA_DISMISS))return;}catch(e){}
   if(!deferredPrompt&&!isIOS())return;          // trình duyệt chưa cho cài thì không quấy
   const bar=document.createElement('div');bar.className='install-bar';bar.id='installBar';
@@ -20591,8 +20591,8 @@ function showInstallBar(){
   b2.onclick=()=>{try{localStorage.setItem(PWA_DISMISS,'1');}catch(e){}bar.remove();};
   row.appendChild(b2);bar.appendChild(row);document.body.appendChild(bar);
 }
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;if(session)showInstallBar();});
-window.addEventListener('appinstalled',()=>{const b=document.getElementById('installBar');if(b)b.remove();toast('✓ Đã thêm Kiểm kê F&B vào màn hình chính');});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;if(_gateMo&&_gateVe){_gateVe();return;}if(session)showInstallBar();});
+window.addEventListener('appinstalled',()=>{const b=document.getElementById('installBar');if(b)b.remove();_daCai=true;if(_gateMo&&_gateVe)_gateVe();toast('✓ Đã thêm Kiểm kê F&B vào màn hình chính');});
 
 /* ---- BẮT BUỘC CÀI APP + BẬT THÔNG BÁO (Khoa 14/12/2026: "áp chế họ phải tải về cả mobi lẫn PC để 100% có thông báo") ----
    Mọi vai trừ admin: mỗi máy đăng nhập phải (1) mở bằng app đã cài, (2) cho phép thông báo, (3) đăng ký máy lên máy chủ.
@@ -20606,20 +20606,36 @@ async function trangThaiThongBao(){
   if(hoTro&&quyen==='granted'){try{const reg=await navigator.serviceWorker.ready;dk=!!(await reg.pushManager.getSubscription());}catch(e){}}
   return {hoTro,cai,quyen,dk,ios:isIOS(),trongApp:trinhDuyetTrongApp()};
 }
-let _gateMo=false;
+let _gateMo=false,_gateVe=null,_daCai=false;
+/* Mũi tên chỉ đúng nút Chia sẻ của iPhone/iPad (Safari: giữa thanh dưới trên iPhone, góc trên phải trên iPad; Chrome iOS: góc trên phải). */
+function chiNutChiaSe(){
+  if(document.getElementById('kkChiaSe'))return;
+  const u=navigator.userAgent||'',ipad=/iPad/.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),crios=/CriOS/.test(u);
+  const tren=ipad||crios;
+  const d=document.createElement('div');d.id='kkChiaSe';
+  d.style.cssText='position:fixed;z-index:995;left:0;right:0;display:flex;flex-direction:column;align-items:'+(tren?'flex-end':'center')+';pointer-events:none;padding:0 14px;'+(tren?'top:calc(env(safe-area-inset-top,0px) + 4px)':'bottom:calc(env(safe-area-inset-bottom,0px) + 4px)');
+  const t=document.createElement('div');t.textContent=L('Bấm nút Chia sẻ')+' (□↑)';
+  t.style.cssText='background:#E89217;color:#2A1A00;font-weight:800;font-size:15px;padding:8px 14px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.35)';
+  const a=document.createElement('div');a.textContent=tren?'▲':'▼';a.style.cssText='color:#E89217;font-size:34px;line-height:1;animation:kkNay 1s ease-in-out infinite;text-shadow:0 2px 6px rgba(0,0,0,.4)';
+  if(tren){d.appendChild(a);d.appendChild(t);}else{d.appendChild(t);d.appendChild(a);}
+  if(!document.getElementById('kkNayCss')){const st=document.createElement('style');st.id='kkNayCss';st.textContent='@keyframes kkNay{0%,100%{transform:translateY(0)}50%{transform:translateY('+(tren?'-':'')+'8px)}}@media (prefers-reduced-motion:reduce){#kkChiaSe div{animation:none!important}}';document.head.appendChild(st);}
+  document.body.appendChild(d);
+}
 async function batBuocCaiApp(){
   if(!session||session.role==='admin'||_gateMo)return;
-  if(!mangOK||(typeof navigator!=='undefined'&&navigator.onLine===false))return;
+  if((!mangOK||(typeof navigator!=='undefined'&&navigator.onLine===false))&&!(isIOS()&&!isStandalone()))return;   // iPhone chưa thêm MH chính thì chặn cả khi mất mạng
   let t=await trangThaiThongBao();
   if(t.cai&&t.quyen==='granted'&&t.dk){ensurePushSub();return;}
   if(t.cai&&!t.hoTro)return;   // máy không hỗ trợ thông báo — không chặn (admin thấy ở danh sách thiết bị)
   _gateMo=true;
+  {const ib=document.getElementById('installBar');if(ib)ib.remove();}
+  if(!t.cai&&!t.ios&&!deferredPrompt){for(let i=0;i<8&&!deferredPrompt;i++)await new Promise(r=>setTimeout(r,500));}
   const bg=el('div','kyso-bg');bg.style.zIndex='990';const m=el('div','kyso');bg.appendChild(m);
   const h=el('div','kyso-h');const tt=el('div');tt.appendChild(el('div','kyso-e',L('Bắt buộc')));const t2=el('div','kyso-t');t2.textContent=L('Cài app & bật thông báo');tt.appendChild(t2);h.appendChild(tt);m.appendChild(h);
   const b=el('div','kyso-b');m.appendChild(b);document.body.appendChild(bg);
   const ve=async()=>{
-    t=await trangThaiThongBao();b.innerHTML='';
-    if(t.cai&&t.quyen==='granted'&&t.dk){const r=await ensurePushSub();if(r.ok){bg.remove();_gateMo=false;toast(L('✓ Máy này đã nhận được thông báo của app'));return;}}
+    t=await trangThaiThongBao();b.innerHTML='';const cs=document.getElementById('kkChiaSe');if(cs)cs.remove();
+    if(t.cai&&t.quyen==='granted'&&t.dk){const r=await ensurePushSub();if(r.ok){bg.remove();_gateMo=false;_gateVe=null;toast(L('✓ Máy này đã nhận được thông báo của app'));return;}}
     const p=el('div','kyso-phu');p.textContent=L('Kế toán gửi việc cần làm (bảng chênh lệch, phiếu chờ duyệt, lệch cần xử lý) qua thông báo. Mỗi máy Anh/Chị dùng — điện thoại lẫn máy tính — đều phải cài app và bật thông báo, nếu không sẽ bỏ sót việc.');b.appendChild(p);
     const buoc=(ok,ten,huongDan,nut)=>{const d=el('div','cl-dx');d.style.marginTop='8px';const hd=el('div');const bb=el('b');bb.textContent=(ok?'✅ ':'○ ')+ten;hd.appendChild(bb);d.appendChild(hd);
       if(!ok&&huongDan){const x=el('div','cell-sub');x.textContent=huongDan;d.appendChild(x);}if(!ok&&nut)d.appendChild(nut);b.appendChild(d);};
@@ -20627,10 +20643,13 @@ async function batBuocCaiApp(){
     // 1. cài app
     let nutCai=null,hdCai='';
     if(!t.cai){
-      if(deferredPrompt){nutCai=el('button','btn btn-primary btn-sm','⬇ '+L('Cài app ngay'));nutCai.type='button';
-        nutCai.onclick=async()=>{const d=deferredPrompt;deferredPrompt=null;try{d.prompt();await d.userChoice;}catch(e){}ve();};
-        hdCai=L('Bấm nút dưới. Cài xong, mở app Kiểm kê F&B từ màn hình chính / Start menu (đóng tab trình duyệt này).');}
-      else if(t.ios)hdCai=L('Trên iPhone/iPad dùng Safari: bấm nút Chia sẻ (ô vuông mũi tên lên) → "Thêm vào MH chính" → Thêm. Rồi mở app Kiểm kê F&B từ màn hình chính và đăng nhập.');
+      if(_daCai)hdCai=L('Đã cài xong. Đóng trình duyệt này, mở app Kiểm kê F&B từ màn hình chính / Start menu rồi đăng nhập lại.');
+      else if(deferredPrompt){nutCai=el('button','btn btn-primary','⬇ '+L('Cài app ngay (1 chạm)'));nutCai.type='button';nutCai.style.cssText='width:100%;margin-top:8px;height:48px;font-size:16px';
+        nutCai.onclick=async()=>{const d=deferredPrompt;deferredPrompt=null;let ok=false;try{d.prompt();const c=await d.userChoice;ok=c&&c.outcome==='accepted';}catch(e){}if(ok)_daCai=true;ve();};
+        hdCai=L('Bấm nút dưới → Cài đặt. Cài xong, mở app Kiểm kê F&B từ màn hình chính / Start menu (đóng tab trình duyệt này).');}
+      else if(t.ios){chiNutChiaSe();hdCai=/CriOS/.test(navigator.userAgent||'')
+        ?L('Trên iPhone, Chrome: bấm nút Chia sẻ ở góc trên phải (mũi tên đang chỉ) → kéo xuống chọn "Thêm vào MH chính" → Thêm. Rồi mở app Kiểm kê F&B từ màn hình chính và đăng nhập.')
+        :L('Bấm nút Chia sẻ (ô vuông mũi tên lên — mũi tên cam đang chỉ) → kéo xuống chọn "Thêm vào MH chính" → Thêm. Rồi mở app Kiểm kê F&B từ màn hình chính và đăng nhập. Chưa thêm thì không dùng được app.');}
       else if(/Android/i.test(navigator.userAgent||''))hdCai=L('Trong Chrome: bấm ⋮ góc trên → "Cài đặt ứng dụng" / "Thêm vào màn hình chính". Đã cài rồi thì mở app từ màn hình chính, không mở bằng trình duyệt.');
       else hdCai=L('Trên máy tính (Chrome / Edge): bấm biểu tượng cài đặt ở cuối thanh địa chỉ (màn hình có mũi tên) → Cài đặt. Đã cài rồi thì mở app Kiểm kê F&B từ Start menu / màn hình.');}
     buoc(t.cai,L('Mở bằng app đã cài'),hdCai,nutCai);
@@ -20651,8 +20670,9 @@ async function batBuocCaiApp(){
     if(t.cai&&!t.hoTro){const n=el('button','btn btn-ghost btn-sm',L('Dùng tạm (máy không hỗ trợ)'));n.type='button';n.style.marginTop='10px';
       n.onclick=()=>{bg.remove();_gateMo=false;};b.appendChild(n);}
     const kt=el('button','btn btn-ghost btn-sm','↻ '+L('Kiểm tra lại'));kt.type='button';kt.style.marginTop='10px';kt.onclick=()=>ve();b.appendChild(kt);
-    const dx=el('button','btn btn-ghost btn-sm',L('Đăng xuất'));dx.type='button';dx.style.cssText='margin-top:10px;margin-left:8px';dx.onclick=()=>{bg.remove();_gateMo=false;doLogout();};b.appendChild(dx);
+    const dx=el('button','btn btn-ghost btn-sm',L('Đăng xuất'));dx.type='button';dx.style.cssText='margin-top:10px;margin-left:8px';dx.onclick=()=>{bg.remove();const cs2=document.getElementById('kkChiaSe');if(cs2)cs2.remove();_gateMo=false;_gateVe=null;doLogout();};b.appendChild(dx);
   };
+  _gateVe=ve;
   await ve();
 }
 
