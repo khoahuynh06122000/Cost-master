@@ -2954,7 +2954,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1412-14';
+const APP_VER='1412-15';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -7539,12 +7539,15 @@ function vcChart(host){
   host.innerHTML=s+'</svg>';
   return v.reduce((a,b)=>a+b,0);
 }
-/* iPhone/iPad không tự đổi biểu tượng app đã thêm vào màn hình chính — nhắc một lần (14/12/2026) */
+/* Logo mới (14/12/2026): máy không tự đổi biểu tượng NGOÀI app (màn hình chính iPhone, ghim taskbar Windows) — nhắc một lần trên mọi máy đã cài */
 function nhacLogoIOS(){try{
-  const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const cai=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
-  if(!ios||!cai||localStorage.getItem('kk_logo_a_bao'))return;localStorage.setItem('kk_logo_a_bao','1');
-  errBox('✓ App đã đổi logo mới',['iPhone không tự đổi biểu tượng ngoài màn hình chính. Muốn thấy logo mới: giữ biểu tượng app cũ → Xoá khỏi màn hình chính (không mất dữ liệu), rồi mở Safari vào app → nút Chia sẻ → Thêm vào MH chính.','Bên trong app đã là logo mới, không cần làm gì thêm nếu anh/chị không cần đổi biểu tượng ngoài.']);
+  if(!cai||localStorage.getItem('kk_logo_a_bao'))return;localStorage.setItem('kk_logo_a_bao','1');
+  const ua=navigator.userAgent,ios=/iP(hone|ad|od)/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),adr=/Android/i.test(ua);
+  const cach=ios?'iPhone / iPad: giữ biểu tượng app cũ → Xoá khỏi màn hình chính (không mất dữ liệu) → mở Safari vào app → nút Chia sẻ → Thêm vào MH chính.'
+    :adr?'Android: máy tự đổi biểu tượng trong 1–2 ngày. Muốn đổi ngay: gỡ biểu tượng app cũ → mở Chrome vào app → menu ⋮ → Cài đặt ứng dụng / Thêm vào màn hình chính.'
+    :'Máy tính: biểu tượng ghim dưới thanh taskbar không tự đổi. Bấm chuột phải biểu tượng cũ dưới taskbar → Bỏ ghim (Unpin), rồi trong cửa sổ app bấm nút ⋯ góc trên phải → Ghim vào thanh tác vụ (Pin to taskbar).';
+  errBox('✓ App đã đổi logo mới',[cach,'Không bắt buộc — bên trong app đã là logo mới. Chỉ làm nếu muốn biểu tượng bên ngoài cũng đổi.']);
 }catch(e){}}
 function renderViec(v){
   setTimeout(nhacLogoIOS,1500);
