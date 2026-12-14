@@ -405,7 +405,7 @@
   .chart{display:block;margin:0 auto;height:auto}
   /* Màn rộng: giữ nội dung trong một cột đọc được thay vì kéo hết 1600px */
   #view{max-width:1060px;margin:0 auto}
-  #view.wide{max-width:1320px}
+  #view.wide{max-width:1480px}
   @media (max-width:1240px){#view,#view.wide{max-width:100%}}
   /* .content KHONG duoc la vung cuon, neu khong .sticky-actions se khong dinh duoc day man:
      sticky bam theo vung cuon gan nhat, ma .content cao bang noi dung nen khong bao gio cuon.
@@ -2954,7 +2954,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1412-16';
+const APP_VER='1412-17';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -7592,7 +7592,7 @@ function renderView(){
     if(_k!==_veTabCu){_veTabCu=_k;v.classList.remove('vao');void v.offsetWidth;v.classList.add('vao');
       window._vaoDen=Date.now()+950;clearTimeout(window._vaoT);window._vaoT=setTimeout(()=>{v.classList.remove('vao');v.querySelectorAll('[data-tr]').forEach(x=>x.removeAttribute('data-tr'));},950);}
     else if(!(window._vaoDen>Date.now()))v.classList.remove('vao');}  /* màn tải xong trong lúc đang trồi (VD danh bạ) vẫn trồi tiếp */
-  v.classList.toggle('wide',activeTab==='dieuhanh'||activeTab==='phantich'||activeTab==='kiemsoat'||activeTab==='ruiro'||(activeTab==='users'&&hubOpen['users']==='tree'));
+  v.classList.toggle('wide',activeTab==='viec'||activeTab==='dieuhanh'||activeTab==='phantich'||activeTab==='kiemsoat'||activeTab==='ruiro'||(activeTab==='users'&&hubOpen['users']==='tree'));
   $('#pageTitle').textContent=TABS[activeTab].title;
   // location chip
   const lc=$('#locChip');
