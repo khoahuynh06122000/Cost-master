@@ -2364,6 +2364,33 @@ html:not(.dark) .le-hat{background:#fff;box-shadow:0 0 0 1px rgba(110,160,190,.5
 .le-long{position:absolute;top:0;width:22px;height:40px;transform-origin:50% 0;animation:leDu 3.2s ease-in-out infinite}
 @keyframes leDu{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
 @media (prefers-reduced-motion:reduce){.le-hat,.le-xe,.le-qua,.le-mai,.le-long,.dong-ho b i,.px-a,.px-b,.px-nhun{animation:none!important}.le-xe,.le-qua{display:none}}
+
+/* ===== HIỆU ỨNG MÙA LỄ Ở MÉP TRÊN KHUNG CHÍNH (14/12/2026) — Noel "Frost & Snow Dust", Tết "hoa mai". 100% CSS, chỉ transform/opacity ===== */
+.hk-khung{position:relative}
+#app .stats.hk-khung,#app .card.hk-khung{overflow:visible}
+.hk-dai{position:absolute;left:0;right:0;bottom:100%;height:76px;overflow:hidden;pointer-events:none;contain:layout paint;z-index:3;transition:opacity .2s;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 22%,#000 82%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0%,#000 22%,#000 82%,transparent 100%)}
+.hk-hat{position:absolute;top:-6px;border-radius:50%;background:#fff;will-change:transform;animation:hkRoi var(--d,9s) linear infinite;animation-delay:var(--dl,0s)}
+@keyframes hkRoi{0%{transform:translate3d(0,0,0)}50%{transform:translate3d(var(--gio,0px),40px,0)}100%{transform:translate3d(0,86px,0)}}
+.hk-hat.gan{box-shadow:0 0 2px 0.5px rgba(255,255,255,.9)}
+html:not(.dark) .hk-noel .hk-hat{box-shadow:0 0 0 0.8px rgba(120,175,210,.45),0 1px 3px rgba(70,130,170,.35)}
+.hk-tet .hk-hat{border-radius:60% 0 60% 0}
+.hk-vien{position:absolute;left:0;right:0;top:-1px;height:2px;pointer-events:none;z-index:3;transition:opacity .2s;border-radius:2px}
+.hk-noel .hk-vien{background:linear-gradient(90deg,transparent 4%,rgba(255,255,255,.9) 30%,rgba(186,230,253,.75) 55%,rgba(255,255,255,.85) 78%,transparent 96%)}
+html:not(.dark) .hk-noel .hk-vien{box-shadow:0 1px 2px rgba(90,150,185,.35)}
+.hk-tet .hk-vien{background:linear-gradient(90deg,transparent 4%,rgba(255,215,100,.95) 30%,rgba(230,70,70,.7) 55%,rgba(255,215,100,.9) 78%,transparent 96%)}
+.hk-dong{position:absolute;top:-5px;width:44px;height:8px;pointer-events:none;z-index:3;transition:opacity .2s}
+.hk-dong.t{left:12px}.hk-dong.p{right:12px;transform:scaleX(-1)}
+html:not(.dark) .hk-dong{filter:drop-shadow(0 1px 1px rgba(80,140,175,.4))}
+.hk-nut{position:absolute;top:-13px;right:16px;z-index:4;font-size:11px;font-weight:700;line-height:1;padding:5px 10px;border-radius:20px;border:1px solid var(--gd-top-line);
+  background:var(--gd-top);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:var(--ink);opacity:0;transform:translateY(3px);transition:opacity .25s,transform .3s var(--ra);cursor:pointer;white-space:nowrap}
+.hk-khung:hover>.hk-nut,.hk-nut:focus-visible{opacity:1;transform:none}
+.hk-khung.hk-tat>.hk-dai,.hk-khung.hk-tat>.hk-vien,.hk-khung.hk-tat>.hk-dong{opacity:0}
+.hk-khung.hk-tat>.hk-nut{opacity:.55;transform:none;padding:4px 7px;font-size:12px}
+.hk-khung.hk-tat>.hk-nut:hover{opacity:1}
+@media (pointer:coarse){.hk-nut{opacity:.8;transform:none}}
+.tab-an .hk-hat,.tab-an .le-trang *{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){.hk-dai{display:none}}
 </style>
 <script>try{if(localStorage.getItem('appDark')==='1')document.documentElement.classList.add('dark');}catch(e){}</script>
 </head>
@@ -2989,7 +3016,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1412-18';
+const APP_VER='1412-19';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -7306,7 +7333,7 @@ function veLe(){
   const r=(a,b)=>a+Math.random()*(b-a);let h='';
   if(le==='noel'){
     h+='<svg class="le-tuyet-mai" viewBox="0 0 1000 12" preserveAspectRatio="none"><path fill="#fff" opacity=".95" d="M0 0H1000V4C980 9 960 3 940 6S900 11 880 5 840 9 815 4 770 10 745 5 700 8 680 4 640 11 610 5 570 9 545 4 500 10 475 5 430 8 405 4 360 11 335 5 290 9 265 4 220 10 195 5 150 8 125 4 80 11 55 5 20 9 0 4Z"/></svg>';
-    for(let i=0;i<16;i++){const z=r(2.5,5);h+='<i class="le-hat" style="left:'+r(1,99).toFixed(1)+'%;width:'+z.toFixed(1)+'px;height:'+z.toFixed(1)+'px;animation-duration:'+r(6,11).toFixed(1)+'s;animation-delay:-'+r(0,10).toFixed(1)+'s"></i>';}
+    for(let i=0;i<0;i++){const z=r(2.5,5);h+='<i class="le-hat" style="left:'+r(1,99).toFixed(1)+'%;width:'+z.toFixed(1)+'px;height:'+z.toFixed(1)+'px;animation-duration:'+r(6,11).toFixed(1)+'s;animation-delay:-'+r(0,10).toFixed(1)+'s"></i>';}
     ['#D62828','#2E8B57','#2F6FD6'].forEach((c,i)=>{h+='<div class="le-qua q'+(i+1)+'">'+LE_SVG.qua(c)+'</div>';});
   }else if(le==='tet'){
     for(let i=0;i<14;i++)h+='<i class="le-mai" style="left:'+r(1,99).toFixed(1)+'%;animation-duration:'+r(7,12).toFixed(1)+'s;animation-delay:-'+r(0,10).toFixed(1)+'s">'+LE_SVG.mai+'</i>';
@@ -7654,6 +7681,30 @@ function nhacLogoIOS(){try{
   const bK=el('button','btn btn-primary','Không nhắc lại');bK.onclick=()=>{try{localStorage.setItem('kk_logo_a_bao','1');}catch(e){}H.dong();};nut.appendChild(bK);
   try{dichMan(H.bg);}catch(e){}
 }catch(e){}}
+/* ===== Hiệu ứng mùa lễ ở mép trên khung chính (14/12/2026). Mẫu chung: mỗi lễ khai một mục trong HK. ===== */
+const HK={
+  noel:{ten:'tuyết',ico:'❄',mau:['#FFFFFF'],dong:'#FFFFFF'},
+  tet:{ten:'hoa mai',ico:'✿',mau:['#FFC72C','#FFD966','#FFB3C1'],dong:null}
+};
+const HK_LOP=[[1,1.5,.35,10,14,3],[2,2.8,.7,7,10,6],[3.2,4.2,.9,5,7,10]];   /* cỡ min,max · độ rõ · thời gian rơi min,max · lắc ngang ±px */
+function hkTat(le){try{return localStorage.getItem('kk_hk_tat_'+le)==='1';}catch(e){return false;}}
+function hkGan(v){
+  const le=leHienTai(),c=HK[le];if(!c||!v)return;
+  const k=v.querySelector('.stats,.card,.hub-grid');if(!k||k.querySelector(':scope>.hk-dai'))return;
+  k.classList.add('hk-khung','hk-'+le);k.classList.toggle('hk-tat',hkTat(le));
+  const r=(a,b)=>a+Math.random()*(b-a);let h='';
+  HK_LOP.forEach((L,li)=>{for(let i=0;i<(li===0?12:li===1?10:7);i++){const z=r(L[0],L[1]),m=c.mau[Math.floor(Math.random()*c.mau.length)];
+    h+='<i class="hk-hat'+(li===2?' gan':'')+'" style="left:'+r(1,99).toFixed(1)+'%;width:'+z.toFixed(1)+'px;height:'+z.toFixed(1)+'px;opacity:'+L[2]+';background:'+m
+      +';--d:'+r(L[3],L[4]).toFixed(1)+'s;--dl:-'+r(0,L[4]).toFixed(1)+'s;--gio:'+(r(-L[5],L[5])).toFixed(1)+'px"></i>';}});
+  const dai=el('div','hk-dai');dai.setAttribute('aria-hidden','true');dai.innerHTML=h;k.appendChild(dai);
+  const vien=el('div','hk-vien');k.appendChild(vien);
+  if(c.dong)['t','p'].forEach(x=>{const d=el('div','hk-dong '+x);d.innerHTML='<svg viewBox="0 0 44 8" width="44" height="8"><path fill="'+c.dong+'" d="M0 5C3 2 6 1 9 2S15 0 19 1 26 3 30 2 38 1 44 5V8H0Z" opacity=".92"/></svg>';k.appendChild(d);});
+  const nut=el('button','hk-nut');nut.type='button';
+  const ve=()=>{const tat=k.classList.contains('hk-tat');nut.textContent=tat?c.ico:(c.ico+' '+L('Ẩn')+' '+L(c.ten));nut.title=tat?(L('Bật')+' '+L(c.ten)):(L('Ẩn')+' '+L(c.ten));};
+  nut.onclick=e=>{e.stopPropagation();const tat=!k.classList.contains('hk-tat');k.classList.toggle('hk-tat',tat);try{localStorage.setItem('kk_hk_tat_'+le,tat?'1':'0');}catch(e2){}ve();};
+  ve();k.appendChild(nut);
+}
+document.addEventListener('visibilitychange',()=>document.documentElement.classList.toggle('tab-an',document.hidden));
 function renderViec(v){
   setTimeout(nhacLogoIOS,1500);
   const gio=new Date().getHours(),buoi=gio<11?'sáng':gio<13?'trưa':gio<18?'chiều':'tối';
@@ -7720,6 +7771,7 @@ function renderView(){
   else if(activeTab==='audit')renderAudit(v);
   try{cardifyTables(v);}catch(e){console.warn('cardify',e);}
   if(v.classList.contains('vao'))try{danhSoTroi(v);}catch(e){}
+  try{hkGan(v);}catch(e){console.warn('hk',e);}
   /* Dịch sau cùng, khi mọi thứ đã vẽ xong. Chuỗi không có trong từ điển giữ nguyên
      nên tên hàng / tên kho (dữ liệu SAP) không bao giờ bị đụng. */
   try{dichMan(document.body);}catch(e){console.warn('dich',e);}
