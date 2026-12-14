@@ -1354,8 +1354,9 @@
     background:
       radial-gradient(290px 180px at 0% 0%,rgba(148,197,255,.14),transparent 68%),
       radial-gradient(260px 180px at 100% 100%,rgba(245,199,122,.13),transparent 70%),
-      linear-gradient(165deg,rgba(17,23,36,.82) 0%,rgba(9,13,22,.91) 100%);
-    -webkit-backdrop-filter:blur(20px) saturate(140%);backdrop-filter:blur(20px) saturate(140%);
+      linear-gradient(165deg,rgba(17,23,36,.93) 0%,rgba(9,13,22,.96) 100%);
+    /* 14/12/2026: bỏ backdrop-filter — nền sau khung có sao/sao băng chạy liên tục nên mỗi khung hình phải làm mờ lại cả khung 402×516 → giật. Nền gần đặc nhìn như cũ. */
+    contain:paint;
     border:1px solid rgba(255,255,255,.12);
     box-shadow:
       inset 0 1px 0 rgba(255,255,255,.22),
@@ -1414,8 +1415,7 @@
   /* ===== MÀN 1 ĐỘC BẢN: ĐIÊU KHẮC PHA LÊ 3D TRỪU TƯỢNG "KIỂM ĐẾM KỆ KHO & ĐỐI CHIẾU CÂN BẰNG" (0 CHỮ SỐ GIẢ · KHÁC 100% DELI) ===== */
   .inv-scene{position:relative;height:164px;margin:-4px -6px 12px;display:grid;place-items:center;pointer-events:none;user-select:none}
   .inv-aura{position:absolute;width:280px;height:132px;border-radius:50%;
-    background:radial-gradient(closest-side,rgba(245,199,122,.19) 0%,rgba(52,211,153,.13) 48%,rgba(147,197,253,.10) 74%,transparent 100%);
-    filter:blur(14px)}
+    background:radial-gradient(closest-side,rgba(245,199,122,.17) 0%,rgba(52,211,153,.11) 40%,rgba(147,197,253,.07) 66%,transparent 100%)}
   .inv-svg{position:relative;z-index:1;width:100%;max-width:386px;height:164px;overflow:visible}
 
   .inv-vault{transform-origin:192px 76px;animation:invFloatMain 5s ease-in-out infinite}
@@ -3023,7 +3023,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1412-21';
+const APP_VER='1412-22';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
