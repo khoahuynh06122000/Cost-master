@@ -2398,6 +2398,21 @@ html:not(.dark) .hk-dong{filter:drop-shadow(0 1px 1px rgba(80,140,175,.4))}
 .hk-hat.h-sao{border-radius:0;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
 .hk-hat.h-tim{border-radius:0;clip-path:polygon(50% 100%,4% 52%,0 30%,10% 8%,30% 0,50% 16%,70% 0,90% 8%,100% 30%,96% 52%)}
 .hk-hat.h-sao.gan,.hk-hat.h-tim.gan{box-shadow:none}
+
+/* 14/12/2026 — sao băng THƯA hơn cho đỡ nặng: chỉ giữ 3 vệt (1, 2, 4), mỗi vệt bay ~1,3 giây trong chu kỳ 19–24 giây,
+   lệch pha nhau → khoảng 6–8 giây mới có một vệt. Vệt 3, 5, 6, 7 ẩn hẳn (display:none thì trình duyệt không chạy hoạt ảnh).
+   Bấm vào nền vẫn bắn sao băng ước (login-meteor-wish) như cũ. */
+@keyframes loginMeteorThua{
+  0%,92%{transform:translate3d(150px,-56px,0) rotate(-25deg) scaleX(.26);opacity:0}
+  93.2%{opacity:1}
+  98.5%{transform:translate3d(-380px,180px,0) rotate(-25deg) scaleX(1.28);opacity:0}
+  100%{opacity:0}
+}
+#login .login-meteor-3,#login .login-meteor-5,#login .login-meteor-6,#login .login-meteor-7{display:none}
+#login .login-meteor-1{animation:loginMeteorThua 19s cubic-bezier(.12,.68,.28,1) -12s infinite}
+#login .login-meteor-2{animation:loginMeteorThua 22s cubic-bezier(.12,.68,.28,1) -4s infinite}
+#login .login-meteor-4{animation:loginMeteorThua 24s cubic-bezier(.12,.68,.28,1) -18s infinite}
+@media (prefers-reduced-motion:reduce){#login .login-meteor-1,#login .login-meteor-2,#login .login-meteor-4{animation:none!important}}
 </style>
 <script>try{if(localStorage.getItem('appDark')==='1')document.documentElement.classList.add('dark');}catch(e){}</script>
 </head>
@@ -3023,7 +3038,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1412-22';
+const APP_VER='1412-23';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
