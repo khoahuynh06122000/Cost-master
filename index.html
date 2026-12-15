@@ -3071,7 +3071,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1512-05';
+const APP_VER='1512-06';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -12532,24 +12532,21 @@ async function csChot(khos,btn){
 /* ---- Bước 5 · Đổ lại MB5B ---- */
 function csSoSanh(c,sapKho,z55Post){
   const m={};(c.dong||[]).forEach(r=>m[r.code]=r);
-  const lech=[],codes=new Set([...Object.keys(m),...Object.keys(sapKho||{})]);
+  // Chỉ so mã CÓ trong bản chốt (mã lệch lúc đổ). Mã khớp lúc đổ không có trong bản chốt — Bước 7 so tồn cuối SAP với kiểm kê của mọi mã (Khoa 15/12/2026).
+  const lech=[],codes=Object.keys(m);
   codes.forEach(code=>{const r=m[code],s=(sapKho||{})[code];
-    const zBu=(r&&!z55Post)?r.z:0;
-    const sDau=s?s.dau:0,sTruoc=_rd((s?s.cuoi:0)+zBu),cDau=r?r.td:0,cTruoc=r?_rd(r.td+r.nhap+r.dc):0;   // tồn trước xuất bán = SAP cuối (Z57 chưa post)
+    const zBu=!z55Post?r.z:0;
+    const sDau=s?s.dau:0,sTruoc=_rd((s?s.cuoi:0)+zBu),cDau=r.td,cTruoc=_rd(r.td+r.nhap+r.dc);   // tồn trước xuất bán = SAP cuối (Z57 chưa post)
     const dDau=_rd(sDau-cDau),dTruoc=_rd(sTruoc-cTruoc);
     if(Math.abs(dDau)<5e-4&&Math.abs(dTruoc)<5e-4)return;
     let hq='';
-    if(!r)hq=L('Mã SAP mới — bộ phận không đếm, chênh lệch')+' '+fmtSL(-sTruoc);
-    else if(r.ok)hq=L('Xuất bán')+' '+fmtSL(r.xb)+' → '+fmtSL(Math.max(0,_rd(r.xb+dTruoc)));
+    if(r.ok)hq=L('Xuất bán')+' '+fmtSL(r.xb)+' → '+fmtSL(Math.max(0,_rd(r.xb+dTruoc)));
     else hq=L('Chênh lệch')+' '+fmtSL(r.cl)+' → '+fmtSL(_rd(r.cl-dTruoc));
-    lech.push({code,ten:(r&&r.ten)||(s&&s.ten)||'',dvt:(r&&r.dvt)||(s&&s.dvt)||'',moi:!r,cDau,sDau,cTruoc,sTruoc,dTruoc,hq});});
+    lech.push({code,ten:r.ten||(s&&s.ten)||'',dvt:r.dvt||(s&&s.dvt)||'',cDau,sDau,cTruoc,sTruoc,dTruoc,hq});});
   return lech.sort((a,b)=>Math.abs(b.dTruoc)-Math.abs(a.dTruoc));
 }
 function csApSap(c,sapKho,z55Post){
-  const m={};const dong=(c.dong||[]).map(r=>Object.assign({},r));dong.forEach(r=>m[r.code]=r);
-  Object.keys(sapKho||{}).forEach(code=>{const s=sapKho[code];
-    if(!m[code]){if(Math.abs(s.cuoi)<5e-4&&Math.abs(s.dau)<5e-4)return;
-      const r={code,ten:s.ten||'',dvt:s.dvt||'',td:0,nhap:0,dc:0,h0:0,xb:0,kk:0,cl:0,xb0:0,cl0:0,nhan:'',pl:'',ok:false,z:0,tiec:0,loai:'moi'};dong.push(r);m[code]=r;}});
+  const dong=(c.dong||[]).map(r=>Object.assign({},r));
   dong.forEach(r=>{const s=(sapKho||{})[r.code]||{dau:0,nhap:0,cuoi:0},zBu=z55Post?0:r.z;
     r.td=_rd(s.dau);r.nhap=_rd(s.nhap);r.dc=_rd(s.cuoi-s.dau-s.nhap+zBu);csTinhDong(r);
     if(r.ok&&Math.abs(r.cl)>5e-4&&!/am/.test(r.loai))r.loai=r.loai+'+am';});
@@ -12583,7 +12580,7 @@ function mb5bThe(b,ky,khos){
     t.innerHTML='<thead><tr><th>'+escHtml(L('Mã'))+'</th><th>'+escHtml(L('Tên hàng'))+'</th><th class="num">'+escHtml(L('Tồn đầu chốt → SAP'))+'</th><th class="num">'+escHtml(L('Tồn trước bán chốt → SAP'))+'</th><th>'+escHtml(L('Nếu áp số SAP'))+'</th></tr></thead>';
     const tb=el('tbody');
     lech.forEach(x=>{const tr=el('tr');
-      [x.code,x.ten+(x.moi?' · '+L('mã mới'):'')].forEach(y=>{const td=el('td');td.textContent=y;tr.appendChild(td);});
+      [x.code,x.ten].forEach(y=>{const td=el('td');td.textContent=y;tr.appendChild(td);});
       [[x.cDau,x.sDau],[x.cTruoc,x.sTruoc]].forEach(([a,b2])=>{const td=el('td','num tnum');td.textContent=Math.abs(a-b2)>5e-4?fmtSL(a)+' → '+fmtSL(b2):fmtSL(b2);tr.appendChild(td);});
       const td=el('td');td.textContent=x.hq;tr.appendChild(td);tb.appendChild(tr);});
     t.appendChild(tb);w.appendChild(t);box.appendChild(w);
@@ -12615,7 +12612,7 @@ async function mb5bSo(ky,btn){
   renderView();
 }
 async function mb5bAp(k,c,sapKho,z55Post,n,mb,btn){
-  if(!confirm(L('Áp số SAP vào bản chốt')+' '+whName(k.plant,k.sloc)+'?\n'+n+' '+L('mã lệch: tồn đầu / nhập / điều chuyển lấy theo MB5B, xuất bán (dòng chấp nhận) hoặc chênh lệch (dòng giữ) tính lại. Mã SAP mới được thêm với chênh lệch = âm tồn SAP để anh quyết.')))return;
+  if(!confirm(L('Áp số SAP vào bản chốt')+' '+whName(k.plant,k.sloc)+'?\n'+n+' '+L('mã lệch: tồn đầu / nhập / điều chuyển lấy theo MB5B, xuất bán (dòng chấp nhận) hoặc chênh lệch (dòng giữ) tính lại. Mã khớp lúc đổ không có trong bản chốt — Bước 7 so tồn cuối SAP với kiểm kê của mọi mã.')))return;
   if(btn)btn.disabled=true;
   const dong=csApSap(c,sapKho,z55Post);
   let r;try{r=await sb.from('cl_chot').update({dong,ap_sap_by:session.name,ap_sap_at:new Date().toISOString(),mb5b:{luc:mb.luc,file:mb.ten_file,so_lech:0,da_ap:n}}).eq('id',c.id).select('*');}catch(e){r={error:e};}
