@@ -10,6 +10,7 @@ const { nhacDuyetDC } = require('../lib/nhac-dc');
 const { dungCron } = require('../lib/xac-thuc');
 const { donThongBao } = require('../lib/don-thong-bao');
 const { nhacXuLyLech } = require('../lib/nhac-lech');
+const { nhacGiaiTrinh } = require('../lib/nhac-giai-trinh');
 
 async function xuLy(req, res) {
   // 25/11/2026: ĐÓNG khi thiếu CRON_SECRET (trước đây thiếu biến là ai gọi cũng chạy).
@@ -26,7 +27,10 @@ async function xuLy(req, res) {
   // 07/12/2026: nhắc xử lý dòng lệch sau chốt tồn (mỗi kho một lần/ngày), quá hạn thì chuyển đền hàng.
   let lech = null;
   try { lech = await nhacXuLyLech({ appUrl, thu }); } catch (e) { lech = { loi: String(e.message || e) }; console.warn('Nhắc xử lý lệch lỗi:', e); }
-  return res.status(200).json({ xuLyLech: lech, phieu: kq.phieu, kho: kq.kho, thongBao: kq.thongBao, boQua: kq.boQua, loi: kq.loi, tin: thu ? kq.tin : undefined, donThongBao: don });
+  // 15/12/2026: nhắc bộ phận giải trình chênh lệch / bổ sung chứng từ (mỗi kho một lần/ngày).
+  let giaiTrinh = null;
+  try { giaiTrinh = await nhacGiaiTrinh({ appUrl, thu }); } catch (e) { giaiTrinh = { loi: String(e.message || e) }; console.warn('Nhắc giải trình lỗi:', e); }
+  return res.status(200).json({ xuLyLech: lech, giaiTrinh, phieu: kq.phieu, kho: kq.kho, thongBao: kq.thongBao, boQua: kq.boQua, loi: kq.loi, tin: thu ? kq.tin : undefined, donThongBao: don });
 }
 
 module.exports = bocLoi('nhac-dc', xuLy);
