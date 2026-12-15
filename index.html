@@ -3071,7 +3071,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1512-03';
+const APP_VER='1512-04';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -11889,7 +11889,7 @@ function clTheBP(v){
 /* ---- Đổ chênh lệch theo lệnh (chỉ admin, Khoa 15/12/2026): tick kho → agent trên PC anh chạy agent-chenh-lech/chay.py.
    Lệnh đi thẳng vào agent 127.0.0.1 (không qua máy chủ); agent tự kéo dữ liệu, đọc doanh thu POS, đổ, tự kiểm, đẩy cl_kho. ---- */
 const CL_BO_KHO=['2229-2001','1075-2113'];   // trùng bo_kho trong agent-chenh-lech/cau-hinh.json
-let _dcl={ky:null,ag:null,tai:0,chon:{},thieu:false,loi:'',hen:null};
+let _dcl={ky:null,ag:null,tai:0,chon:{},loi:'',hen:null};
 function _tgKey(t){const m=String(t||'').match(/(\d{1,2}):(\d{2})\s+(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?m[5]+m[4].padStart(2,'0')+m[3].padStart(2,'0')+m[1].padStart(2,'0')+m[2]:'';}
 function dclKhoDs(ky){
   const bb={};(submissions||[]).filter(x=>x.period===ky&&!x._choGui).forEach(x=>{const k=x.plant+'|'+x.sloc;const c=bb[k];
@@ -11951,26 +11951,22 @@ function doClThe(v){
   const b1=el('button','btn btn-ghost btn-sm',L('Chọn kho đã duyệt chưa đổ'));b1.type='button';
   b1.onclick=()=>{ds.forEach(x=>{if(!khoa(x)&&x.sub.status==='Đã duyệt'&&!x.ck)_dcl.chon[x.plant+'-'+x.sloc]=1;});renderView();};
   const b2=el('button','btn btn-ghost btn-sm',L('Bỏ chọn'));b2.type='button';b2.onclick=()=>{_dcl.chon={};renderView();};
-  const lb=el('label','cell-sub');lb.style.cssText='display:inline-flex;gap:6px;align-items:center';
-  const th=el('input');th.type='checkbox';th.id='dclThieu';th.checked=_dcl.thieu;th.onchange=()=>{_dcl.thieu=th.checked;};lb.appendChild(th);
-  lb.appendChild(document.createTextNode(L('Vẫn đẩy khi file doanh thu thiếu ngày')));
   const go=el('button','btn btn-primary btn-sm');go.type='button';
   function nut(){const n=ds.filter(x=>_dcl.chon[x.plant+'-'+x.sloc]&&!khoa(x)).length;go.textContent='▶ '+L('Đổ chênh lệch')+' '+n+' '+L('kho');go.disabled=!n||!!ag.dang;}
   nut();go.onclick=()=>doClChay(ds.filter(x=>_dcl.chon[x.plant+'-'+x.sloc]&&!khoa(x)),go);
-  bar.append(b1,b2,lb,go);b.appendChild(bar);
+  bar.append(b1,b2,go);b.appendChild(bar);
   if(ds.some(khoa))b.appendChild(el('div','cell-sub',L('Kho bộ phận đã gửi giải trình / đang thẩm định / đã chốt không tick được — đổ lại sẽ không ghi đè.')));
 }
 async function doClChay(sel,btn){
   if(!sel.length)return;
   const cd=sel.filter(x=>x.sub.status!=='Đã duyệt');
   const msg=L('Đổ chênh lệch kỳ')+' '+periodVN(_dcl.ky)+' '+L('cho')+' '+sel.length+' '+L('kho')+':\n'+sel.map(x=>'• '+whName(x.plant,x.sloc)).join('\n')
-    +(cd.length?'\n\n⚠ '+cd.length+' '+L('kho biên bản CHƯA duyệt — số kiểm kê có thể còn đổi.'):'')
-    +(_dcl.thieu?'\n\n⚠ '+L('Đã chọn vẫn đẩy khi file doanh thu thiếu ngày.'):'');
+    +(cd.length?'\n\n⚠ '+cd.length+' '+L('kho biên bản CHƯA duyệt — số kiểm kê có thể còn đổi.'):'');
   if(!confirm(msg))return;
   btn.disabled=true;_dcl.loi='';
   const tk=await _tkAdmin();
   let r;try{r=await sapAgGoi('/do-cl',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tk},
-    body:JSON.stringify({ky:_dcl.ky,kho:sel.map(x=>x.plant+'-'+x.sloc),ca_chua_duyet:cd.length>0,cho_thieu:_dcl.thieu})});}catch(e){r={st:0,j:{}};}
+    body:JSON.stringify({ky:_dcl.ky,kho:sel.map(x=>x.plant+'-'+x.sloc),ca_chua_duyet:cd.length>0})});}catch(e){r={st:0,j:{}};}
   if(r.st!==200){_dcl.loi=(r.j&&r.j.loi)||L('Không gọi được agent trên máy này — mở app trên PC có agent.');btn.disabled=false;renderView();return;}
   log('Ra lệnh đổ chênh lệch','kỳ '+periodVN(_dcl.ky)+' · '+sel.map(x=>x.plant+'-'+x.sloc).join(', '));
   toast(L('Agent đã nhận lệnh — đang đổ chênh lệch'));_dcl.tai=0;renderView();
