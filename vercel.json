@@ -5,16 +5,6 @@
       "destination": "https://jygrdbuwveitrlfuwigs.supabase.co/:path*"
     }
   ],
-  "crons": [
-    {
-      "path": "/api/nhac-dc",
-      "schedule": "0 10 * * *"
-    },
-    {
-      "path": "/api/het-han-dc",
-      "schedule": "0 23 * * *"
-    }
-  ],
   "functions": {
     "api/*.js": {
       "maxDuration": 60

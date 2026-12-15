@@ -3,7 +3,7 @@ name: Canh bao loi app (Telegram)
 on:
   schedule:
     - cron: '0 20 * * *'   # chi cap nhat so tay (docs/SO-TAY-SU-CO.md); tre bao lau cung duoc
-    # Kiem tra & bao Telegram 8h/17h da chuyen sang Vercel Cron (api/bot.js, 25/11/2026) vi lich GitHub tre 4-10 tieng.
+    # Kiem tra & bao Telegram: tu 14/12/2026 chay tren may anh Khoa 9h30 (agent-bao-cao-app, task BaoCaoApp_0930_SucKhoe).
   workflow_dispatch: {}
 
 concurrency:

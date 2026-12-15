@@ -1,6 +1,5 @@
 // agent/mau-tin-thu.mjs — GỬI 4 TIN MẪU về Telegram để Khoa duyệt giao diện tin (16/11/2026).
-// Chạy tự động mỗi khi đẩy thay đổi mẫu tin (.github/workflows/mau-tin-thu.yml). Số liệu là GIẢ, có dòng ghi rõ "TIN MẪU".
-// Khoa duyệt xong thì xoá workflow mau-tin-thu.yml — bot thật chỉ chạy theo lịch 8h / 17h.
+// Chạy TAY khi đổi mẫu tin (workflow mau-tin-thu.yml đã xoá sau khi Khoa duyệt mẫu 16/11/2026). Số liệu là GIẢ, có dòng ghi rõ "TIN MẪU".
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { guiTelegram } = require('../lib/telegram.js');

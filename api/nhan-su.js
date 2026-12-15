@@ -56,10 +56,6 @@ async function supa(path, opt) {
 
 // TỰ GẮN tài khoản app với nhân viên (Khoa 16/11/2026): email trùng email công ty, hoặc họ tên trùng tuyệt đối với
 // ĐÚNG MỘT người đang làm. Không gắn chồng lên nhân viên đã gắn với tài khoản khác. Cùng luật với nsGoiY() ở app.
-function vnNorm(x) {
-  return String(x == null ? '' : x).normalize('NFD').toLowerCase()
-    .replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/\s+/g, '');
-}
 // Họ tên phải trùng ĐÚNG CẢ DẤU (chỉ bỏ hoa/thường và khoảng trắng thừa): "Lê Thị Ly" ≠ "Lê Thị Lý".
 function tenChuan(x) { return String(x == null ? '' : x).normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim(); }
 async function tuGan() {

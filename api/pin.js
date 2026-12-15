@@ -19,14 +19,12 @@
 //   dat   {pin}         -> { ok:true }   (chưa có PIN, hoặc đang có/đang khóa mà vừa đăng nhập bằng mật khẩu)
 
 const { bocLoi } = require('../lib/ghi-loi');
-const { kiemPin } = require('../lib/pin-kiem');
+const { kiemPin, bamPin } = require('../lib/pin-kiem');   /* C6 15/12: dùng chung hàm băm, bỏ bản chép riêng */
 const { khoaCong, moPin } = require('../lib/pin-ma');
 const { laTokenGia, traAo } = require('../lib/ao');
 const crypto = require('crypto');
 const SUPA_URL = (process.env.SUPABASE_URL || 'https://jygrdbuwveitrlfuwigs.supabase.co').replace(/\/+$/, '');
 const SERVICE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
-const PEPPER = crypto.createHash('sha256').update('kk-pin|' + (process.env.PIN_PEPPER || SERVICE_KEY)).digest('hex');
-const SAI_TOI_DA = 5;
 const MAT_KHAU_MOI_GIAY = 10 * 60;
 const MO_GIO = 12;
 
@@ -46,13 +44,6 @@ async function supa(path, opt) {
   const t = await r.text();
   if (!r.ok) throw Object.assign(new Error('Supabase ' + r.status + ': ' + t.slice(0, 200)), { st: r.status });
   return t ? JSON.parse(t) : null;
-}
-function bam(pin, salt) {
-  return crypto.scryptSync(String(pin) + '|' + PEPPER, salt, 32, { N: 16384, r: 8, p: 1 }).toString('hex');
-}
-function bangNhau(a, b) {
-  const x = Buffer.from(String(a), 'hex'), y = Buffer.from(String(b), 'hex');
-  return x.length === y.length && x.length > 0 && crypto.timingSafeEqual(x, y);
 }
 // Đọc claim của JWT — CHỈ gọi sau khi /auth/v1/user đã xác nhận token hợp lệ (chữ ký do Supabase kiểm).
 function claim(token) {
@@ -127,7 +118,7 @@ const xuLy = async (req, res) => {
     const salt = crypto.randomBytes(16).toString('hex');
     await supa('user_pin?on_conflict=user_id', {
       method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-      body: JSON.stringify({ user_id: me.id, hash: bam(b.pin, salt), salt, so_sai: 0, khoa: false, cap_nhat: new Date().toISOString() }),
+      body: JSON.stringify({ user_id: me.id, hash: bamPin(b.pin, salt), salt, so_sai: 0, khoa: false, cap_nhat: new Date().toISOString() }),
     });
     await moPhien(me.id, sid);
     return res.status(200).json({ ok: true });
