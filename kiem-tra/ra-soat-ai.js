@@ -27,7 +27,7 @@ LUẬT BẮT BUỘC (vi phạm là hỏng việc):
 - CHỈ ĐỌC. TUYỆT ĐỐI không sửa, tạo, xoá bất kỳ file nào trong ${APP} hay ${ROOT}. Script nháp (nếu cần chạy node/python để đo) chỉ được viết vào ${SCR}\\audit\\ .
 - KHÔNG ghi gì lên Supabase: không insert/update/upsert/delete/rpc. Chỉ được GET đọc thử bằng khoá công khai (anon) theo kiểu: GET https://jygrdbuwveitrlfuwigs.supabase.co/rest/v1/<bảng>?select=<cột>&limit=1 với header apikey + Authorization: Bearer <khoá> (khoá 'sb_publishable_Bevi280yyI-CXeaUbiiaRQ_ovnv3yGo' nằm sẵn trong index.html). Lỗi "schema cache / does not exist / Could not find" = CHƯA có; mảng rỗng hoặc "permission denied" = ĐÃ có (RLS đang chặn đúng).
 - KHÔNG gửi POST tới https://cost-master-sigma.vercel.app/api/set-password hay /api/push-send. Được GET các file tĩnh và GET /api/push-send.
-- App là single-file vanilla JS. Phần JS của app: index.html dòng 1048–11221. Dòng 1049 là blob DATA (137 KB, một dòng) và dòng 1116 là blob từ điển TXT (158 KB, một dòng) — ĐỪNG Read nguyên hai dòng đó, nếu cần thì dùng node/grep để trích. Dòng 1014–1047 là thư viện nhúng (xlsx, supabase-js) — bỏ qua. Dòng 1–885 là CSS, 887–1013 là HTML tĩnh (màn đăng nhập…), có thể chứa onclick="tenHam()".
+- App là single-file vanilla JS. Phần JS của app: index.html dòng 3016–21760 (số dòng đổi theo code — chia lại REGIONS mỗi lần chạy). Dòng 3017 là blob DATA (~130 KB, một dòng), dòng 3088 là blob từ điển TXT (~53 KB) và 3291 là TXT_RE_BS — ĐỪNG Read nguyên các dòng đó, nếu cần thì dùng node/grep để trích. Dòng 2982–3015 là thư viện nhúng (xlsx, supabase-js) — bỏ qua. Dòng 16–2390 là CSS, 2391–2450 là lớp chặn mã độc (XSS) + console im lặng, phần HTML tĩnh (màn đăng nhập…) nằm giữa 2450–2982.
 - CLAUDE.md của dự án đã được nạp cho bạn: nó ghi các quyết định CỐ Ý (vd nhân viên được duyệt phiếu xin hàng; tr_select_auth đọc mở cho mọi người; kế toán định lượng không vào is_privileged) và các việc còn treo đã biết (plant_materials thiếu cột kho, materialsForPlant còn theo điểm bán, renderSoDo tràn 428px, 20% combo thiếu định lượng…). Cái gì là quyết định cố ý thì KHÔNG báo là lỗi. Cái gì là việc treo đã biết thì VẪN báo nhưng đặt known_status='da-biet-chua-xu-ly'.
 - Có sẵn script soát tĩnh ${SCR}\\soat-tinh.js (chạy: node soat-tinh.js). Nó có báo giả đã biết: "Biến của script sinh code lọt vào JS: P" và ": moi" — đừng báo lại hai cái đó.
 - Mỗi phát hiện phải có BẰNG CHỨNG cụ thể: số dòng, trích ≤3 dòng code, kết quả grep/đếm, hoặc kết quả đo. Không có bằng chứng thì không báo.
@@ -129,18 +129,20 @@ const GAPS = {
 
 // ---------------------------------------------------------------- vùng code
 const REGIONS = [
-  [1190, 2030, 'L, dichMan, datNgonNgu, veNutNgonNgu, laLoiMang, datMang … pendingForMe, dcKindLabel, dcSig (i18n lõi, mạng/hàng đợi, tiểu kho, quyền, phiếu ĐC)'],
-  [2031, 3023, 'dcFindDup, dcCleanDups, dcWhoApproves, dcStepLine, learnMaterials … nhanTamTinh, dkCuaPhieu, inventoryFlow (tồn đầu kỳ, công thức xuất)'],
-  [3024, 3701, 'dbLoadAll, applyDeepLinkKK, vaoAppNgoaiTuyen, enterApp (nạp dữ liệu, đăng nhập)'],
-  [3702, 4656, 'doLogout, renderNav, renderView … clXemTruoc, clFormDoanhThu, clBang (điều hướng, dashboard, đọc xlsx khổng lồ, chênh lệch)'],
-  [4657, 5521, 'pendingSub, barBlock, dashFilterCard, downloadTemplateXlsx, templateRowsFor, renderKKUpload, commitKKUpload … dcMaPhieu, dcGhiChu, dcDashList'],
-  [5522, 6758, 'renderOpeningDash, opDashList, showOpeningDetail … maCuaKhoNay, khoCuaDiemBan, renderCountSheet (tồn đầu kỳ, mở kỳ, màn kiểm đếm)'],
-  [6759, 7339, 'splitDelim, readSheetRows, importTransferFile, commitTransfers, ensureNkCtx, renderDieuchuyen … dcRecent, dcRequestForm (nạp Excel ĐC, nhập kho, lập phiếu)'],
-  [7340, 7878, 'dcChoDuyet, ngayGhiSoChoKy, kyGhiSoOptions, dcReqCard, approveTransferReq … reopenTransferReq, boTuChoiTransferReq, deleteTransferReq (duyệt phiếu ĐC, ghi sổ)'],
-  [7879, 8717, 'rejectTransferReq, dcNhapKho, renderTransList, renderTonghop, showDetail, exportBBKK, approveSubmission … supervisedPlants (quét ảnh OCR, chi tiết phiếu, biên bản, duyệt)'],
-  [8718, 9565, 'supervisorStats, renderAudit, renderShift, shiftNew … showSpotDetail, renderSpotcheck, spotNew (nhật ký, bàn giao ca, kiểm kê đột xuất)'],
-  [9566, 10388, 'spotList, deleteSpot, _ufield, pendingUsersForMe, renderUsers, approveUser … catalogTemplate, importPlantCatalog, aiKeyThieuBang (người dùng, phân quyền, danh mục VT)'],
-  [10389, 11221, 'aiKeyKeoVe, getCfg, setCfg, buildProgressData, timModelChay, geminiGen … autoNhacTre, myTodoCount, notifyTodoChange (khoá AI, báo cáo AI, tiến độ, thông báo, push)'],
+  [3018, 4399, "vnNorm, escHtml, matKey, tenHang, tenHangPhu, vnTerms … insSubmissionSafe, insTrReqSafe (82 hàm)"],
+  [4400, 5739, "dcLaDongSoCua, dcDongSoCua, dcTrungMa, dcTatKho, dcMMDDYY, dcIdBase … ghiMoc, ghiMocTB (141 hàm)"],
+  [5740, 7187, "doMocXoa, keoThayDoi, dbLoadDelta, mayDeKhong, dbDongBo, showSyncPill … scGhi, renderSuCo (88 hàm)"],
+  [7188, 8589, "renderDanhBa, afterAuth, _afterAuth, applyDeepLinkKK, khoaLaiPin, vaoAppNgoaiTuyen … templateRowsFor, renderKKUpload (70 hàm)"],
+  [8590, 9944, "commitKKUpload, parseCountListFile, commitCountList, deleteCountList, renderOpenCountCard, renderKiemkeDash … ktVePhuongAn, ktVeMaTran (60 hàm)"],
+  [9945, 11308, "renderRuiRo, ktVeKhongDuyet, ktVeGoiHang, ktHoSo, ktXuatExcel, ksVeKho … banGiamSat, renderReconcileCard (57 hàm)"],
+  [11309, 12666, "coTheSuaPhieuKK, moSuaPhieuKK, xllMap, xllCuaKho, xllHanVN, xllLaKT … ctTinh, ctSo (98 hàm)"],
+  [12667, 14155, "ctLuuChon, ctThe, ctTaiFF, ctBam, ctVeFinal, ctDungFinal … khoCuaDiemBan, renderCountSheet (34 hàm)"],
+  [14156, 15562, "splitDelim, laVoTrangWeb, baoLoiDocFile, readSheetRows, importTransferFile, commitTransfers … _oPin, moVeChuKy (47 hàm)"],
+  [15563, 16957, "batBuocChuKy, kySoPhieu, dcOKy, _laBenXuat, dcDaChot, dcDauChot … dcnTongQuan, dcnPanel (58 hàm)"],
+  [16958, 18308, "dcnNgaySap, dcnTomTatNgay, fmtSL, dcNhapKho, renderTransList, statusBadge … myUpdateLateInfo, renderAudit (34 hàm)"],
+  [18309, 19648, "lastShift, renderShift, shiftNew, shiftList, renderShiftEntry, showShiftDetail … ycdkTenKho, ycdkVai (68 hàm)"],
+  [19649, 20998, "ycdkGio, ycdkThieuBang, ycdkTai, ycdkKetQuaCuaToi, ycdkCuaToi, ycdkDuyetDuoc … buildReportData, renderBaocao (49 hàm)"],
+  [20999, 21759, "bcCfg, bcTao, bcList, showReport, mdToHtml, dl … myTodoCount, notifyTodoChange (44 hàm)"],
 ]
 
 function regionPrompt(r) {

@@ -4,21 +4,24 @@ Hai tầng, đúc kết từ đợt rà soát toàn app ngày 05/10/2026.
 
 ## 1. Tự kiểm hằng tuần — `kiem-tuan.mjs` (miễn phí, không dùng AI)
 
-Chạy tự động **7h30 sáng thứ Hai** trên GitHub (`.github/workflows/kiem-tra-tuan.yml`), kết quả gửi về **Teams riêng của Khoa**. Có lỗi đỏ thì job GitHub báo thất bại.
+Chạy tự động **7h30 sáng thứ Hai** trên GitHub (`.github/workflows/kiem-tra-tuan.yml`), kết quả gửi về **Telegram riêng của Khoa** (từ 23/11/2026 — Teams cá nhân đang đổ vào nhóm Bếp). Có lỗi đỏ thì job GitHub báo thất bại.
 
 Kiểm (chỉ đọc, không ghi gì):
 
 | Hạng mục | Kiểm gì |
 |---|---|
-| Cú pháp | mọi khối script trong `index.html` + `sw.js` + `api/*.js` |
-| Máy chủ | trang app mở được, bản trên web = bản trong repo, `sw.js`/manifest tải được, API thông báo có khoá, API quét ảnh chặn đúng khi thiếu khoá và vẫn đi tới Google |
+| Cú pháp | mọi khối script trong `index.html` + `node --check` mọi file `sw.js`, `api/*.js`, `lib/*.js`, `agent/*.mjs`, `kiem-tra/*` (quét động) |
+| Máy chủ | **kiểm tĩnh** rào bảo mật đủ 10 cổng `/api` (phiên + PIN, khoá agent, cron, kết quả ảo) và `api/` ≤ 11 file · **cần mạng:** trang app mở được, bản trên web = bản trong repo, `sw.js`/manifest tải được, API thông báo có khoá VAPID |
 | CSDL | mọi bảng + cột code đang dùng đều có trên Supabase; khoá công khai không đọc được dòng dữ liệu nào |
-| Số liệu | bảng sổ sắp/đã vượt ngưỡng 1.000 dòng app tải được · phiếu điều chuyển đã duyệt mà sổ lệch số dòng · dòng sổ ghi trùng · phiếu kiểm kê nạp từ Excel có nhiều mã bằng 0 |
+| Số liệu | app tải bảng lớn có phân trang (kiểm tĩnh) · **cần mạng + khoá service:** phiếu điều chuyển đã duyệt mà sổ lệch số dòng · dòng sổ ghi trùng · phiếu kiểm kê chờ duyệt nạp từ Excel có nhiều mã bằng 0 |
 | Dữ liệu nhúng | mã vật tư trùng/rỗng, kho thiếu chữ viết tắt mã phiếu, chữ tắt trùng |
-| Ngôn ngữ | từ điển Anh = Ấn, không mẫu dịch nào hỏng |
+| Ngôn ngữ | từ điển tiếng Anh không có khoá rỗng, không mẫu dịch nào hỏng (tiếng Ấn bỏ từ bản 2711-08) |
 | Lỗi đã biết | các lỗi thật từng gặp không được tái phát; lỗi đã phát hiện chưa sửa báo vàng |
 
-Chạy tay trên máy: `node kiem-tra/kiem-tuan.mjs` (không có khoá service thì bỏ qua phần Số liệu). Chạy tay trên GitHub: tab **Actions → Kiem tra app hang tuan → Run workflow**.
+Chạy tay trên máy: `node kiem-tra/kiem-tuan.mjs` (không có khoá service thì bỏ qua phần Số liệu).
+
+**Sau mỗi lần sửa code:** `node kiem-tra/kiem-tuan.mjs --offline` — chỉ kiểm tĩnh trên máy, **không gọi Vercel / Supabase / Telegram**.
+KHÔNG chạy bản có mạng để "thử" cổng `/api`: lệnh gọi không phiên bị coi là tấn công, máy chủ trả kết quả ảo và bắn báo động S1 (đã xảy ra 21:47 14/12/2026). Chạy tay trên GitHub: tab **Actions → Kiem tra app hang tuan → Run workflow**.
 
 Sửa xong một lỗi trong danh sách `MAU` thì đổi `mo: true` → `mo: false` để nó canh tái phát.
 

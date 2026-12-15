@@ -6,13 +6,16 @@
 //
 // CHỈ ĐỌC: không ghi, không xoá gì trên Supabase. Không POST tới API đổi mật khẩu / gửi push.
 // Bí mật lấy từ GitHub Secrets (giống agent/report.mjs). Chạy tay: node kiem-tra/kiem-tuan.mjs
+// Chạy 100% TRÊN MÁY (không gọi Vercel / Supabase / Telegram — dùng sau mỗi lần sửa code): node kiem-tra/kiem-tuan.mjs --offline
 //
 // Kết quả gửi RIÊNG Khoa qua TELEGRAM (23/11/2026); có lỗi đỏ thì job GitHub báo thất bại.
 
 import fs from 'fs';
 import vm from 'vm';
 import path from 'path';
+import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
+const OFFLINE = process.argv.includes('--offline');
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = (process.env.SITE_URL || 'https://cost-master-sigma.vercel.app').replace(/\/+$/, '');
@@ -45,14 +48,50 @@ const doc = async (u, o) => {
 function kiemCuPhap() {
   const re = /<script>([\s\S]*?)<\/script>/g; let m, n = 0, loi = 0;
   while ((m = re.exec(HTML))) { n++; try { new vm.Script(m[1]); } catch (e) { loi++; ghi('Cú pháp', 'do', 'Khối script ' + n + ' lỗi cú pháp', e.message); } }
-  for (const f of ['sw.js', 'api/ocr.js', 'api/push-send.js', 'api/set-password.js']) {
-    try { new vm.Script(fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/^\s*import .*$/gm, '')); }
-    catch (e) { loi++; ghi('Cú pháp', 'do', f + ' lỗi cú pháp', e.message); }
+  // G9 15/12/2026: soát ĐỘNG mọi file máy chủ / thư viện / bot (trước chỉ 4 file cứng, bỏ sót 7 cổng api + lib + agent).
+  // Dùng node --check (hiểu cả ESM .mjs có top-level await) — chỉ đọc file, không chạy code.
+  const ds = ['sw.js'];
+  for (const [thu, duoi] of [['api', '.js'], ['lib', '.js'], ['agent', '.mjs'], ['agent', '.js'], ['kiem-tra', '.mjs'], ['kiem-tra', '.js']]) {
+    try { fs.readdirSync(path.join(ROOT, thu)).filter(f => f.endsWith(duoi)).forEach(f => ds.push(thu + '/' + f)); } catch (e) {}
   }
-  if (!loi) ghi('Cú pháp', 'ok', n + ' khối script + 4 file máy chủ', '');
+  for (const f of ds) {
+    const r = spawnSync(process.execPath, ['--check', path.join(ROOT, f)], { encoding: 'utf8' });
+    if (r.status !== 0) { loi++; ghi('Cú pháp', 'do', f + ' lỗi cú pháp', String(r.stderr || r.error || '').split('\n').slice(0, 4).join(' ')); }
+  }
+  if (!loi) ghi('Cú pháp', 'ok', n + ' khối script + ' + ds.length + ' file máy chủ / thư viện / bot', '');
 }
 
-// ------------------------------------------------------------------ 2. máy chủ còn sống, bản deploy đúng
+// ------------------------------------------------------------------ 2a. rào bảo mật các cổng /api (KIỂM TĨNH trên file — chạy cả --offline)
+// Cổng /api cần phiên đăng nhập: KIỂM TĨNH trên file code, KHÔNG bắn POST thử lên máy chủ thật (14/12/2026).
+// Từ bản 1412-33, lệnh gọi không phiên bị coi là dò / tấn công: máy chủ trả kết quả ảo + báo Telegram S1 —
+// bắn thử từ đây là tự báo động giả (đã xảy ra 21:47 14/12/2026). G9 15/12: đủ 10 cổng.
+function kiemRaoApi() {
+  const can = [
+    ['api/ocr.js', ['phienMoPin(req)', 'traAo(']],
+    ['api/push-send.js', ['phienMoPin(req)', 'traAo(', "require('../lib/web-push')"]],
+    ['api/set-password.js', ['phienMoPin(req)', 'traAo(']],
+    ['api/pin.js', ['tkHoatDong(', 'traAo(', 'moPin(b, token)']],
+    ['api/ky.js', ['tkHoatDong(', 'traAo(', 'moPin(b, tk)', 'phienMoPin(req)']],
+    ['api/het-han-dc.js', ['dungCron(req)']],
+    ['api/nhac-dc.js', ['dungCron(req)']],
+    ['api/nhan-su.js', ['timingSafeEqual', "baoBat('nhan-su'"]],
+    ['api/nhap-kho-sap.js', ['timingSafeEqual', "baoBat('nhap-kho-sap'"]],
+    ['api/mo-ky-kiem-ke.js', ['timingSafeEqual', "baoBat('mo-ky-kiem-ke'", 'phienMoPin(']],
+    ['lib/pin-ma.js', ['pin_ma_bat_buoc']],
+    ['lib/web-push.js', ['laDiaChiPush(s.endpoint)']],
+  ];
+  let thieu = [];
+  for (const [f, ds] of can) {
+    let nd = ''; try { nd = fs.readFileSync(path.join(ROOT, f), 'utf8'); } catch (e) { thieu.push(f + ' (không đọc được)'); continue; }
+    ds.forEach(x => { if (!nd.includes(x)) thieu.push(f + ': thiếu ' + x); });
+  }
+  let soApi = 0; try { soApi = fs.readdirSync(path.join(ROOT, 'api')).filter(f => f.endsWith('.js')).length; } catch (e) {}
+  if (soApi > 11) thieu.push('api/ có ' + soApi + ' file — sát trần 12 hàm của gói Vercel Hobby (giữ ≤ 11)');
+  if (!thieu.length) ghi('Máy chủ', 'ok', 'Cổng /api (' + soApi + ' file): đủ rào phiên đăng nhập + PIN + khoá agent + kết quả ảo (kiểm tĩnh)');
+  else ghi('Máy chủ', 'do', 'Cổng /api thiếu rào bảo mật', thieu.join(' · '));
+}
+
+// ------------------------------------------------------------------ 2b. máy chủ còn sống, bản deploy đúng (CẦN MẠNG)
 async function kiemMayChu() {
   const verRepo = (HTML.match(/APP_VER='([^']+)'/) || [])[1];
   try {
@@ -70,26 +109,6 @@ async function kiemMayChu() {
   const p = await doc(SITE + '/api/push-send').catch(e => ({ s: 0 }));
   if (p.s !== 200) ghi('Máy chủ', 'do', 'API thông báo đẩy không trả lời', 'HTTP ' + p.s);
   else if (!(p.j && p.j.ready)) ghi('Máy chủ', 'vang', 'API thông báo đẩy chưa có khoá VAPID — app chỉ báo khi đang mở');
-
-  // Cổng /api cần phiên đăng nhập: KIỂM TĨNH trên file code, KHÔNG bắn POST thử lên máy chủ thật (14/12/2026).
-  // Từ bản 1412-33, lệnh gọi không phiên bị coi là dò / tấn công: máy chủ trả kết quả ảo + báo Telegram S1 —
-  // bắn thử từ đây là tự báo động giả (đã xảy ra 21:47 14/12/2026).
-  const can = [
-    ['api/ocr.js', ['phienMoPin(req)', 'traAo(']],
-    ['api/push-send.js', ['phienMoPin(req)', 'traAo(']],
-    ['api/set-password.js', ['phienMoPin(req)', 'traAo(']],
-    ['api/pin.js', ['tkHoatDong(', 'traAo(', 'moPin(b, token)']],
-    ['api/ky.js', ['tkHoatDong(', 'traAo(', 'moPin(b, tk)']],
-    ['api/het-han-dc.js', ['dungCron(req)']],
-    ['lib/pin-ma.js', ['pin_ma_bat_buoc']],
-  ];
-  let thieu = [];
-  for (const [f, ds] of can) {
-    let nd = ''; try { nd = fs.readFileSync(path.join(ROOT, f), 'utf8'); } catch (e) { thieu.push(f + ' (không đọc được)'); continue; }
-    ds.forEach(x => { if (!nd.includes(x)) thieu.push(f + ': thiếu ' + x); });
-  }
-  if (!thieu.length) ghi('Máy chủ', 'ok', 'Cổng /api: đủ rào phiên đăng nhập + PIN + kết quả ảo (kiểm tĩnh)');
-  else ghi('Máy chủ', 'do', 'Cổng /api thiếu rào bảo mật', thieu.join(' · '));
 }
 
 // ------------------------------------------------------------------ 3. CSDL khớp code
@@ -97,8 +116,8 @@ async function kiemCsdl() {
   if (!SB_URL || !SB_KEY) { ghi('CSDL', 'vang', 'Thiếu địa chỉ / khoá Supabase — bỏ qua'); return; }
   const cap = new Map();   // bảng -> Set cột
   const them = (t, c) => { if (!cap.has(t)) cap.set(t, new Set()); if (c) cap.get(t).add(c); };
-  for (let i = 1047; i < L.length; i++) {
-    const l = L[i]; if (l.length > 3000) continue;   // bỏ 2 dòng dữ liệu nhúng
+  for (let i = 0; i < L.length; i++) {   // G9: quét cả file (trước bắt đầu ở 1047 = giữa vùng CSS, số dòng trôi theo code)
+    const l = L[i]; if (l.length > 3000) continue;   // bỏ dòng dữ liệu nhúng / thư viện nén
     const re = /sb\.from\(\s*'([a-z_]+)'\s*\)([^;]*)/g; let m;
     while ((m = re.exec(l))) {
       const t = m[1], duoi = m[2]; them(t);
@@ -107,7 +126,7 @@ async function kiemCsdl() {
       (duoi.match(/\.(eq|neq|in|like|ilike|order|gte|lte|gt|lt|is)\(\s*'([a-z_]+)'/g) || []).forEach(s => them(t, s.match(/'([a-z_]+)'/)[1]));
       const sel = duoi.match(/\.select\(\s*'([^']*)'/); if (sel) sel[1].split(',').map(x => x.trim()).filter(x => /^[a-z_]+$/.test(x)).forEach(c => them(t, c));
       // Chỉ lấy khoá ở TẦNG NGOÀI của payload — khoá trong ô jsonb lồng (vd mb5b:{so_lech,da_ap}) không phải cột (báo oan 14/12/2026).
-      const pm = duoi.match(/\.(insert|upsert|update)\(\s*\{/);
+      const pm = duoi.match(/\.(insert|upsert|update)\(\s*\[?\s*\{/);   // G9: cả dạng mảng .upsert([{...}])
       if (pm) { let d = 0, k = pm.index + pm[0].length - 1, ngoai = '';
         for (; k < duoi.length; k++) { const ch = duoi[k]; if (ch === '{') { d++; if (d === 1) continue; } else if (ch === '}') { d--; if (d === 0) break; } if (d === 1) ngoai += ch; }
         (ngoai.match(/([a-z0-9_]+)\s*:/g) || []).forEach(x => /_/.test(x) && them(t, x.replace(/[\s:]/g, ''))); }
@@ -145,20 +164,21 @@ async function tatCa(bang, cot) {
     out.push(...r.j); if (r.j.length < 1000) return out;
   }
 }
+// 4a. KIỂM TĨNH (chạy cả --offline): App phải tải các bảng lớn bằng fetchAllRows (phân trang 1.000 dòng/lần — bản 1910-02, 2610-13).
+  // Trước đây đếm số dòng rồi so ngưỡng 1.000/2.000 — ngưỡng đó đã hết ý nghĩa từ khi app phân trang, báo đỏ OAN (23/11/2026).
+  // Từ bản 0112-01 các bảng này tải qua fetchCoCache (bộ nhớ đệm IndexedDB) — hàm đó tải đủ bằng fetchAllRows và tải dần có .range() phân trang.
+function kiemPhanTrang() {
+  const coCachePT = /async function fetchCoCache[\s\S]{0,3000}?fetchAllRows\(table[\s\S]{0,3000}?\.range\(/.test(HTML);
+  const thieuPT = ['transfers', 'submissions', 'receipts'].filter(t => !HTML.includes("fetchAllRows('" + t + "'") && !(coCachePT && HTML.includes("fetchCoCache('" + t + "'")));
+  if (thieuPT.length) ghi('Số liệu', 'do', 'App tải bảng ' + thieuPT.join(', ') + ' KHÔNG phân trang', 'quá 1.000 dòng là mất dữ liệu cũ khỏi Xuất (tính) / tồn ước tính');
+  else ghi('Số liệu', 'ok', 'App tải các bảng lớn (transfers, submissions, receipts) có phân trang');
+}
+// 4b–4d. SỐ LIỆU THẬT (cần mạng + khoá service)
 async function kiemSoLieu() {
   if (!SERVICE) { ghi('Số liệu', 'vang', 'Không có khoá service — bỏ qua phần kiểm số liệu (chạy trên GitHub mới có)'); return; }
   const tr = await tatCa('transfers', 'id,date,code,qty,from_key,to_key,reason');
   const rq = await tatCa('transfer_requests', 'id,status,items');
   const su = await tatCa('submissions', 'id,status,user_name,items');
-  const rc = await tatCa('receipts', 'id');
-
-  // 4a. App phải tải các bảng lớn bằng fetchAllRows (phân trang 1.000 dòng/lần — bản 1910-02, 2610-13).
-  // Trước đây đếm số dòng rồi so ngưỡng 1.000/2.000 — ngưỡng đó đã hết ý nghĩa từ khi app phân trang, báo đỏ OAN (23/11/2026).
-  // Từ bản 0112-01 các bảng này tải qua fetchCoCache (bộ nhớ đệm IndexedDB) — hàm đó tải đủ bằng fetchAllRows và tải dần có .range() phân trang.
-  const coCachePT = /async function fetchCoCache[\s\S]{0,3000}?fetchAllRows\(table[\s\S]{0,3000}?\.range\(/.test(HTML);
-  const thieuPT = ['transfers', 'submissions', 'receipts'].filter(t => !HTML.includes("fetchAllRows('" + t + "'") && !(coCachePT && HTML.includes("fetchCoCache('" + t + "'")));
-  if (thieuPT.length) ghi('Số liệu', 'do', 'App tải bảng ' + thieuPT.join(', ') + ' KHÔNG phân trang', 'quá 1.000 dòng là mất dữ liệu cũ khỏi Xuất (tính) / tồn ước tính');
-  else ghi('Số liệu', 'ok', `App tải đủ các bảng lớn (receipts ${rc.length}, sổ ĐC ${tr.length}, phiếu KK ${su.length} dòng)`);
   // 4b. Phiếu đã duyệt mà sổ thiếu / thừa dòng (khớp ĐUÔI CHÍNH XÁC mã phiếu — bài học 24/09)
   const laCua = (t, id) => t.reason === id || String(t.reason || '').endsWith(' · ' + id);
   const lech = [];
@@ -274,7 +294,7 @@ const MAU = [
   { re: /const td=cheLoi\(thongDiep,300\);if\(!td\)return;/, mo: false, canTruoc: 'LOI_KHONG_GHI.test(td)', vi: 'Sổ lỗi ghi cả hộp chặn đúng luật / "Script error." — bot báo nhiễu (sửa 26/11, bản 2611-02)' },
   { re: /@keyframes lcEdge\{0%\{left:/, mo: false, vi: 'Màn PIN/đăng nhập: vệt sáng chạy bằng left — giật trên PC (sửa 25/11, bản 2511-04)' },
   { re: /\.lc-edge::after\{/, mo: false, canTruoc: 'pin-tinh', vi: 'Màn PIN không dừng hiệu ứng nền — giật khi rê chuột trên PC (sửa 25/11, bản 2511-04)' },
-  { tep: 'api/push-send.js', re: /async function sendOne/, mo: false, canTruoc: 'laDiaChiPush(s.endpoint)', vi: 'Cổng thông báo gửi tới địa chỉ bất kỳ client đưa lên (sửa 26/11, bản 2611-01)' },
+  { tep: 'lib/web-push.js', re: /async function sendOne/, mo: false, canTruoc: 'laDiaChiPush(s.endpoint)', vi: 'Cổng thông báo gửi tới địa chỉ bất kỳ client đưa lên (sửa 26/11, bản 2611-01)' },
   { tep: 'api/nhac-dc.js', re: /if \(bi && !dungBi\)/, mo: false, vi: 'Cổng nhắc duyệt mở cho mọi người khi thiếu CRON_SECRET (sửa 25/11, bản 2511-05)' },
   { tep: 'api/ocr.js', re: /const xuLy = async/, mo: false, canTruoc: 'phienMoPin(req)', vi: 'Cổng quét ảnh không kiểm đăng nhập (sửa 25/11, bản 2511-05; từ 1412-31 là phienMoPin)' },
   { tep: 'api/het-han-dc.js', re: /x-forwarded-host|req\.headers\.host/, mo: false, vi: 'Hàm máy chủ dựng địa chỉ gọi nội bộ từ header Host (sửa 25/11, bản 2511-02)' },
@@ -297,8 +317,9 @@ function kiemTaiPhat() {
 // ------------------------------------------------------------------ chạy
 const NHAN = { ok: '✅', vang: '🟡', do: '🔴' };
 // Mỗi hạng mục chạy riêng: một hạng mục hỏng không được làm mất kết quả các hạng mục khác.
-for (const [ten, f] of [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat],
-  ['Máy chủ', kiemMayChu], ['CSDL', kiemCsdl], ['Số liệu', kiemSoLieu]]) {
+const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang]]
+  .concat(OFFLINE ? [] : [['Máy chủ', kiemMayChu], ['CSDL', kiemCsdl], ['Số liệu', kiemSoLieu]]);
+for (const [ten, f] of VIEC) {
   try { await f(); }
   catch (e) { ghi(ten, 'do', 'Không kiểm được hạng mục này', String(e && (e.cause && e.cause.code || e.message) || e)); console.error(ten, e); }
 }
@@ -310,6 +331,7 @@ const than = KQ.filter(x => x.muc !== 'ok').map(x => `${NHAN[x.muc]} [${x.nhom}]
   .concat([`(${dem('ok')} hạng mục đạt: ` + KQ.filter(x => x.muc === 'ok').map(x => x.nhom).filter((v, i, a) => a.indexOf(v) === i).join(', ') + ')']);
 const tin = [dau, ...than].join('\n');
 console.log(tin);
+if (OFFLINE) { console.log('(--offline: không gọi Vercel / Supabase / Telegram)'); process.exit(dem('do') ? 1 : 0); }
 try { const g = await guiTelegram(esc(tin), { muc: dem('do') ? 'S2' : 'INFO', boQuaGioNgu: true }); if (!g.ok) console.error('Không gửi được Telegram:', g.loi); }
 catch (e) { console.error('Không gửi được Telegram:', e.message); }
 process.exit(dem('do') ? 1 : 0);
