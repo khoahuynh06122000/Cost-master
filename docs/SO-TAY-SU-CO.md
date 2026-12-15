@@ -3,7 +3,7 @@
 > File này do bot **tự xuất** từ bảng `so_tay` + `su_co` sau mỗi lượt kiểm (8h, 17h). **Đừng sửa tay** — sửa trong app:
 > *Sự cố hệ thống → Sổ tay & bài học* (chỉ admin). Bài học có **dấu hiệu nhận diện** thì bot tự báo ♻️ TÁI PHÁT khi lỗi quay lại.
 
-Cập nhật: 15:52 14/12/2026 · 10 hướng dẫn · 39 bài học · 27 sự cố 30 ngày
+Cập nhật: 21:54 15/12/2026 · 10 hướng dẫn · 55 bài học · 1 sự cố 30 ngày
 
 ## Mục lục
 - [Hướng dẫn xử lý](#hướng-dẫn-xử-lý)
@@ -93,6 +93,161 @@ Cập nhật: 15:52 14/12/2026 · 10 hướng dẫn · 39 bài học · 27 sự 
 - **Chặn tái phát:** Mỗi lần đẩy phải tăng APP_VER. Bật thông báo cho bộ phận mẫu "phiên bản app" khi có bản sửa quan trọng.
 
 ## Bài học đã sửa
+
+### Lưu chữ ký mẫu lần đầu đi vòng cổng PIN
+
+- **Sửa:** 15/12/2026 · bản `1412-34`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Token chưa qua màn PIN vẫn ghi được chữ ký mẫu đầu tiên qua /api/ky
+- **Nguyên nhân gốc:** Nhánh luu_mau chỉ hỏi PIN khi đã có mẫu cũ; khoá service bỏ qua RLS pin_cong
+- **Cách sửa:** Nhánh chưa có mẫu bắt buộc phienMoPin(req)
+- **Chặn tái phát:** Mọi nhánh ghi bằng khoá service phải qua tkHoatDong + phienMoPin (hoặc kiểm PIN)
+
+### Vercel Cron chạy trùng lịch máy Khoa và bot PC không đẩy được thông báo về máy
+
+- **Sửa:** 15/12/2026 · bản `1412-34`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Nhắc duyệt 17h chạy 2 lần; khi cắt cron thì điện thoại không còn nhận thông báo đẩy
+- **Nguyên nhân gốc:** vercel.json còn khối crons; bot PC truyền appUrl rỗng nên bỏ qua Web Push
+- **Cách sửa:** Bỏ crons (giữ header no-cache PWA); tách ký VAPID ra lib/web-push.js, bot PC bắn thẳng khi có khoá VAPID; het-han-dc thiếu CRON_SECRET trả 503; pin.js dùng bamPin; canh-bao canh lại bot_report_luc; gỡ uidTuToken, vnNorm thừa, nhánh BOT_NOI_CHAY
+- **Chặn tái phát:** Việc chạy trên máy Khoa thì không để cron Vercel song song; đổi nơi chạy bot thì kiểm luôn đường đẩy thông báo
+
+### Bước 5 MB5B báo lệch giả và "Áp số SAP" cộng điều chuyển 2 lần
+
+- **Sửa:** 15/12/2026 · bản `1512-01`
+- **Mức:** 🔴 KHẨN
+- **Triệu chứng:** Mọi mã có điều chuyển bị báo lệch với MB5B; bấm Áp số SAP thì xuất bán / chênh lệch lưu vào cl_chot sai đúng bằng lượng điều chuyển
+- **Nguyên nhân gốc:** cldMap khai hai khoá dc (số r.dieu_chuyen và mảng Z55 r.dc) — JS lấy khoá sau, số điều chuyển thành null rồi bị dồn vào biến bù kh
+- **Cách sửa:** Mảng Z55 phía client đổi tên dcZ55 (clKhoiTD, csTinh, clLuuKL); cột DB dc giữ nguyên
+- **Chặn tái phát:** Thêm cột mới vào mapper thì grep tên viết tắt trong chính object đó trước khi đặt tên
+
+### Lớp chặn XSS bỏ sót template lồng nhau và object có toString
+
+- **Sửa:** 15/12/2026 · bản `1512-01`
+- **Mức:** 🟡 NHẸ
+- **Triệu chứng:** Không có triệu chứng thấy được — lỗ bảo mật; đối chứng bản cũ mã độc chạy 2 lần
+- **Nguyên nhân gốc:** querySelectorAll không đi vào content của template con; wrapper chỉ kiểm typeof string sau khi DOM đã tự ép kiểu
+- **Cách sửa:** sachCay đệ quy mọi el.content; ép String(v) MỘT lần trước khi gán ở 4 cửa
+- **Chặn tái phát:** Bọc API DOM thì chuẩn hoá giá trị trước khi gọi hàm gốc, đừng kiểm sau
+
+### Kế toán định lượng mất quyền kết luận ở màn Xử lý lệch
+
+- **Sửa:** 15/12/2026 · bản `1512-01`
+- **Mức:** 🟡 NHẸ
+- **Triệu chứng:** KT định lượng không thấy nút kết luận dòng lệch của kho mình
+- **Nguyên nhân gốc:** xllLaKT so allowedPlants() (mảng object) bằng includes(chuỗi)
+- **Cách sửa:** some(p=>(p.plant||p)===r.plant); kèm taiMauKy báo khi chưa tải được nét ký, kyBienBan hỏi máy chủ cột chu_ky, nút Đăng xuất trong WebView
+- **Chặn tái phát:** allowedPlants() trả object — so bằng some(), không dùng includes
+- **Dấu hiệu nhận diện (bot canh):** `Chưa tải được nét ký`
+
+### Bước 5 coi mã khớp lúc đổ là "mã SAP mới" và gán chênh lệch âm toàn bộ tồn
+
+- **Sửa:** 15/12/2026 · bản `1512-06`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Đổ lại MB5B sau chốt số, Bulgogi kỳ 11 hiện 35 "mã SAP mới — BP không đếm" (Coca lệch -459, ống hút -8400…) dù các mã đó khớp lúc đổ; bấm Áp số SAP sẽ ghi chênh lệch sai vào bản chốt.
+- **Nguyên nhân gốc:** Bản chốt (cl_chot.dong) chỉ chứa mã CÓ chênh lệch (lấy từ cl_dong). csSoSanh/csApSap duyệt cả mã trên SAP không có trong bản chốt và coi là mã mới, chênh lệch = -tồn SAP.
+- **Cách sửa:** csSoSanh chỉ so mã có trong bản chốt; csApSap không thêm dòng "moi". Mã khớp lúc đổ để Bước 7 so tồn cuối SAP với kiểm kê của mọi mã.
+- **Chặn tái phát:** Bản chốt là tập con các mã lệch — mọi bước so với SAP phải giới hạn trong tập đó, hoặc dùng nguồn đủ mã (file chênh lệch / biên bản) như Bước 7.
+- **Dấu hiệu nhận diện (bot canh):** `Mã SAP mới — bộ phận không đếm`
+
+### Câu báo mạng làm bộ phận hiểu lầm "có mạng app tự đẩy số lên"
+
+- **Sửa:** 14/12/2026 · bản `1412-28`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Bộ phận đọc "có mạng lại app tự gửi" rồi đóng app / không bấm Gửi nháp, tưởng số đã lên hệ thống
+- **Nguyên nhân gốc:** Câu chữ (MANG_T3, MANG_D3, hộp hàng đợi, chế độ ngoại tuyến, thẻ phiếu chờ gửi, màn chờ cầu dao) nói "app tự gửi" trong khi app chỉ gửi hàng đợi lúc đang mở, còn nháp đếm dở không bao giờ tự gửi
+- **Cách sửa:** Mọi câu đổi thành "có mạng thì MỞ APP LÊN và để app mở một lát — app chỉ gửi lúc đang mở"; màn chờ cầu dao tách 2 dòng: phiếu đã bấm Gửi (để app mở là gửi) và kho đếm dở (CHƯA gửi — vào lại Kiểm kê bấm Hoàn thành & Gửi); bản tiếng Anh sửa theo
+- **Chặn tái phát:** Câu báo không hứa việc app không làm được khi đóng; phân biệt rõ hàng đợi (đã bấm Gửi) với nháp (chưa gửi)
+- **Dấu hiệu nhận diện (bot canh):** `app tự gửi`
+
+### Màn PIN bị mở lại khi đang nhập (số PIN đang gõ tự xoá)
+
+- **Sửa:** 14/12/2026 · bản `1412-29`
+- **Mức:** 🟡 NHẸ
+- **Triệu chứng:** Đang gõ mã PIN thì số tự xoá; nhật ký ghi "Màn PIN bị mở lại khi đang nhập" (26/11, bản 2611-11, stack doSignIn → afterAuth → pinQua → pinUI)
+- **Nguyên nhân gốc:** Bản cũ còn phiên thì initAuth tự gọi afterAuth (không bật cờ _liDang); người dùng bấm Đăng nhập cùng lúc → 2 lượt afterAuth chồng nhau, lượt sau mở lại màn PIN
+- **Cách sửa:** Gốc đã bỏ ở 2611-16 (còn phiên phải bấm Đăng nhập). Thêm chốt: afterAuth() bọc _afterAuth() — đang chạy thì lượt gọi sau dùng chung promise, không chạy lượt thứ hai
+- **Chặn tái phát:** Luồng đăng nhập / mở khoá chỉ được có một lượt chạy; hàm có màn chờ người dùng nhập phải chống gọi chồng ở chính hàm đó, không chỉ ở nút bấm
+- **Dấu hiệu nhận diện (bot canh):** `Màn PIN bị mở lại khi đang nhập`
+
+### Mã PIN vẫn có đường gửi nguyên văn lên máy chủ
+
+- **Sửa:** 14/12/2026 · bản `1412-30`
+- **Mức:** 🔴 KHẨN
+- **Triệu chứng:** Khoa thấy PIN vẫn xem được — app lỗi mã hoá thì lặng lẽ gửi {pin:"061220"} thô, máy chủ vẫn nhận; gói mã hoá chép sang phiên khác vẫn dùng được trong 2 phút
+- **Nguyên nhân gốc:** maPin có đường lùi trả {pin} khi thiếu WebCrypto / chưa lấy được khoá công khai; lib/pin-ma.js nhận b.pin thô "cho app cũ"; gói không gắn với phiên
+- **Cách sửa:** app không mã hoá được thì DỪNG + hộp báo (0 lượt gửi); máy chủ từ chối pin thô (pin_ma_bat_buoc); gói mang 24 ký tự cuối token phiên, khác phiên -> pin_ma_sai. Nhánh "máy chủ PIN chưa cấu hình -> dùng PIN trên máy" (đã bỏ từ 16/11) cũng bịt: giờ chặn, không cho vào
+- **Chặn tái phát:** Không bao giờ có đường lùi gửi bí mật dạng thô; nhánh lỗi của bảo mật luôn là từ chối. Bản mới thay chức năng cũ thì gỡ hẳn code cũ trong cùng lần sửa
+- **Dấu hiệu nhận diện (bot canh):** `pin_ma_bat_buoc`
+
+### Dữ liệu người dùng gõ được in thẳng ra HTML — chèn được mã độc (XSS)
+
+- **Sửa:** 14/12/2026 · bản `1412-31`
+- **Mức:** 🔴 KHẨN
+- **Triệu chứng:** 50 chỗ in tên / ghi chú / lý do / tên đề xuất bằng innerHTML không thoát ký tự. Người lạ tự đăng ký (không cần xác nhận email) đặt tên <img src=x onerror=…> là mã chạy trên máy admin khi mở danh sách duyệt — đọc được phiên, bắt phím PIN
+- **Nguyên nhân gốc:** không có lớp lọc chung; mỗi chỗ tự nhớ escHtml và nhiều chỗ quên. Cổng /api dùng khoá service role nên đi vòng qua cổng PIN của RLS
+- **Cách sửa:** lớp chặn ở đầu trang bọc innerHTML / outerHTML / insertAdjacentHTML / createContextualFragment / document.write — gỡ mọi thuộc tính on…, link javascript:/vbscript:/data:text/html, srcdoc, thẻ script/iframe/object/embed/base/meta/link/form (chỉ giữ onclick="exportCounts()/exportTransfers()"); PDF ghi iframe qua locHtml. lib/xac-thuc phienMoPin: /api/ocr, /api/push-send, /api/set-password, /api/mo-ky-kiem-ke (phiên admin) phải là phiên đã mở PIN; /api/het-han-dc chỉ còn CRON_SECRET
+- **Chặn tái phát:** Không viết on…="" trong chuỗi HTML (sẽ bị gỡ) — gắn sự kiện bằng .onclick/addEventListener. Cổng /api mới nhận phiên người dùng phải dùng phienMoPin
+- **Dấu hiệu nhận diện (bot canh):** `onerror=`
+
+### Tài khoản lạ tự đăng ký vẫn đặt được PIN và gọi cổng /api
+
+- **Sửa:** 14/12/2026 · bản `1412-32`
+- **Mức:** 🔴 KHẨN
+- **Triệu chứng:** máy chủ cho tự đăng ký không cần xác nhận email; tài khoản chờ duyệt đặt được PIN lần đầu, mở khoá phiên rồi gọi /api/push-send bắn thông báo giả tới điện thoại nhân viên, gọi /api/ocr, /api/ky
+- **Nguyên nhân gốc:** cổng /api chỉ kiểm phiên đăng nhập (và PIN), không kiểm tài khoản đã được duyệt chưa
+- **Cách sửa:** lib/xac-thuc tkHoatDong (profiles.status='active' và có vai); phienMoPin đòi thêm tài khoản hoạt động; /api/pin trả chua_duyet, /api/ky trả khong_hoat_dong cho tài khoản chưa duyệt / bị khoá. App gặp chua_duyet ở bước PIN thì đăng xuất
+- **Chặn tái phát:** mọi cổng /api nhận phiên người dùng phải kiểm cả 3: phiên thật, đã mở PIN, tài khoản đang hoạt động
+- **Dấu hiệu nhận diện (bot canh):** `chua_duyet`
+
+### Bot kiểm tra tuần tự bắn báo động "nghi có người dò / tấn công app"
+
+- **Sửa:** 14/12/2026 · bản `1412-34`
+- **Mức:** 🟡 NHẸ
+- **Triệu chứng:** 21:47 14/12 Telegram báo S1 dò cổng /api/ocr không có token, IP máy chủ Microsoft, chương trình node — là lệnh thử của kiem-tuan.mjs
+- **Nguyên nhân gốc:** kiem-tuan cố ý gọi /api/ocr không phiên và chờ 401; từ 1412-33 lệnh như vậy bị coi là dò (trả kết quả ảo 200 + báo Telegram). Chốt tái phát cũ còn tìm phienHopLe đã được thay bằng phienMoPin
+- **Cách sửa:** bỏ lệnh POST thật, kiểm tĩnh các cổng có phienMoPin / tkHoatDong / traAo / moPin / dungCron; chốt tái phát đổi sang phienMoPin(req)
+- **Chặn tái phát:** Dựng bẫy / rào mới thì grep mọi script kiểm, bot, agent của chính mình xem có gọi đúng đường bị chặn không. Script kiểm không bắn lệnh giả lên máy chủ thật
+- **Dấu hiệu nhận diện (bot canh):** `KIEM-TRA-TUAN`
+
+### Mã PIN lộ nguyên văn trong DevTools (Network → Payload)
+
+- **Sửa:** 14/12/2026 · bản `1412-21`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Mở DevTools khi đăng nhập / ký phiếu, request /api/pin và /api/ky hiện payload {pin:"061220"} đọc được ngay
+- **Nguyên nhân gốc:** App gửi PIN thô trong thân JSON; HTTPS chỉ che đường truyền, không che với người ngồi trước máy hay tiện ích trình duyệt đọc request
+- **Cách sửa:** lib/pin-ma.js — app lấy khoá công khai máy chủ (GET /api/pin), ECDH P-256 dùng một lần + AES-GCM mã hoá {pin,t}, gửi {pe:{k,iv,c}}; máy chủ (khoá riêng suy từ PIN_PEPPER/service key) giải ra rồi kiểm như cũ; gói quá 2 phút hoặc bị sửa thì từ chối. Áp cho /api/pin (kiem, dat) và /api/ky (ký, chốt, vẽ lại chữ ký)
+- **Chặn tái phát:** Không gửi PIN / mật mã thô trong thân request — luôn qua maPin(); cổng mới nhận PIN phải gọi moPin(b) ở máy chủ
+- **Dấu hiệu nhận diện (bot canh):** `pin_ma_sai`
+
+### Màn đăng nhập giật trên PC
+
+- **Sửa:** 14/12/2026 · bản `1412-22`
+- **Mức:** 🟡 NHẸ
+- **Triệu chứng:** Màn đăng nhập / chọn hình thức đăng nhập chạy giật, nhập email mật khẩu bị khựng
+- **Nguyên nhân gốc:** .login-card2 có backdrop-filter blur(20px) saturate(140%) nằm trên nền có sao + sao băng chạy liên tục → mỗi khung hình trình duyệt phải làm mờ lại cả khung 402×516; .inv-aura thêm filter blur(14px) trên lớp có hoạt ảnh
+- **Cách sửa:** Bỏ backdrop-filter (nền khung nâng lên gần đặc .93/.96 nên nhìn như cũ, thêm contain:paint); bỏ filter blur của .inv-aura, giữ quầng sáng bằng radial-gradient mềm hơn
+- **Chặn tái phát:** Không dùng backdrop-filter / filter blur trên phần tử nằm trên hoặc chứa nền đang chuyển động; hiệu ứng màn đăng nhập chỉ dùng transform + opacity
+
+### Ký biên bản / phiếu báo "đã ký" trong khi thực tế chưa ký hết
+
+- **Sửa:** 14/12/2026 · bản `1412-25`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Kế toán ký nhiều biên bản một lúc thấy "Đã ký N biên bản" dù máy chủ chỉ ký được một phần; lập phiếu hàng dư / hủy mà chưa ký chỉ có toast vài giây rồi tắt; máy chủ tạm tắt ký số thì app bỏ qua im lặng
+- **Nguyên nhân gốc:** ky_kk trả ok kèm danh sách bỏ qua (boQua) nhưng app đếm theo số biên bản đã chọn; báo chưa ký ở lúc lập phiếu chỉ là toast; nhánh chua_bat trả 'tat' không báo gì
+- **Cách sửa:** xongKK đếm đúng số đã ký, biên bản nào chưa ký thì hộp báo liệt kê mã; baoChuaKy() dùng hộp báo ở lại màn (đang có hộp lỗi thì nối thêm dòng); baoKyTat() báo một lần khi ký số tạm tắt; phiếu ĐC chỉ coi là đã ký khi chữ ký trả về có đúng ô vừa ký
+- **Chặn tái phát:** Kết quả ký / lưu hàng loạt phải đếm theo phần máy chủ xác nhận, không theo số đã gửi; báo "chưa xong" phải là hộp ở lại màn, không dùng toast
+- **Dấu hiệu nhận diện (bot canh):** `CHƯA KÝ được`
+
+### Lỗi bị nuốt im lặng hoặc chỉ báo bằng toast / Console — người dùng không biết thao tác chưa xong
+
+- **Sửa:** 14/12/2026 · bản `1412-26`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Lỗi JS bất ngờ chỉ ghi ngầm về máy chủ; nhiều chỗ báo lỗi bằng toast vài giây hoặc bảo "xem Console / F12"; ghi hồ sơ đăng ký, tắt thông báo cũ, lưu MB5B, trả lại quyền kho khi xoá người dùng nuốt lỗi (chỗ cuối còn báo "đã trả lại quyền" mà không kiểm); học tên mã vào danh mục lỗi thì chỉ in Console
+- **Nguyên nhân gốc:** catch rỗng quanh lệnh ghi Supabase, kết quả { error } không đọc, báo lỗi bằng toast thay vì hộp ở lại màn
+- **Cách sửa:** baoLoiJS() hiện hộp "App gặp lỗi" cho lỗi JS / promise (mỗi lỗi một lần mỗi phiên, bỏ lỗi mạng và lỗi vô hại của trình duyệt); 11 chỗ toast lỗi đổi sang errBox kèm chi tiết để sao chép; các lệnh ghi trên kiểm { error } / số dòng và nói đúng phần nào chưa lên máy chủ; câu "đã trả lại quyền kho" chỉ hiện khi trả thật
+- **Chặn tái phát:** Không catch rỗng quanh lệnh ghi máy chủ; lỗi thao tác người dùng phải là hộp ở lại màn (errBox), không dùng toast; không bảo bộ phận "xem Console / F12"
+- **Dấu hiệu nhận diện (bot canh):** `App gặp lỗi`
 
 ### Thanh trên app điện thoại trồi lên vùng giờ - pin, không bấm được nút
 
@@ -187,15 +342,6 @@ Cập nhật: 15:52 14/12/2026 · 10 hướng dẫn · 39 bài học · 27 sự 
 - **Chặn tái phát:** Mọi lần tải lại do app tự gọi phải bỏ qua beforeunload và có đường thử lại; cờ "đang làm" phải có lối gỡ khi việc không xảy ra.
 - **Dấu hiệu nhận diện (bot canh):** `Số kiểm chưa được đưa lên hệ thống do mạng không ổn định`
 
-### Màn đăng nhập giật, vào app chậm
-
-- **Sửa:** 26/11/2026 · bản `2611-08`
-- **Mức:** 🟡 NHẸ
-- **Triệu chứng:** Màn đăng nhập trên máy văn phòng giật, rê chuột càng giật; bấm đăng nhập xong phải chờ lâu mới vào app
-- **Nguyên nhân gốc:** Chế độ nhẹ chỉ bật khi đo thấy máy yếu (mấy giây đầu vẫn chạy đủ ~44 hiệu ứng toàn màn); ảnh nền vừa phóng to vừa lọc màu mỗi khung hình; nền nghiêng theo chuột vẽ lại 6 lớp toàn màn; bản 2611-04 thêm một lượt hỏi chữ ký mẫu TRƯỚC khi vào app
-- **Cách sửa:** Bật login-nhe cho mọi máy, bỏ filter ảnh nền, bỏ nghiêng theo chuột; batBuocChuKy chạy sau enterApp (hộp vẽ phủ kín màn, vẫn bắt buộc)
-- **Chặn tái phát:** Màn đăng nhập không dùng lớp phủ toàn màn chạy liên tục, filter hay hiệu ứng theo chuột; mọi kiểm tra thêm khi vào app chạy sau enterApp, không chặn trước
-
 ### Cảnh báo khẩn Egress Supabase tự tắt sau ngày ân hạn ghi cứng
 
 - **Sửa:** 26/11/2026 · bản `2611-04`
@@ -205,14 +351,23 @@ Cập nhật: 15:52 14/12/2026 · 10 hướng dẫn · 39 bài học · 27 sự 
 - **Cách sửa:** S1 khi Egress thực tế ≥ 90% hạn mức hoặc dự báo > 100%; ngày ân hạn chỉ còn là chữ hiển thị (biến EGRESS_AN_HAN, không bắt buộc)
 - **Chặn tái phát:** Không ghi cứng ngày hết hạn vào điều kiện cảnh báo; mốc thời gian đặt qua biến môi trường
 
-### Hộp hồ sơ cá nhân bị cắt, không kéo xuống được khung chữ ký
+### Tải PDF biên bản / phiếu thì chữ ký bị mất, chỉ còn một nét nhỏ
 
-- **Sửa:** 26/11/2026 · bản `2611-07`
+- **Sửa:** 26/11/2026 · bản `2611-15`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Ô Đại diện kế toán / Đại diện kiểm kê trong file PDF chỉ hiện một mẩu nét (dấu <, một gạch), tên và mã băm vẫn có
+- **Nguyên nhân gốc:** Chữ ký là SVG viewBox 600x220 thu nhỏ bằng CSS; html2canvas không áp viewBox nên vẽ ở kích thước gốc rồi cắt theo ô ký, chỉ còn góc trên bên trái
+- **Cách sửa:** Trước khi chụp, tự vẽ từng chữ ký (Path2D) thành ảnh PNG đúng kích thước ô ký, thay vào chỗ SVG
+- **Chặn tái phát:** Nội dung đưa vào html2canvas không dùng SVG có viewBox — đổi sang ảnh raster đúng kích thước trước khi chụp
+
+### Bấm Phiếu PDF / Biên bản PDF mở ra mà không tải về được
+
+- **Sửa:** 26/11/2026 · bản `2611-14`
 - **Mức:** 🟡 NHẸ
-- **Triệu chứng:** Mở hồ sơ trên máy tính, cột trái bị cắt ngang khung Chữ ký điện tử, cuộn không được, mất nút Đóng
-- **Nguyên nhân gốc:** Lưới .nsm có max-height + overflow hidden nhưng hàng lưới không giới hạn chiều cao, nên .nsm-l cao theo nội dung và overflow:auto không bao giờ kích hoạt
-- **Cách sửa:** .nsm grid-template-rows minmax(0,1fr) auto + .nsm-l/.nsm-r min-height:0; dưới 640px bỏ grid-template-rows (cả hộp cuộn như cũ)
-- **Chặn tái phát:** Vùng cuộn nằm trong ô lưới/flex phải có min-height:0 và hàng/cột bị giới hạn kích thước, không thì overflow:auto vô tác dụng
+- **Triệu chứng:** Bấm nút PDF chỉ mở trang in, trên điện thoại và bản cài app không có cách lưu file
+- **Nguyên nhân gốc:** PDF làm bằng cửa sổ in (window.print + Lưu thành PDF) — điện thoại / PWA không có bước đó, cửa sổ mới còn hay bị chặn
+- **Cách sửa:** Dựng file .pdf ngay trên máy (html2canvas + jsPDF tải lười từ cdnjs), mỗi phiếu một trang A4, trang dài ngắt đúng ranh giới dòng; máy tính tải thẳng, điện thoại hiện hộp Tải về máy / Chia sẻ
+- **Chặn tái phát:** Tính năng "tải file" phải ra file thật (Blob + tải về / chia sẻ), không dựa vào hộp in của trình duyệt
 
 ### Đang nhập mã PIN thì app tự xoá số, quay về số đầu
 
@@ -224,32 +379,23 @@ Cập nhật: 15:52 14/12/2026 · 10 hướng dẫn · 39 bài học · 27 sự 
 - **Chặn tái phát:** Mọi bước có thể tự tải lại trang phải chạy trước khi người dùng bắt đầu nhập liệu, không chen ngang lúc đang gõ
 - **Dấu hiệu nhận diện (bot canh):** `Có bản mới — app đang tải lại`
 
-### Bấm Phiếu PDF / Biên bản PDF mở ra mà không tải về được
+### Màn đăng nhập giật, vào app chậm
 
-- **Sửa:** 26/11/2026 · bản `2611-14`
+- **Sửa:** 26/11/2026 · bản `2611-08`
 - **Mức:** 🟡 NHẸ
-- **Triệu chứng:** Bấm nút PDF chỉ mở trang in, trên điện thoại và bản cài app không có cách lưu file
-- **Nguyên nhân gốc:** PDF làm bằng cửa sổ in (window.print + Lưu thành PDF) — điện thoại / PWA không có bước đó, cửa sổ mới còn hay bị chặn
-- **Cách sửa:** Dựng file .pdf ngay trên máy (html2canvas + jsPDF tải lười từ cdnjs), mỗi phiếu một trang A4, trang dài ngắt đúng ranh giới dòng; máy tính tải thẳng, điện thoại hiện hộp Tải về máy / Chia sẻ
-- **Chặn tái phát:** Tính năng "tải file" phải ra file thật (Blob + tải về / chia sẻ), không dựa vào hộp in của trình duyệt
+- **Triệu chứng:** Màn đăng nhập trên máy văn phòng giật, rê chuột càng giật; bấm đăng nhập xong phải chờ lâu mới vào app
+- **Nguyên nhân gốc:** Chế độ nhẹ chỉ bật khi đo thấy máy yếu (mấy giây đầu vẫn chạy đủ ~44 hiệu ứng toàn màn); ảnh nền vừa phóng to vừa lọc màu mỗi khung hình; nền nghiêng theo chuột vẽ lại 6 lớp toàn màn; bản 2611-04 thêm một lượt hỏi chữ ký mẫu TRƯỚC khi vào app
+- **Cách sửa:** Bật login-nhe cho mọi máy, bỏ filter ảnh nền, bỏ nghiêng theo chuột; batBuocChuKy chạy sau enterApp (hộp vẽ phủ kín màn, vẫn bắt buộc)
+- **Chặn tái phát:** Màn đăng nhập không dùng lớp phủ toàn màn chạy liên tục, filter hay hiệu ứng theo chuột; mọi kiểm tra thêm khi vào app chạy sau enterApp, không chặn trước
 
-### Tải PDF biên bản / phiếu thì chữ ký bị mất, chỉ còn một nét nhỏ
+### Hộp hồ sơ cá nhân bị cắt, không kéo xuống được khung chữ ký
 
-- **Sửa:** 26/11/2026 · bản `2611-15`
-- **Mức:** 🟠 NẶNG
-- **Triệu chứng:** Ô Đại diện kế toán / Đại diện kiểm kê trong file PDF chỉ hiện một mẩu nét (dấu <, một gạch), tên và mã băm vẫn có
-- **Nguyên nhân gốc:** Chữ ký là SVG viewBox 600x220 thu nhỏ bằng CSS; html2canvas không áp viewBox nên vẽ ở kích thước gốc rồi cắt theo ô ký, chỉ còn góc trên bên trái
-- **Cách sửa:** Trước khi chụp, tự vẽ từng chữ ký (Path2D) thành ảnh PNG đúng kích thước ô ký, thay vào chỗ SVG
-- **Chặn tái phát:** Nội dung đưa vào html2canvas không dùng SVG có viewBox — đổi sang ảnh raster đúng kích thước trước khi chụp
-
-### Cổng gửi thông báo nhận địa chỉ bất kỳ + vài chỗ dễ thiếu dữ liệu
-
-- **Sửa:** 26/11/2026 · bản `2611-01`
-- **Mức:** 🟠 NẶNG
-- **Triệu chứng:** agent rà soát báo push-send không kiểm endpoint, opening_stock đọc không phân trang, model Claude sai tên, nhập kho SAP cập nhật từng dòng dễ quá 60 giây
-- **Nguyên nhân gốc:** push-send gọi fetch tới mọi URL client gửi lên; opening_stock dùng select('*') một lần (cắt ở 1.000 dòng); claude-sonnet-5 không tồn tại; vòng for await tuần tự
-- **Cách sửa:** push-send chỉ gửi tới máy chủ Web Push chuẩn (https, FCM/WNS/Apple/Mozilla, không cổng lạ); opening_stock qua fetchAllRows; model claude-sonnet-5-5; nhap-kho-sap chayGioi 8 lệnh song song; vercel.json thêm nosniff, X-Frame-Options SAMEORIGIN, Referrer-Policy
-- **Chặn tái phát:** cổng /api gọi ra ngoài theo địa chỉ client gửi phải có danh sách cho phép; mọi bảng có thể vượt 1.000 dòng đọc qua fetchAllRows; vòng ghi Supabase trong hàm Vercel chạy song song có giới hạn
+- **Sửa:** 26/11/2026 · bản `2611-07`
+- **Mức:** 🟡 NHẸ
+- **Triệu chứng:** Mở hồ sơ trên máy tính, cột trái bị cắt ngang khung Chữ ký điện tử, cuộn không được, mất nút Đóng
+- **Nguyên nhân gốc:** Lưới .nsm có max-height + overflow hidden nhưng hàng lưới không giới hạn chiều cao, nên .nsm-l cao theo nội dung và overflow:auto không bao giờ kích hoạt
+- **Cách sửa:** .nsm grid-template-rows minmax(0,1fr) auto + .nsm-l/.nsm-r min-height:0; dưới 640px bỏ grid-template-rows (cả hộp cuộn như cũ)
+- **Chặn tái phát:** Vùng cuộn nằm trong ô lưới/flex phải có min-height:0 và hàng/cột bị giới hạn kích thước, không thì overflow:auto vô tác dụng
 
 ### Bot cảnh báo nhiễu vì sổ lỗi ghi cả thông báo chặn nghiệp vụ
 
@@ -260,6 +406,15 @@ Cập nhật: 15:52 14/12/2026 · 10 hướng dẫn · 39 bài học · 27 sự 
 - **Cách sửa:** LOI_KHONG_GHI bỏ 5 tiêu đề chặn nghiệp vụ / báo mất mạng; bỏ "Script error." không chi tiết
 - **Chặn tái phát:** hộp báo chặn đúng luật thêm tiêu đề vào LOI_KHONG_GHI; sổ lỗi chỉ dành cho lỗi thật
 
+### Cổng gửi thông báo nhận địa chỉ bất kỳ + vài chỗ dễ thiếu dữ liệu
+
+- **Sửa:** 26/11/2026 · bản `2611-01`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** agent rà soát báo push-send không kiểm endpoint, opening_stock đọc không phân trang, model Claude sai tên, nhập kho SAP cập nhật từng dòng dễ quá 60 giây
+- **Nguyên nhân gốc:** push-send gọi fetch tới mọi URL client gửi lên; opening_stock dùng select('*') một lần (cắt ở 1.000 dòng); claude-sonnet-5 không tồn tại; vòng for await tuần tự
+- **Cách sửa:** push-send chỉ gửi tới máy chủ Web Push chuẩn (https, FCM/WNS/Apple/Mozilla, không cổng lạ); opening_stock qua fetchAllRows; model claude-sonnet-5-5; nhap-kho-sap chayGioi 8 lệnh song song; vercel.json thêm nosniff, X-Frame-Options SAMEORIGIN, Referrer-Policy
+- **Chặn tái phát:** cổng /api gọi ra ngoài theo địa chỉ client gửi phải có danh sách cho phép; mọi bảng có thể vượt 1.000 dòng đọc qua fetchAllRows; vòng ghi Supabase trong hàm Vercel chạy song song có giới hạn
+
 ### Bot báo cáo 8h và bot cảnh báo chạy trễ nhiều tiếng
 
 - **Sửa:** 25/11/2026 · bản `2511-01`
@@ -269,14 +424,14 @@ Cập nhật: 15:52 14/12/2026 · 10 hướng dẫn · 39 bài học · 27 sự 
 - **Cách sửa:** api/bot.js chạy nguyên agent/report.mjs + agent/canh-bao.mjs bằng tiến trình con, gọi bằng Vercel Cron (CRON_SECRET); GitHub chỉ còn bấm tay + cập nhật sổ tay; bot ghi giờ chạy vào bao_mat_cau_hinh thay cho đọc lịch sử Actions
 - **Chặn tái phát:** Việc cần đúng giờ không đặt trên lịch GitHub Actions — dùng Vercel Cron
 
-### Hàm máy chủ dựng địa chỉ gọi nội bộ từ header Host và cổng tự hủy phiếu không xác thực
+### Cổng API mở cho người lạ khi thiếu cấu hình / không kiểm đăng nhập
 
-- **Sửa:** 25/11/2026 · bản `2511-02`
-- **Mức:** 🔴 KHẨN
-- **Triệu chứng:** Agent harness báo: /api/het-han-dc không kiểm xác thực; het-han-dc / nhac-dc / mo-ky-kiem-ke lấy x-forwarded-host làm appUrl
-- **Nguyên nhân gốc:** appUrl dựng từ header do người gọi tự đặt, rồi fetch(appUrl + '/api/push-send') kèm x-service-key — giả Host là lộ khóa service role; het-han-dc mở cho mọi người
-- **Cách sửa:** lib/app-url.js cố định APP_URL (biến môi trường hoặc địa chỉ thật), bỏ hẳn đọc header Host; het-han-dc bắt buộc CRON_SECRET hoặc phiên đăng nhập hợp lệ, app gửi kèm token; bỏ workflow GitHub het-han-dc.yml (không có mật khẩu)
-- **Chặn tái phát:** Không bao giờ dựng URL gọi đi từ header của request; mọi cổng /api phải có xác thực
+- **Sửa:** 25/11/2026 · bản `2511-05`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** agent rà bảo mật báo /api/nhac-dc fail-open khi thiếu CRON_SECRET và /api/ocr không kiểm người gọi
+- **Nguyên nhân gốc:** nhac-dc chỉ kiểm khóa khi biến CRON_SECRET có đặt; ocr nhận POST của bất kỳ ai
+- **Cách sửa:** lib/xac-thuc.js (dungCron so khóa an toàn thời gian, phienHopLe hỏi Supabase /auth/v1/user); nhac-dc thiếu CRON_SECRET thì trả 503, sai khóa 401; ocr bắt buộc phiên đăng nhập, app gửi kèm access_token
+- **Chặn tái phát:** mọi cổng /api phải đóng khi thiếu biến môi trường (fail-closed) và kiểm người gọi ngay dòng đầu; dùng chung lib/xac-thuc.js
 
 ### Màn nhập mã PIN giật, lag trên máy tính
 
@@ -287,14 +442,14 @@ Cập nhật: 15:52 14/12/2026 · 10 hướng dẫn · 39 bài học · 27 sự 
 - **Cách sửa:** màn PIN gắn lớp pin-tinh: dừng hiệu ứng nền (giữ khung hình), tắt nghiêng theo chuột, ẩn sao băng và vệt sáng chuột; lcEdge chạy bằng transform; pinGlow bằng opacity; lời chào hiện từng chữ bằng opacity + transform; bỏ blur khi thẻ rời đi
 - **Chặn tái phát:** hiệu ứng trên màn đăng nhập / PIN chỉ dùng transform + opacity; không animate left/width/filter/clip-path; không để hiệu ứng nền chạy sau màn cần gõ phím
 
-### Cổng API mở cho người lạ khi thiếu cấu hình / không kiểm đăng nhập
+### Hàm máy chủ dựng địa chỉ gọi nội bộ từ header Host và cổng tự hủy phiếu không xác thực
 
-- **Sửa:** 25/11/2026 · bản `2511-05`
-- **Mức:** 🟠 NẶNG
-- **Triệu chứng:** agent rà bảo mật báo /api/nhac-dc fail-open khi thiếu CRON_SECRET và /api/ocr không kiểm người gọi
-- **Nguyên nhân gốc:** nhac-dc chỉ kiểm khóa khi biến CRON_SECRET có đặt; ocr nhận POST của bất kỳ ai
-- **Cách sửa:** lib/xac-thuc.js (dungCron so khóa an toàn thời gian, phienHopLe hỏi Supabase /auth/v1/user); nhac-dc thiếu CRON_SECRET thì trả 503, sai khóa 401; ocr bắt buộc phiên đăng nhập, app gửi kèm access_token
-- **Chặn tái phát:** mọi cổng /api phải đóng khi thiếu biến môi trường (fail-closed) và kiểm người gọi ngay dòng đầu; dùng chung lib/xac-thuc.js
+- **Sửa:** 25/11/2026 · bản `2511-02`
+- **Mức:** 🔴 KHẨN
+- **Triệu chứng:** Agent harness báo: /api/het-han-dc không kiểm xác thực; het-han-dc / nhac-dc / mo-ky-kiem-ke lấy x-forwarded-host làm appUrl
+- **Nguyên nhân gốc:** appUrl dựng từ header do người gọi tự đặt, rồi fetch(appUrl + '/api/push-send') kèm x-service-key — giả Host là lộ khóa service role; het-han-dc mở cho mọi người
+- **Cách sửa:** lib/app-url.js cố định APP_URL (biến môi trường hoặc địa chỉ thật), bỏ hẳn đọc header Host; het-han-dc bắt buộc CRON_SECRET hoặc phiên đăng nhập hợp lệ, app gửi kèm token; bỏ workflow GitHub het-han-dc.yml (không có mật khẩu)
+- **Chặn tái phát:** Không bao giờ dựng URL gọi đi từ header của request; mọi cổng /api phải có xác thực
 
 ### Tin kiểm tra app tuần báo sai và lọt vào nhóm Teams Bếp
 
@@ -315,15 +470,6 @@ Cập nhật: 15:52 14/12/2026 · 10 hướng dẫn · 39 bài học · 27 sự 
 - **Cách sửa:** Bỏ mix-blend-mode và filter blur/drop-shadow trên lớp chuyển động (gradient vốn đã mờ; cột sáng dùng mask), vệt sáng chạy bằng transform, will-change cho lớp dịch theo chuột, JS đặt transform thẳng lên 6 lớp nền và biến đèn chuột lên đúng phần tử đèn
 - **Chặn tái phát:** Hiệu ứng chạy liên tục chỉ animate transform/opacity; không đặt mix-blend-mode hay filter blur lên lớp toàn màn đang chuyển động; không đổi biến CSS trên phần tử cha lớn mỗi khung hình
 
-### Bot báo 18 phiếu sổ thiếu dòng oan vì chỉ đọc 1.000 dòng sổ
-
-- **Sửa:** 17/11/2026 · bản `1611-22`
-- **Mức:** 🟠 NẶNG
-- **Triệu chứng:** Tin KHẨN 18 phiếu đã duyệt mà sổ thiếu dòng cùng lúc; tin bot tự huỷ phiếu không chạy
-- **Nguyên nhân gốc:** Bot đọc transfers một lần — Supabase chỉ trả tối đa 1.000 dòng nên phần sổ còn lại bị coi là thiếu; GitHub chạy lịch mỗi giờ thực tế 5–9 tiếng một lần nhưng ngưỡng báo là 3 tiếng
-- **Cách sửa:** Hàm qDu đọc đủ mọi trang (limit 1000 + offset, sắp theo khoá ổn định) cho sổ, phiếu, lỗi, Egress; ngưỡng bot tự huỷ phiếu 14 giờ
-- **Chặn tái phát:** Mọi truy vấn bảng có thể quá 1.000 dòng — kể cả trong bot / agent — phải phân trang; ngưỡng giám sát lịch GitHub phải tính độ trễ thực tế
-
 ### Bot cảnh báo báo lúc 3h sáng, một phiếu báo thành nhiều tin, gắn nhầm nhãn tái phát
 
 - **Sửa:** 17/11/2026 · bản `1611-22`
@@ -333,6 +479,15 @@ Cập nhật: 15:52 14/12/2026 · 10 hướng dẫn · 39 bài học · 27 sự 
 - **Cách sửa:** Lượt chạy theo lịch ngoài khung 7–12h và 16–21h thì bỏ qua; gom sổ trùng theo phiếu (một tin, liệt kê các mã); lấy sổ theo lúc ghi + hỏi lại sổ của đúng phiếu trước khi báo thiếu; bài học chỉ khớp câu lỗi người dùng; chuẩn hoá đủ khoá khi ghi bài học
 - **Chặn tái phát:** Báo động phải gom theo đối tượng nghiệp vụ (phiếu, kho), không theo từng dòng; nhãn tái phát chỉ dùng khi đúng câu lỗi cũ quay lại; bot theo lịch phải tự kiểm khung giờ
 
+### Bot báo 18 phiếu sổ thiếu dòng oan vì chỉ đọc 1.000 dòng sổ
+
+- **Sửa:** 17/11/2026 · bản `1611-22`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Tin KHẨN 18 phiếu đã duyệt mà sổ thiếu dòng cùng lúc; tin bot tự huỷ phiếu không chạy
+- **Nguyên nhân gốc:** Bot đọc transfers một lần — Supabase chỉ trả tối đa 1.000 dòng nên phần sổ còn lại bị coi là thiếu; GitHub chạy lịch mỗi giờ thực tế 5–9 tiếng một lần nhưng ngưỡng báo là 3 tiếng
+- **Cách sửa:** Hàm qDu đọc đủ mọi trang (limit 1000 + offset, sắp theo khoá ổn định) cho sổ, phiếu, lỗi, Egress; ngưỡng bot tự huỷ phiếu 14 giờ
+- **Chặn tái phát:** Mọi truy vấn bảng có thể quá 1.000 dòng — kể cả trong bot / agent — phải phân trang; ngưỡng giám sát lịch GitHub phải tính độ trễ thực tế
+
 ### Bản kiểm PIN lưu trên máy có thể bị dò offline
 
 - **Sửa:** 16/11/2026 · bản `1611-21`
@@ -341,6 +496,15 @@ Cập nhật: 15:52 14/12/2026 · 10 hướng dẫn · 39 bài học · 27 sự 
 - **Nguyên nhân gốc:** Để BP mở app lúc mất sóng, app lưu bản băm PIN trong localStorage
 - **Cách sửa:** Bỏ hẳn bản kiểm trên máy (xoá kk_pin_v1 khi mở app); mất mạng hiện màn Chưa kết nối mạng, có mạng tự mở màn PIN; app đang mở rớt mạng vẫn đếm tiếp
 - **Chặn tái phát:** Không lưu bất kỳ dạng nào của PIN / mật khẩu trên máy người dùng; mọi lần mở khoá phải qua máy chủ
+
+### Mã PIN dò được bằng nhiều yêu cầu song song
+
+- **Sửa:** 16/11/2026 · bản `1611-19`
+- **Mức:** 🔴 KHẨN
+- **Triệu chứng:** Gửi hàng loạt yêu cầu kiểm PIN cùng lúc thì bộ đếm sai 5 lần không khoá kịp.
+- **Nguyên nhân gốc:** api/pin.js đọc so_sai rồi mới ghi so_sai+1 — các yêu cầu song song cùng thấy so_sai = 0.
+- **Cách sửa:** Mỗi lần thử phải tăng so_sai bằng lệnh có điều kiện rồi mới được so PIN; thử 60 yêu cầu song song chỉ so 5 lần.
+- **Chặn tái phát:** Mọi bộ đếm giới hạn số lần (PIN, mật khẩu, OTP) phải giành lượt bằng cập nhật có điều kiện trên máy chủ TRƯỚC khi kiểm.
 
 ### Ai cũng gửi được thông báo đẩy kèm đường link tuỳ ý
 
@@ -359,15 +523,6 @@ Cập nhật: 15:52 14/12/2026 · 10 hướng dẫn · 39 bài học · 27 sự 
 - **Nguyên nhân gốc:** pinQua có nhánh cho qua khi không kiểm được; PIN chỉ là màn khoá phía trình duyệt, dữ liệu không đòi PIN.
 - **Cách sửa:** Bỏ mọi nhánh cho qua; cổng RLS chỉ trả dữ liệu cho phiên đã nhập đúng PIN, app bắt lỗi PIN_KHOA để hỏi lại PIN.
 - **Chặn tái phát:** Lớp bảo mật nào cũng phải được máy chủ cưỡng chế; nhánh lỗi của bước xác thực luôn là TỪ CHỐI.
-
-### Mã PIN dò được bằng nhiều yêu cầu song song
-
-- **Sửa:** 16/11/2026 · bản `1611-19`
-- **Mức:** 🔴 KHẨN
-- **Triệu chứng:** Gửi hàng loạt yêu cầu kiểm PIN cùng lúc thì bộ đếm sai 5 lần không khoá kịp.
-- **Nguyên nhân gốc:** api/pin.js đọc so_sai rồi mới ghi so_sai+1 — các yêu cầu song song cùng thấy so_sai = 0.
-- **Cách sửa:** Mỗi lần thử phải tăng so_sai bằng lệnh có điều kiện rồi mới được so PIN; thử 60 yêu cầu song song chỉ so 5 lần.
-- **Chặn tái phát:** Mọi bộ đếm giới hạn số lần (PIN, mật khẩu, OTP) phải giành lượt bằng cập nhật có điều kiện trên máy chủ TRƯỚC khi kiểm.
 
 ### Không gửi được phiếu vì phiên hết hạn
 
@@ -461,30 +616,4 @@ Cập nhật: 15:52 14/12/2026 · 10 hướng dẫn · 39 bài học · 27 sự 
 
 | Mã | Mức | Sự cố | Mở lúc | Đóng | Trạng thái |
 |---|---|---|---|---|---|
-| SC-1312-01 | 🟠 NẶNG | Agent nhập kho SAP chưa đẩy số ngày 12/12/2026 | 08:59 13/12/2026 | 10:14 14/12/2026 | Đã ổn lại |
-| SC-1212-01 | 🟠 NẶNG | Agent nhập kho SAP chưa đẩy số ngày 11/12/2026 | 08:59 12/12/2026 | 08:59 13/12/2026 | Đã ổn lại |
-| SC-1012-01 | 🟠 NẶNG | Bot báo cáo kiểm kê 8h sáng không chạy | 17:44 10/12/2026 | 10:14 14/12/2026 | Đã ổn lại |
-| SC-0612-01 | 🟠 NẶNG | Agent nhập kho SAP chưa đẩy số ngày 05/12/2026 | 08:45 06/12/2026 | 17:30 06/12/2026 | Đã ổn lại |
-| SC-3011-01 | 🟠 NẶNG | Egress Supabase dự báo vượt 80% hạn mức | 17:30 30/11/2026 | 08:45 02/12/2026 | Đã ổn lại |
-| SC-2911-01 | 🟠 NẶNG | Agent nhập kho SAP chưa đẩy số ngày 28/11/2026 | 08:45 29/11/2026 | 17:30 29/11/2026 | Đã ổn lại |
-| SC-2611-01 | 🟠 NẶNG | Nhiều người cùng gặp một lỗi (chi tiết trong app) | 17:30 26/11/2026 | 08:45 27/11/2026 | Đã ổn lại |
 | SC-2411-01 | 🟠 NẶNG | Tái phát: Quét ảnh lỗi 504 vì quá giờ | 17:38 24/11/2026 | 09:09 26/11/2026 | Đã xử lý |
-| SC-1711-09 | 🔴 KHẨN | Phiếu đã duyệt mà sổ thiếu dòng | 03:00 17/11/2026 | 08:44 17/11/2026 | Đã ổn lại |
-| SC-1711-10 | 🔴 KHẨN | Phiếu đã duyệt mà sổ thiếu dòng | 03:00 17/11/2026 | 08:44 17/11/2026 | Đã ổn lại |
-| SC-1711-19 | 🟠 NẶNG | Bot tự huỷ phiếu quá hạn không chạy | 03:00 17/11/2026 | 08:44 17/11/2026 | Đã ổn lại |
-| SC-1711-11 | 🔴 KHẨN | Phiếu đã duyệt mà sổ thiếu dòng | 03:00 17/11/2026 | 08:44 17/11/2026 | Đã ổn lại |
-| SC-1711-01 | 🔴 KHẨN | Phiếu đã duyệt mà sổ thiếu dòng | 03:00 17/11/2026 | 08:44 17/11/2026 | Đã ổn lại |
-| SC-1711-13 | 🔴 KHẨN | Phiếu đã duyệt mà sổ thiếu dòng | 03:00 17/11/2026 | 08:44 17/11/2026 | Đã ổn lại |
-| SC-1711-14 | 🔴 KHẨN | Phiếu đã duyệt mà sổ thiếu dòng | 03:00 17/11/2026 | 08:44 17/11/2026 | Đã ổn lại |
-| SC-1711-15 | 🔴 KHẨN | Phiếu đã duyệt mà sổ thiếu dòng | 03:00 17/11/2026 | 08:44 17/11/2026 | Đã ổn lại |
-| SC-1711-16 | 🔴 KHẨN | Phiếu đã duyệt mà sổ thiếu dòng | 03:00 17/11/2026 | 08:44 17/11/2026 | Đã ổn lại |
-| SC-1711-17 | 🔴 KHẨN | Phiếu đã duyệt mà sổ thiếu dòng | 03:00 17/11/2026 | 08:44 17/11/2026 | Đã ổn lại |
-| SC-1711-18 | 🔴 KHẨN | Phiếu đã duyệt mà sổ thiếu dòng | 03:00 17/11/2026 | 08:44 17/11/2026 | Đã ổn lại |
-| SC-1711-12 | 🔴 KHẨN | Phiếu đã duyệt mà sổ thiếu dòng | 03:00 17/11/2026 | 08:44 17/11/2026 | Đã ổn lại |
-| SC-1711-02 | 🔴 KHẨN | Phiếu đã duyệt mà sổ thiếu dòng | 03:00 17/11/2026 | 08:44 17/11/2026 | Đã ổn lại |
-| SC-1711-03 | 🔴 KHẨN | Phiếu đã duyệt mà sổ thiếu dòng | 03:00 17/11/2026 | 08:44 17/11/2026 | Đã ổn lại |
-| SC-1711-04 | 🔴 KHẨN | Phiếu đã duyệt mà sổ thiếu dòng | 03:00 17/11/2026 | 08:44 17/11/2026 | Đã ổn lại |
-| SC-1711-05 | 🔴 KHẨN | Phiếu đã duyệt mà sổ thiếu dòng | 03:00 17/11/2026 | 08:44 17/11/2026 | Đã ổn lại |
-| SC-1711-06 | 🔴 KHẨN | Phiếu đã duyệt mà sổ thiếu dòng | 03:00 17/11/2026 | 08:44 17/11/2026 | Đã ổn lại |
-| SC-1711-07 | 🔴 KHẨN | Phiếu đã duyệt mà sổ thiếu dòng | 03:00 17/11/2026 | 08:44 17/11/2026 | Đã ổn lại |
-| SC-1711-08 | 🔴 KHẨN | Phiếu đã duyệt mà sổ thiếu dòng | 03:00 17/11/2026 | 08:44 17/11/2026 | Đã ổn lại |
