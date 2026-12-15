@@ -3071,7 +3071,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1512-04';
+const APP_VER='1512-05';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -11895,7 +11895,8 @@ function dclKhoDs(ky){
   const bb={};(submissions||[]).filter(x=>x.period===ky&&!x._choGui).forEach(x=>{const k=x.plant+'|'+x.sloc;const c=bb[k];
     if(!c||(c.status!=='Đã duyệt'&&x.status==='Đã duyệt')||(c.status===x.status&&_tgKey(x.time)<_tgKey(c.time)))bb[k]=x;});
   return (DATA.warehouses||[]).filter(w=>!laKhoBep(w.plant,w.sloc)&&bb[w.plant+'|'+w.sloc]&&!CL_BO_KHO.includes(w.plant+'-'+w.sloc))
-    .map(w=>{const s=bb[w.plant+'|'+w.sloc];return {plant:w.plant,sloc:w.sloc,sub:s,ck:clKho.find(k=>k.period===ky&&k.plant===w.plant&&k.sloc===w.sloc)||null};})
+    .map(w=>{const s=bb[w.plant+'|'+w.sloc],c=clKho.filter(k=>k.period===ky&&k.plant===w.plant&&k.sloc===w.sloc);
+      return {plant:w.plant,sloc:w.sloc,sub:s,ck:c.find(k=>!clThu(k))||null,ckThu:c.find(clThu)||null};})
     .sort((a,c)=>(_tgKey(a.sub.time)||'9').localeCompare(_tgKey(c.sub.time)||'9'));
 }
 function dclConMan(){return activeTab==='kiemke'&&hubOpen&&hubOpen['kiemkeDash']==='giaitrinh'&&!clMo&&!document.hidden;}
@@ -11934,17 +11935,20 @@ function doClThe(v){
   if(_dcl.loi){const e=el('div','note');e.innerHTML='<div></div>';e.firstChild.textContent='⛔ '+_dcl.loi;b.appendChild(e);}
   const ds=dclKhoDs(_dcl.ky);
   if(!ds.length){b.appendChild(el('div','list-hint',L('Kỳ này chưa có kho nhà hàng nào gửi biên bản kiểm kê.')));return;}
-  const khoa=x=>!!(x.ck&&!clThu(x.ck)&&['da_gui','dang_td','da_chot'].includes(x.ck.tt));
+  if(ag.che_do_thu)b.appendChild(el('div','note','<div>'+escHtml('🧪 '+L('Agent đang ở CHẾ ĐỘ THỬ: bảng đổ ra nằm ở Khu thử nghiệm bên dưới, chỉ admin thấy, bộ phận chưa nhận gì. Chạy thật thì xoá khu thử và tắt chế độ thử.'))+'</div>'));
+  const khoa=x=>!!(x.ck&&['da_gui','dang_td','da_chot'].includes(x.ck.tt));
   const list=el('div');list.style.cssText='display:flex;flex-direction:column;gap:6px;margin-top:6px';
   ds.forEach(x=>{const k=x.plant+'-'+x.sloc,r=el('label','cl-kr');r.style.cursor=khoa(x)?'default':'pointer';
     const cb=el('input');cb.type='checkbox';cb.id='dcl_'+x.plant+'_'+x.sloc;cb.checked=!!_dcl.chon[k];cb.disabled=khoa(x)||!!ag.dang;
     cb.onchange=()=>{if(cb.checked)_dcl.chon[k]=1;else delete _dcl.chon[k];nut();};r.appendChild(cb);
     const t=el('div','cl-krt');const t1=el('b');t1.textContent=whName(x.plant,x.sloc)+' ('+k+')';t.appendChild(t1);
     const t2=el('div','cell-sub');t2.textContent=[L('gửi')+' '+(x.sub.time||''),x.sub.user||'',x.sub.status==='Đã duyệt'?(L('duyệt')+' '+(x.sub.approvedBy||'')):'',
-      x.ck?(L('đổ lúc')+' '+(x.ck.dayAt||'')+' · '+x.ck.soDong+' '+L('dòng')):''].filter(Boolean).join(' · ');t.appendChild(t2);r.appendChild(t);
+      x.ck?(L('đổ lúc')+' '+(x.ck.dayAt||'')+' · '+x.ck.soDong+' '+L('dòng')):''].filter(Boolean).join(' · ');t.appendChild(t2);
+    if(x.ckThu){const t3=el('div','cell-sub');t3.textContent='🧪 '+L('bản thử')+': '+L('đổ lúc')+' '+(x.ckThu.dayAt||'')+' · '+x.ckThu.soDong+' '+L('dòng')+' · '+L(((CL_TT[x.ckThu.tt]||[x.ckThu.tt])[0]));t.appendChild(t3);}
+    r.appendChild(t);
     const bb=el('span','xll-b '+(x.sub.status==='Đã duyệt'?'ok':'amber'));bb.textContent=L(x.sub.status==='Đã duyệt'?'Biên bản đã duyệt':'Biên bản chờ duyệt');r.appendChild(bb);
     const tt=x.ck?(CL_TT[x.ck.tt]||[x.ck.tt,'amber']):null;
-    const bc=el('span',x.ck?('xll-b '+tt[1]):'cl-nh ct');bc.textContent=x.ck?((clThu(x.ck)?L('Bảng thử')+' · ':'')+L(tt[0])):L('Chưa đổ');r.appendChild(bc);
+    const bc=el('span',x.ck?('xll-b '+tt[1]):'cl-nh ct');bc.textContent=x.ck?L(tt[0]):L('Chưa đổ');r.appendChild(bc);
     list.appendChild(r);});
   b.appendChild(list);
   const bar=el('div','form-row');bar.style.cssText='flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px';
@@ -11995,14 +11999,15 @@ function clTongQuan(v){
   const ds=ds0.filter(k=>k.period===_clKyKT);
   const thu=['da_gui','cho_gt','dang_td','da_chot'];
   ds.sort((a,c)=>thu.indexOf(a.tt)-thu.indexOf(c.tt)||whName(a.plant,a.sloc).localeCompare(whName(c.plant,c.sloc),'vi'));
+  const dsThat=ds.filter(k=>!clThu(k)),dsThu=ds.filter(clThu);   // Khoa 15/12/2026: dữ liệu thử để khu riêng, chạy thật thì xoá
   const st=el('div','stats');
   const o=(n,l,bg,cl)=>'<div class="stat"><div class="ic" style="background:'+bg+';color:'+cl+'">#</div><div><div class="n tnum">'+n+'</div><div class="l">'+escHtml(L(l))+'</div></div></div>';
-  st.innerHTML=o(ds.filter(k=>k.tt==='cho_gt').length,'Chờ bộ phận giải trình','var(--t-red)','var(--red)')
-    +o(ds.filter(k=>k.tt==='da_gui').length,'Bộ phận đã gửi — chờ thẩm định','var(--t-amber)','var(--accent-ink)')
-    +o(ds.filter(k=>k.tt==='dang_td'||k.tt==='da_chot').length,'Đang thẩm định / đã chốt','var(--green-bg)','var(--green)');
+  st.innerHTML=o(dsThat.filter(k=>k.tt==='cho_gt').length,'Chờ bộ phận giải trình','var(--t-red)','var(--red)')
+    +o(dsThat.filter(k=>k.tt==='da_gui').length,'Bộ phận đã gửi — chờ thẩm định','var(--t-amber)','var(--accent-ink)')
+    +o(dsThat.filter(k=>k.tt==='dang_td'||k.tt==='da_chot').length,'Đang thẩm định / đã chốt','var(--green-bg)','var(--green)');
   b.appendChild(st);
-  if(!ds.length)b.appendChild(el('div','list-hint',L('Kỳ này chưa có kho nào được đổ chênh lệch — chọn kỳ khác để xem kỳ cũ.')));
-  ds.forEach(k=>{
+  if(!dsThat.length)b.appendChild(el('div','list-hint',L('Kỳ này chưa có kho nào được đổ chênh lệch — chọn kỳ khác để xem kỳ cũ.')));
+  const veDong=(host,k)=>{
     const r=el('div','cl-kr');
     const t=el('div','cl-krt');const t1=el('b');t1.textContent=whName(k.plant,k.sloc);t.appendChild(t1);
     const t2=el('div','cell-sub');
@@ -12013,7 +12018,11 @@ function clTongQuan(v){
     const bd=el('span','xll-b '+(clQuaHan(k)?'red':tt[1]));bd.textContent=clQuaHan(k)?L('Quá hạn giải trình'):L(tt[0]);r.appendChild(bd);
     if(clThu(k)){const th=el('span','cl-nh ct');th.textContent=L('Bảng thử');th.title=L('Chỉ admin thấy — bộ phận chưa thấy bảng này');r.insertBefore(th,bd);}
     const bt=el('button','btn btn-ghost btn-sm');bt.type='button';bt.textContent=L('Xem');bt.onclick=()=>{clMo=k.id;renderView();window.scrollTo(0,0);};r.appendChild(bt);
-    b.appendChild(r);});
+    host.appendChild(r);};
+  dsThat.forEach(k=>veDong(b,k));
+  if(dsThu.length){const d=el('details','cl-det');d.open=true;d.style.marginTop='14px';
+    const sm=el('summary');sm.textContent='🧪 '+L('Khu thử nghiệm')+' · '+dsThu.length+' '+L('bảng — chỉ admin thấy, xoá khi chạy thật');d.appendChild(sm);
+    dsThu.forEach(k=>veDong(d,k));b.appendChild(d);}
   try{clTuyenKy(v,b,ds);}catch(e){console.warn('tuyen',e);}
   z55The(v);
   chotSoThe(v);
