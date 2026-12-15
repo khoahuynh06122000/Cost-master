@@ -99,6 +99,10 @@ const xuLy = async (req, res) => {
     if (cu) {
       const kp = await kiemPinTraLoi(me, b.pin);
       if (kp) return res.status(kp.st).json(kp.j);
+    } else if (!(await require('../lib/xac-thuc').phienMoPin(req))) {
+      // Mẫu đầu tiên không hỏi PIN vì app vừa qua màn PIN — nên phiên PHẢI đã mở khoá PIN (G3 15/12/2026):
+      // khoá service bỏ qua RLS pin_cong, thiếu chốt này thì token chưa qua PIN vẫn ghi được chữ ký mẫu.
+      return res.status(401).json({ loi: 'het_phien' });
     }
     const d = new Date(Date.now() + 7 * 3600e3), h = n => String(n).padStart(2, '0');
     const idMau = me.id + '_' + d.getUTCFullYear() + h(d.getUTCMonth() + 1) + h(d.getUTCDate()) + h(d.getUTCHours()) + h(d.getUTCMinutes()) + h(d.getUTCSeconds());
