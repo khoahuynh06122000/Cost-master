@@ -2416,7 +2416,7 @@ html:not(.dark) .hk-dong .hk-dg-vien{opacity:.5}
   function sachCay(goc){
     if(!goc)return;
     var ds=goc.querySelectorAll?goc.querySelectorAll('*'):[];
-    for(var i=ds.length-1;i>=0;i--)sachNut(ds[i]);
+    for(var i=ds.length-1;i>=0;i--){var n=ds[i];if(n.content&&n.content.querySelectorAll)sachCay(n.content);sachNut(n);}   /* <template> lồng nhau */
     if(goc.content&&goc.content.querySelectorAll)sachCay(goc.content);   /* <template> */
   }
   window.locHtml=function(chuoi){   /* trả chuỗi HTML đã gỡ phần nguy hiểm (dùng cho document.write) */
@@ -2425,15 +2425,16 @@ html:not(.dark) .hk-dong .hk-dg-vien{opacity:.5}
   };
   var D=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');
   Object.defineProperty(Element.prototype,'innerHTML',{configurable:true,enumerable:D.enumerable,get:D.get,
-    set:function(v){D.set.call(this,v);if(typeof v==='string'&&NGHI.test(v))sachCay(this);}});
+    set:function(v){if(v!=null&&typeof v!=='string')v=String(v);   /* ép chuỗi MỘT lần: object có toString() trả HTML không lọt */
+      D.set.call(this,v);if(typeof v==='string'&&NGHI.test(v))sachCay(this);}});
   var O=Object.getOwnPropertyDescriptor(Element.prototype,'outerHTML');
   if(O&&O.set)Object.defineProperty(Element.prototype,'outerHTML',{configurable:true,enumerable:O.enumerable,get:O.get,
-    set:function(v){var cha=this.parentNode;O.set.call(this,v);if(cha&&typeof v==='string'&&NGHI.test(v))sachCay(cha);}});
+    set:function(v){if(v!=null&&typeof v!=='string')v=String(v);var cha=this.parentNode;O.set.call(this,v);if(cha&&typeof v==='string'&&NGHI.test(v))sachCay(cha);}});
   var IA=Element.prototype.insertAdjacentHTML;
-  Element.prototype.insertAdjacentHTML=function(vt,v){IA.call(this,vt,v);
+  Element.prototype.insertAdjacentHTML=function(vt,v){v=String(v);IA.call(this,vt,v);
     if(typeof v==='string'&&NGHI.test(v))sachCay(/^(beforebegin|afterend)$/i.test(vt)?(this.parentNode||this):this);};
   var CF=Range.prototype.createContextualFragment;
-  Range.prototype.createContextualFragment=function(v){var f=CF.call(this,v);if(typeof v==='string'&&NGHI.test(v))sachCay(f);return f;};
+  Range.prototype.createContextualFragment=function(v){v=String(v);var f=CF.call(this,v);if(typeof v==='string'&&NGHI.test(v))sachCay(f);return f;};
   var DW=Document.prototype.write;
   Document.prototype.write=function(){var a=[];for(var i=0;i<arguments.length;i++)a.push(window.locHtml(arguments[i]));return DW.apply(this,a);};
 })();
@@ -3070,7 +3071,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1412-34';
+const APP_VER='1512-01';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -5275,25 +5276,7 @@ function kyMacDinhKK(plant,sloc,hom){
   return ds.length?ds[ds.length-1]:cur;
 }
 /* Ngày kiểm kê ghi trên phiếu = ngày chốt kỳ (25). Kỳ 10/2026 -> 25/10/2026, dù BP gửi ngày 26–29/10. */
-/* CỬA SỔ KIỂM KÊ THÁNG (rule Khoa 29/10/2026): BP chỉ nhập / sửa / up kiểm kê tháng từ ngày 25 tới cuối tháng,
-   và kỳ luôn là CHÍNH tháng đó (25–31/10 -> kỳ 10). Sang ngày 1 tháng sau là hết, không cho nhập kỳ tháng trước nữa.
-   Kế toán/admin (isViewer) không bị chặn. Kiểm kê tuần của bếp không theo luật này. */
-function kkCuaSo(hom){const h=hom||new Date();return {mo:h.getDate()>=KY_NGAY_CHOT,ky:h.getFullYear()+'-'+_p2(h.getMonth()+1),hom:h};}
-function kkCauCuaSo(){const c=kkCuaSo(),a=c.ky.split('-').map(Number),cuoi=new Date(a[0],a[1],0).getDate();
-  return 'Kiểm kê tháng chỉ nhập từ ngày 25 đến ngày cuối tháng. Kỳ tháng '+periodVN(c.ky)+' nhập từ 25/'+_p2(a[1])+' đến '+cuoi+'/'+_p2(a[1])+'.';}
-/* Chặn lúc BẤM gửi / lưu: trả true khi bị chặn (đã báo). */
-function kkChanCuaSo(period){
-  return false;   // Khoa 02/11/2026: bỏ luật cửa sổ 25 -> cuối tháng, kỳ theo kỳ kế toán mở sổ
-  if(!session||isViewer())return false;
-  const c=kkCuaSo();
-  if(c.mo&&period===c.ky)return false;
-  errBox('Chưa đến hoặc đã qua thời gian kiểm kê tháng',[
-    (c.mo?'Phiếu này thuộc kỳ tháng '+periodVN(period)+', không phải kỳ tháng '+periodVN(c.ky)+' đang kiểm.'
-         :'Hôm nay '+_p2(c.hom.getDate())+'/'+_p2(c.hom.getMonth()+1)+' không còn là kỳ tháng '+periodVN(kyTruoc(c.ky))+' — kỳ đó đã đóng.'),
-    kkCauCuaSo(),
-    'Số đã đếm vẫn còn ở nháp trên máy. Cần nhập bù thì liên hệ kế toán.']);
-  return true;
-}
+/* (D2 15/12/2026: đã gỡ kkCuaSo / kkCauCuaSo / kkChanCuaSo — luật cửa sổ 25 → cuối tháng bỏ từ 02/11/2026) */
 /* Kỳ đang KIỂM KÊ: ngày 25 → cuối tháng là chính tháng đó (25–31/10 -> kỳ 10); ngày 1–24 là kỳ sắp kiểm (= kỳ hiện tại).
    Dùng làm mặc định cho mọi màn kế toán nói về kiểm kê tháng — curPeriod() ngày 26–31 đã là kỳ sau (luật 26 -> 25). */
 function kyKiemKe(){return curPeriod();}   // Khoa 02/11/2026: về như cũ
@@ -5873,7 +5856,7 @@ async function dbLoadAll(){
        vẫn await như cũ nên cách xử lý từng bảng không đổi. .catch rỗng chỉ để trình duyệt khỏi báo
        "lỗi chưa xử lý" — await ở chỗ dùng vẫn nhận được lỗi. */
     const _pp=f=>{const q=Promise.resolve().then(f);q.catch(()=>{});return q;};
-    const _laAdGs=!!(session&&(session.role==='admin'||session.role==='giam_sat'));
+    const _laAdGs=!!(session&&session.role==='admin');   /* C4 15/12: chỉ admin duyệt / phân quyền (PHẦN 63) — giám sát không màn nào đọc hai bảng này */
     const _pRp=_pp(()=>fetchCoCache('receipts'));
     const _pTq=_pp(()=>fetchCoCache('transfer_requests'));
     const _pXl=_pp(()=>fetchAllRows('xu_ly_lech','*',['id']));
@@ -6451,21 +6434,18 @@ async function doSignUp(){
      Máy chủ đếm số lần sai, sai 5 lần thì KHÓA; đặt lại phải vừa đăng nhập bằng mật khẩu (trong 10 phút).
    - ĐĂNG NHẬP LẠI (bằng mật khẩu) LUÔN PHẢI NHẬP PIN.
    - Mỗi lần mở / tải lại app đều hỏi PIN (Khoa 16/11/2026 bỏ giữ mở khóa 8 giờ).
-   - Mất mạng: dùng bản kiểm trên máy (kk_pin_v1, cập nhật mỗi lần nhập đúng / đặt PIN) để BP vẫn đếm được ngoại tuyến. */
-const PIN_LS='kk_pin_v1',PIN_OK_LS='kk_pin_ok_v2',PIN_QUEN_LS='kk_pin_quen_v1',PIN_SAI_TOI_DA=5,PIN_GIU_MS=8*3600*1000;
-function pinDoc(){try{return JSON.parse(localStorage.getItem(PIN_LS)||'{}')||{};}catch(e){return {};}}
-function pinGhi(o){try{localStorage.setItem(PIN_LS,JSON.stringify(o));}catch(e){}}
+   - Mất mạng lúc MỞ app: không vào được (PIN chỉ kiểm ở máy chủ — xem dưới). */
+const PIN_QUEN_LS='kk_pin_quen_v1';
 function pinUid(){return String((session&&(session.uid||session.email))||'');}
 /* Khoa 16/11/2026: "mạng hay không vẫn phải qua mã PIN — mất mạng thì ghi rõ là kết nối mạng". PIN CHỈ kiểm ở máy chủ,
    không còn bản kiểm trên máy (bản đó dò offline được). Mở app lúc mất mạng → màn "Chưa kết nối mạng"; có mạng lại tự mở
    màn PIN. App ĐANG MỞ mà rớt mạng thì vẫn đếm tiếp bình thường (chỉ lúc mở app mới cần mạng). */
-try{localStorage.removeItem('kk_pin_v1');}catch(e){}
+try{localStorage.removeItem('kk_pin_v1');localStorage.removeItem('kk_pin_ok_v2');}catch(e){}   /* D1 15/12: dọn hai khoá PIN cũ còn sót trên máy */
 
 function pinJs(k){try{return JSON.parse(localStorage.getItem(k)||'{}')||{};}catch(e){return {};}}
 function pinJsGhi(k,o){try{localStorage.setItem(k,JSON.stringify(o));}catch(e){}}
 
 
-function pinOkXoa(uid){const o=pinJs(PIN_OK_LS);delete o[uid];pinJsGhi(PIN_OK_LS,o);}
 function pinQuenCo(uid){return !!pinJs(PIN_QUEN_LS)[uid];}
 function pinQuenDat(uid,co){const o=pinJs(PIN_QUEN_LS);if(co)o[uid]=1;else delete o[uid];pinJsGhi(PIN_QUEN_LS,o);}
 
@@ -6511,7 +6491,6 @@ async function pinQua(){
   const uid=pinUid();if(!uid)return false;
   const vuaMK=!!_liVuaBam;               /* vừa đăng nhập bằng mật khẩu */
   /* Khoa 16/11/2026: MỖI LẦN MỞ / TẢI LẠI app (kể cả Ctrl+Shift+R) đều hỏi PIN — bỏ "giữ mở khóa 8 giờ". */
-  pinOkXoa(uid);
   let mode=null;
   const matMang=(typeof navigator!=='undefined'&&navigator.onLine===false)||!mangOK;
   /* 26/11/2026: có bản mới thì tải lại NGAY, trước khi hiện màn PIN — trước đây app tự tải lại giữa lúc đang nhập
@@ -6632,7 +6611,7 @@ async function pinBiKhoa(uid){
   const st=$('#pinStage');st.classList.remove('verify');st.classList.add('sai');
   try{if(navigator.vibrate)navigator.vibrate([120,60,120]);}catch(e){}
   pinBao('Sai mã PIN 5 lần — đăng nhập lại bằng mật khẩu để đặt mã PIN mới.',true);
-  const o=pinDoc();delete o[uid];pinGhi(o);pinOkXoa(uid);pinQuenDat(uid,true);
+  pinQuenDat(uid,true);
   await _cho(2200);await pinDangXuat();
 }
 async function pinXong(){
@@ -6680,7 +6659,7 @@ function pinLinkBam(){
   if(_pinMode==='mang'){if(mangDangNghi()){pinBao('Mạng vẫn chưa ổn định — app sẽ tự mở lại khi có mạng.');return;}try{location.reload();}catch(e){}return;}
   if(_pinMode==='nhap'||_pinMode==='khoa'){
     if(_pinMode==='nhap'&&!confirm(L('Quên mã PIN: đăng nhập lại bằng email + mật khẩu, sau đó đặt mã PIN mới.')+'\n\n'+L('Tiếp tục?')))return;
-    const o=pinDoc();delete o[uid];pinGhi(o);pinOkXoa(uid);pinQuenDat(uid,true);pinDangXuat();return;}
+    pinQuenDat(uid,true);pinDangXuat();return;}
   pinDangXuat();
 }
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('#pinPad .pin-k');if(b)pinGo(b.dataset.k);});
@@ -7394,7 +7373,6 @@ async function doLogout(){
      máy dùng chung thì người sau không được thấy. */
   try{snapXoa();localStorage.removeItem(OUTBOX_LS);}catch(e){}
   demXoaHet();
-  try{const u=pinUid();pinOkXoa(u);const o=pinDoc();delete o[u];pinGhi(o);}catch(e){}   /* bỏ cả bản kiểm PIN ngoại tuyến của người này */
   try{await sb.auth.signOut();}catch(e){}
   location.reload();
 }
@@ -7751,7 +7729,7 @@ function renderNav(){
     bk.classList.toggle('co-cho',!!(session&&ycdkCuaToi()));}}catch(e){}
   const used=new Set();
   const addItem=k=>{
-    // Tab Người dùng: hiện số tài khoản đang chờ CHÍNH MÌNH duyệt để giám sát không bỏ sót
+    // Tab Người dùng (chỉ admin — PHẦN 63): hiện số tài khoản đang chờ duyệt để không bỏ sót
     let extra='';
     if(k==='viec'){let c=0;try{c=viecCuaToi().filter(x=>x.gap).length;}catch(e){}if(c)extra=`<span class="badge" style="margin-left:auto;font-size:10px;background:var(--accent);color:#2A1A00;border:0">${c}</span>`;}
     if(k==='users'){let c=pendingUsersForMe().length;try{c+=ycdkChoToi().length;}catch(e){}if(c)extra=`<span class="badge badge-wait" style="margin-left:auto;font-size:10px">${c}</span>`;}
@@ -7797,10 +7775,6 @@ function svgDiverge(items){
 function _esc(s){return String(s==null?'':s).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));}
 function _phCard(title,sub,inner){const c=el('div','card');c.style.padding='18px';c.innerHTML=`<div style="font-weight:800;font-size:14.5px">${title}</div><div style="font-size:12px;color:var(--muted);margin-bottom:12px">${sub}</div>`+inner;return c;}
 
-/* ============================================================
-   ⚠️ DEMO PHÂN TÍCH — DATA ẢO, CHỈ USER ADMIN. XÓA CẢ HÀM NÀY
-   + nhánh dispatch admin khi có data thật (kế toán/giám sát).
-   ============================================================ */
 // Waterfall dòng chảy tồn kho. steps:[{label,val,kind}] kind: base|add|sub|end
 function svgWaterfall(steps){
   const W=640,H=250,x0=40,x1=620,yB=200,yT=30,ph=yB-yT;
@@ -8052,7 +8026,6 @@ function renderViec(v){
 function renderView(){
   ocrPreviewOpen=false; // vẽ lại màn = preview quét cũ (nếu có) bị bỏ; tránh kẹt cờ chặn polling
   hideFreshPill();      // vẽ lại màn = đã cập nhật -> gỡ nút "có dữ liệu mới" nếu còn
-  hideFreshPill();
   const v=$('#view');v.innerHTML='';
   {/* khóa = tab + MỌI thẻ việc đang mở (màn kế toán dùng khóa hub khác tên tab, VD dieuchuyenDash) */
    const _k=activeTab+'|'+(typeof hubOpen==='object'&&hubOpen?JSON.stringify(hubOpen):'');
@@ -8591,7 +8564,6 @@ function commitKKUpload(r,period,cb,tuan,thay){
      kho đã có phiếu (máy khác vừa gửi, hoặc lần bấm trước vừa xong). Kiểm trước khi đụng
      danh mục để lần bấm bị chặn không ghi gì (21/10/2026). */
   const _kGui=r.plant+'|'+r.sloc+'|'+period;
-  if(!tuan&&kkChanCuaSo(period))return Promise.resolve();
   if(!tuan&&!thay&&kkChan0d(r.plant,r.sloc,period))return Promise.resolve();
   if(!tuan){
     if(_dangGuiKK[_kGui]){toast('Đang gửi phiếu, đợi một chút…');return Promise.resolve();}
@@ -11363,7 +11335,7 @@ function xllMap(r){return {id:r.id,plant:r.plant_code,sloc:r.sloc_code,period:r.
   klAt:r.kt_at?fmt(r.kt_at):'',nhac:r.nhac_lan||0};}
 function xllCuaKho(p,s){return xuLyLech.filter(r=>r.plant===p&&r.sloc===s);}
 function xllHanVN(h){return h?h.slice(8,10)+'/'+h.slice(5,7)+'/'+h.slice(0,4):'';}
-function xllLaKT(r){return isPrivileged()&&(!isScoped()||allowedPlants().includes(r.plant));}
+function xllLaKT(r){return isPrivileged()&&(!isScoped()||allowedPlants().some(p=>(p.plant||p)===r.plant));}   /* allowedPlants() trả object (G6 15/12) */
 function xllLaBP(r){return !isViewer()&&(session&&session.wh?session.wh:[]).some(w=>w.plant===r.plant);}
 function xllBPSua(r){return xllLaBP(r)&&(r.tt==='cho_bp'||r.tt==='bp_de_xuat');}
 /* Số dòng cần xử lý cho badge nav: bộ phận = dòng chưa có phương án; kế toán = dòng bộ phận đã ghi phương án chờ kết luận */
@@ -11876,7 +11848,7 @@ function cldMap(r){return {id:r.id,khoa:r.khoa,thu:r.thu_tu||0,laNhom:!!r.la_nho
   td:r.ton_dau,nhap:r.nhap,dc:r.dieu_chuyen,h0:r.hang_0d,xb:r.xuat_ban,ts:r.ton_so,kk:r.kiem_ke,cl:Number(r.chenh_lech)||0,gc:r.ghi_chu_kt||'',
   gt:r.giai_trinh||'',gtBy:r.gt_by||'',gtAt:r.gt_at?fmt(r.gt_at):'',nhan:r.nhan||'',ph:r.phan_hoi||'',yc:r.yeu_cau||'',
   bs:r.bp_bo_sung||'',bsBy:r.bs_by||'',bsAt:r.bs_at?fmt(r.bs_at):'',ct:r.ct_trang_thai||'',
-  dx:(r.de_xuat&&typeof r.de_xuat==='object')?r.de_xuat:null,yk:r.y_kien||'',pl:r.phan_loai||'',dc:Array.isArray(r.dc)?r.dc:null,chotBy:r.chot_by||'',chotAt:r.chot_at?fmt(r.chot_at):''};}
+  dx:(r.de_xuat&&typeof r.de_xuat==='object')?r.de_xuat:null,yk:r.y_kien||'',pl:r.phan_loai||'',dcZ55:Array.isArray(r.dc)?r.dc:null,chotBy:r.chot_by||'',chotAt:r.chot_at?fmt(r.chot_at):''};}
 /* Dòng phải giải trình: dòng đứng riêng + dòng "Cộng nhóm". Mã nằm trong nhóm giải trình chung ở dòng nhóm. */
 function clCanGT(ds){return ds.filter(d=>d.laNhom||!d.nhom);}
 let _clCache={};
@@ -12184,7 +12156,7 @@ function clKhoiTD(box,k,d,o){
     .forEach(([v,t])=>{const op=el('option',null,t);op.value=v;pl.appendChild(op);});
   pl.value=d.pl||'';rPL.append(lPL,pl);f.appendChild(rPL);
   const dcHost=el('div');f.appendChild(dcHost);
-  let dcRows=(d.dc&&d.dc.length)?d.dc.map(x=>Object.assign({},x)):null;
+  let dcRows=(d.dcZ55&&d.dcZ55.length)?d.dcZ55.map(x=>Object.assign({},x)):null;
   const veDC=()=>{dcHost.innerHTML='';if(rPL.hidden||pl.value!=='dieu_chuyen')return;
     if(!dcRows)dcRows=clDoanDC(k,d,o);clVeDC(dcHost,k,d,o,dcRows,()=>veDC());};
   const doiPL=()=>{rPL.hidden=!sel.value||sel.value==='Trả BP – giải trình lại'||sel.value==='Không chấp nhận – đền hàng';veDC();};
@@ -12365,7 +12337,7 @@ function csTinh(k,ds){
     if(Math.abs(r.cl)<5e-4){r.cl=0;r.loai='khop';out.push(r);return;}
     if(!ok){r.loai='giu';out.push(r);return;}
     let loai='';
-    if(kl.pl==='dieu_chuyen'){(kl.dc||[]).forEach(x=>{if(String(x.code)!==String(d.code))return;const s=n(x.sl);if(x.tu===own)r.z-=s;if(x.den===own)r.z+=s;});
+    if(kl.pl==='dieu_chuyen'){(kl.dcZ55||[]).forEach(x=>{if(String(x.code)!==String(d.code))return;const s=n(x.sl);if(x.tu===own)r.z-=s;if(x.den===own)r.z+=s;});
       if(r.z){r.dc=_rd(r.dc+r.z);r.cl=_rd(r.cl-r.z);loai='z55';}}
     if(kl.pl==='tiec'&&r.cl<0){r.tiec=_rd(-r.cl);r.cl=0;loai='tiec';}
     if(Math.abs(r.cl)>=5e-4){const xb=_rd(r.xb-r.cl);
@@ -12849,7 +12821,7 @@ async function clLuuKL(k,d,nhan,ph,yc,imLang,them){
   else if(d.ct==='da_gui'||d.ct==='cho')body.ct_trang_thai=d.ct==='da_gui'?'da_xac_nhan':null;
   let res;try{res=await sb.from('cl_dong').update(body).match({id:d.id}).select('id,nhan,phan_hoi,yeu_cau,chot_by,chot_at,ct_trang_thai'+(them?',phan_loai,dc':''));}catch(e){res={error:e};}
   if(res.error||!(res.data||[]).length){const _m=String((res.error&&res.error.message)||'');if(!imLang)errBox('Chưa lưu được',[/phan_loai|\bdc\b/.test(_m)?L('Máy chủ chưa có cột phân loại — chạy SQL PHẦN 57.'):L('Hệ thống chưa nhận. Thử lại sau ít phút.')],_m);return false;}
-  const x=res.data[0];d.nhan=x.nhan||'';d.ph=x.phan_hoi||'';d.yc=x.yeu_cau||'';d.chotBy=x.chot_by||'';d.chotAt=x.chot_at?fmt(x.chot_at):'';d.ct=x.ct_trang_thai||'';if(them){d.pl=x.phan_loai||'';d.dc=Array.isArray(x.dc)?x.dc:null;_z55.ds=null;}
+  const x=res.data[0];d.nhan=x.nhan||'';d.ph=x.phan_hoi||'';d.yc=x.yeu_cau||'';d.chotBy=x.chot_by||'';d.chotAt=x.chot_at?fmt(x.chot_at):'';d.ct=x.ct_trang_thai||'';if(them){d.pl=x.phan_loai||'';d.dcZ55=Array.isArray(x.dc)?x.dc:null;_z55.ds=null;}
   if(k.tt==='da_gui'){   // dòng đầu tiên được kết luận → bảng sang "đang thẩm định"
     let r2;try{r2=await sb.from('cl_kho').update({trang_thai:'dang_td'}).match({id:k.id,trang_thai:'da_gui'}).select(CLK_COT);}catch(e){r2={error:e};}
     if(r2&&!r2.error&&(r2.data||[]).length){const i=clKho.findIndex(y=>y.id===k.id);if(i>=0)clKho[i]=clkMap(r2.data[0]);k.tt='dang_td';}
@@ -14018,7 +13990,6 @@ function renderCountSheet(v){
     }
     const _kGui=counting.plant+'|'+counting.sloc+'|'+(counting.period||curPeriod());
     if(_dangGuiKK[_kGui]){toast('Đang gửi phiếu, đợi một chút…');return;}
-    if(kkChanCuaSo(counting.period||curPeriod()))return;
     if(!countEditId&&kkChan0d(counting.plant,counting.sloc,counting.period||curPeriod()))return;
     /* Kế toán có thể vừa duyệt kỳ này lúc màn đang mở — kiểm lại ngay lúc bấm (rà soát 26/10/2026) */
     if(periodLocked(counting.plant,counting.sloc,counting.period||curPeriod())){toast(lockMsg(counting.plant,counting.sloc,counting.period||curPeriod()));return;}
@@ -14927,13 +14898,6 @@ function dcChoDuyet(v){
   card.appendChild(el('div','card-h',`<div><span class="ct">Phiếu chờ tôi duyệt</span><div class="cs">Duyệt / nhận xong hàng mới trừ kho nguồn và cộng kho nhận. Phiếu xin hàng tính theo ngày duyệt, hàng dư cuối ngày tính theo ngày chuyển</div></div><span class="badge ${list.length?'badge-wait':'badge-soft'}">${list.length}</span>`));
   const body=el('div');card.appendChild(body);v.appendChild(card);
   {const nn=ghiChuMang(MANG_DUYET);nn.style.margin='12px 16px 0';body.appendChild(nn);}
-  const nhan=[];   /* 27/11/2026: bỏ bước ký nhận hàng sau duyệt — người xin ký ô Người nhận lúc lập phiếu */
-  if(nhan.length){
-    const c2=el('div','card');
-    c2.appendChild(el('div','card-h',`<div><span class="ct">Chờ tôi ký nhận hàng</span><div class="cs">Phiếu xin hàng đã được bên cho duyệt. Nhận đủ hàng thì ký xác nhận để hoàn tất chứng từ</div></div><span class="badge badge-wait">${nhan.length}</span>`));
-    const b2=el('div');c2.appendChild(b2);nhan.forEach(r=>b2.appendChild(dcReqCard(r,false)));
-    v.insertBefore(c2,card);
-  }
   if(!list.length){body.appendChild(el('div','empty',`<div class="big">Không có phiếu nào chờ mình</div><div>Khi kho khác xin hàng của kho mình, phiếu sẽ hiện ở đây.</div>`));return;}
   list.forEach(r=>body.appendChild(dcReqCard(r,true)));
 }
@@ -15287,11 +15251,18 @@ function svgChuKy(m,cao,mau){
   return '<svg viewBox="0 0 '+(m.rong||600)+' '+(m.cao||220)+'" style="height:'+cao+'px;max-width:100%;display:block;margin:0 auto" preserveAspectRatio="xMidYMid meet"><path d="'+m.net
     +'" fill="none" stroke="'+(mau||'currentColor')+'" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 }
+/* Trả true khi mọi nét ký cần dùng đã có trên máy; false = chưa tải được (mất mạng / lỗi) — nơi gọi PHẢI báo, không in trắng (G7 15/12). */
 async function taiMauKy(ids){
-  const can=[...new Set(ids.filter(i=>i&&!_mauKy[i]))];if(!can.length||!sb)return;
+  const can=[...new Set(ids.filter(i=>i&&!_mauKy[i]))];if(!can.length)return true;if(!sb)return false;
   try{let {data,error}=await sb.from('chu_ky_mau').select('id,ten,net,rong,cao,anh').in('id',can);
     if(error&&/anh/.test(String(error.message||'')))({data,error}=await sb.from('chu_ky_mau').select('id,ten,net,rong,cao').in('id',can));
-    if(!error)(data||[]).forEach(m=>{_mauKy[m.id]=m;});}catch(e){}
+    if(error){ghiLoiApp('ky','Không tải được nét chữ ký','',String(error.message||error));return false;}
+    (data||[]).forEach(m=>{_mauKy[m.id]=m;});}catch(e){return false;}
+  return can.every(i=>_mauKy[i]);
+}
+async function mauKyChoPdf(ids){
+  if(await taiMauKy(ids))return true;
+  return confirm('Chưa tải được nét chữ ký từ máy chủ (mạng yếu hoặc mất mạng) — file PDF sẽ THIẾU nét ký ở ô đã ký.\n\nBấm OK để vẫn tải PDF, Cancel để kết nối mạng rồi tải lại.');
 }
 async function mauCuaToi(epTai){
   if(!sb||!session)return null;
@@ -15651,7 +15622,7 @@ function dcKhoiKySo(r){
       const v=el('div','kyso-xt');c.appendChild(v);
       luoi.appendChild(c);
       (async()=>{
-        await taiMauKy([s.chuKyId]);sv.innerHTML=svgChuKy(_mauKy[s.chuKyId],46);
+        if(await taiMauKy([s.chuKyId]))sv.innerHTML=svgChuKy(_mauKy[s.chuKyId],46);else sv.textContent='⚠ Chưa tải được nét ký — mở lại khi có mạng';
         const _ns=dcNguonSo(r.kind,vai);
         if(_ns!=='lap'&&r.status!=='Đã duyệt'){v.textContent='Đã ký · chờ ghi sổ';return;}
         try{const b=await sha256Hex(noiDungDC(r,_ns,soCuaO(r.items,_ns)));
@@ -15854,12 +15825,12 @@ async function pdfTaiVe(css,than,ten){
   finally{fr.remove();_dangDungPdf=false;}
 }
 async function dcInPhieu(r){
-  await taiMauKy(Object.values(r.chuKy||{}).map(s=>s&&s.chuKyId));
+  if(!(await mauKyChoPdf(Object.values(r.chuKy||{}).map(s=>s&&s.chuKyId))))return;
   await pdfTaiVe(DC_PDF_CSS,dcPhieuHtml(r),'Phieu-chuyen-'+r.id);
 }
 /* Nhiều phiếu một file (kế toán tải cả tháng): trang bìa tóm tắt + mỗi phiếu một trang. */
 async function dcInNhieu(ds,ten,bia){
-  await taiMauKy(ds.flatMap(r=>Object.values(r.chuKy||{}).map(s=>s&&s.chuKyId)));
+  if(!(await mauKyChoPdf(ds.flatMap(r=>Object.values(r.chuKy||{}).map(s=>s&&s.chuKyId)))))return;
   await pdfTaiVe(DC_PDF_CSS,(bia||'')+ds.map(dcPhieuHtml).join(''),ten);
 }
 
@@ -15936,9 +15907,18 @@ function noiDungKK(s){const it=s.items||{};
   const ds=Object.keys(it).filter(c=>it[c]!==''&&it[c]!=null&&isFinite(Number(it[c]))).map(c=>String(c).trim()+'='+_so3(it[c])).sort();
   return ['KIEM_KE',s.id,(s.plant||'')+'-'+(s.sloc||''),s.period||'',ds.join(';')].join('|');}
 /* Ký một hoặc nhiều biên bản. Trả { ky:{id:chuKy}, boQua:[] } · 'tat' (máy chủ chưa bật) · false (huỷ / lỗi). */
+/* Cột submissions.chu_ky có chưa? Bình thường biết được lúc tải phiếu; máy chưa đọc được phiếu nào (kho mới) thì hỏi máy chủ MỘT lần
+   — trước đây đoán "chưa biết" thành "đã bật" nên bắt nhập PIN rồi mới gặp lỗi 503 (G7 15/12). */
+let _cotKKDaHoi=false;
+async function cotChuKyKK(){
+  if(_cotChuKyKK||_cotKKDaHoi||!sb||!mangOK)return _cotChuKyKK;
+  try{const {error}=await sb.from('submissions').select('chu_ky').limit(1);_cotKKDaHoi=true;if(!error)_cotChuKyKK=true;}catch(e){}
+  return _cotChuKyKK;
+}
 async function kyBienBan(list,vai){
-  if(!kySoKKBat()&&_cotChuKyKK)return 'tat';
   if(!sb)return 'tat';
+  await cotChuKyKK();
+  if(!kySoKKBat())return 'tat';
   if(!mangOK||(typeof navigator!=='undefined'&&navigator.onLine===false)){errBox('Cần có mạng để ký số',['Ký số phải có máy chủ kiểm mã PIN. Anh/Chị di chuyển sang chỗ có mạng ổn định rồi bấm lại.'],'');return false;}
   if(!session.maNv){errBox('Chưa ký được',[cauLoiKy({loi:'chua_gan_danh_ba'})],'');return false;}
   let m;try{m=await mauCuaToi();}catch(e){errBox('Chưa ký được',['Chưa tải được chữ ký của Anh/Chị — thử lại khi mạng ổn định.'],String(e&&e.message||e));return false;}
@@ -16012,7 +15992,7 @@ function khoiKyKK(s){
     const t=el('div','kyso-ten');t.textContent=(sg.ten||'')+(sg.kyThay?' (ký thay '+sg.kyThay+')':'');c.appendChild(t);
     const p2=el('div','kyso-phu2');p2.textContent='Mã NV: '+(sg.maNv||'—')+' · Ký lúc: '+gioKySo(sg.luc);c.appendChild(p2);
     const v=el('div','kyso-xt');c.appendChild(v);luoi.appendChild(c);
-    (async()=>{await taiMauKy([sg.chuKyId]);sv.innerHTML=svgChuKy(_mauKy[sg.chuKyId],46);
+    (async()=>{if(await taiMauKy([sg.chuKyId]))sv.innerHTML=svgChuKy(_mauKy[sg.chuKyId],46);else sv.textContent='⚠ Chưa tải được nét ký — mở lại khi có mạng';
       try{const b=await sha256Hex(noiDungKK(s));if(b===sg.bam){v.textContent=(sg.xacThuc==='PHIEU_GIAY'?'✓ Ký trên phiếu giấy (số hóa) · ':'✓ Nội dung khớp · ')+maBamNgan(sg.bam);v.className='kyso-xt ok';}
         else{v.textContent='⚠ Số đã đổi sau khi ký';v.className='kyso-xt bad';}}catch(e){v.textContent=maBamNgan(sg.bam);}})();
   });
@@ -16027,7 +16007,7 @@ function khoiKyKK(s){
 }
 /* PDF BIÊN BẢN KIỂM KÊ — đúng mẫu Excel công ty (exportBBKK), thêm hai chữ ký số ở ô ký. */
 async function inBienBanPDF(s,byZone){
-  const ck=s.chuKy||{};await taiMauKy(Object.values(ck).map(x=>x&&x.chuKyId));
+  const ck=s.chuKy||{};if(!(await mauKyChoPdf(Object.values(ck).map(x=>x&&x.chuKyId))))return;
   const e=escHtml;const wh=whName(s.plant,s.sloc);
   const d=(s.period&&kyKhoang(s.period)?kyKhoang(s.period).den:null)||parseTs(s.time)||new Date();
   const h2=n=>String(n).padStart(2,'0');
@@ -19620,8 +19600,8 @@ function _uav(p){const k=(p.id||p.email||'x');const c=USR_AVC[Math.abs([...k].re
 function _ufield(r){return r==='giam_sat'||r==='bep_truong'||r==='nhan_vien'||r==='ketoan_dl';}
 /* ===== YÊU CẦU ĐỔI KHO PHỤ TRÁCH (25/11/2026, bản 2511-01, SQL PHẦN 45) =====
    Người được điều chuyển tự gửi danh sách kho MỚI (đầy đủ) trên app — không phải nhắn admin.
-   Duyệt (Khoa chọn cách b): nhân viên / bếp trưởng → giám sát đang phụ trách TẤT CẢ kho mới, hoặc admin;
-   giám sát / KT định lượng → chỉ admin. Kế toán viên không duyệt.
+   Duyệt: CHỈ ADMIN (SQL PHẦN 63, 14/12/2026 — trước đó giám sát duyệt được nhân viên / bếp trưởng).
+   Kế toán viên không duyệt.
    Duyệt chạy hàm máy chủ duyet_doi_kho: gán kho mới + gỡ kho cũ trong MỘT giao dịch.
    Phiếu điều chuyển gắn theo KHO nên tự sang người mới, tin Teams 17h tự tag đúng người. */
 let ycdkDs=[],_ycdkTat=false;
@@ -19682,7 +19662,7 @@ function moDoiKho(){
   document.body.appendChild(scrim);document.body.appendChild(box);
   const dong=()=>{box.remove();scrim.remove();};
   const cuaToi=ycdkCuaToi();
-  const nguoiDuyet=(session.role==='nhan_vien'||session.role==='bep_truong')?'Giám sát của kho mới (hoặc admin) sẽ duyệt.':'Admin sẽ duyệt.';
+  const nguoiDuyet='Admin sẽ duyệt.';   /* C4 15/12: chỉ admin duyệt đổi kho (PHẦN 63) */
   if(_ycdkTat){
     box.innerHTML='<div class="errbox-h"><span>🔁</span><span>Đổi kho phụ trách</span></div><div class="errbox-b"><div>Tính năng này chưa được bật. Liên hệ admin để được đổi kho.</div></div><div class="errbox-f"><button class="btn btn-primary btn-sm" id="dkDong">Đóng</button></div>';
     box.querySelector('#dkDong').onclick=dong;try{dichMan(box);}catch(e){}return;
@@ -19818,7 +19798,7 @@ function ycdkVeDuyet(view,luonHien){
   });
   try{dichMan(card);}catch(e){}
 }
-const YCDK_LOI={khong_quyen:'Bạn không có quyền duyệt yêu cầu này — kho mới nằm ngoài phạm vi bạn phụ trách, hoặc người này là giám sát (admin duyệt).',
+const YCDK_LOI={khong_quyen:'Bạn không có quyền duyệt yêu cầu này — chỉ quản trị viên (admin) được duyệt đổi kho.',
   da_xu_ly:'Yêu cầu này đã được người khác xử lý.',khong_thay:'Không tìm thấy yêu cầu — có thể người gửi vừa huỷ.',
   tu_duyet:'Không tự duyệt yêu cầu của chính mình.',khong_thay_nguoi:'Không tìm thấy tài khoản người gửi.'};
 async function ycdkXuLy(r,dongY,kq,nuts){
@@ -19849,7 +19829,7 @@ async function ycdkXuLy(r,dongY,kq,nuts){
       userPlants[r.user_id]=[...new Set(moi.map(k=>k.plant))];
       const p=(profiles||[]).find(x=>x.id===r.user_id);if(p&&moi[0]){p.plant_code=moi[0].plant;p.sloc_code=moi[0].sloc||null;}
       log('Duyệt đổi kho',ten+' · nhận '+kq.them.length+' · gỡ '+kq.bo.length+' kho');
-      // Báo về kho mới (người được duyệt + giám sát khu mới) và kho bị gỡ (giám sát khu cũ biết người đã chuyển đi)
+      // Báo về kho mới (người được duyệt + người trong khu mới) và kho bị gỡ (khu cũ biết người đã chuyển đi)
       const msg=(session.name||'')+' đã duyệt '+ten+' đổi kho phụ trách: nhận '+(kq.them.map(k=>whName(k.plant,k.sloc)).join(', ')||'—')
         +(kq.bo.length?' · bàn giao '+kq.bo.map(k=>whName(k.plant,k.sloc)).join(', '):'');
       const daBao=new Set();
@@ -19952,7 +19932,7 @@ async function thoatXemNhu(){
   const x=_xemNhu,canTai=session.role==='ketoan_dl';
   session=x.goc;_xemNhu=null;
   for(const k in hubOpen)delete hubOpen[k];Object.assign(hubOpen,x.hub||{});
-  activeTab='users';hubOpen['users']='phanhe';
+  activeTab=(x&&x.tab)||'users';if(activeTab==='users'&&!hubOpen['users'])hubOpen['users']='phanhe';   /* C4: về đúng màn trước khi xem như */
   try{$('#userName').textContent=session.name;$('#userRole').textContent=(ROLES[session.role]||{}).label||session.role;$('#userAv').textContent=initials(session.name);}catch(e){}
   veXemNhuBar();
   if(canTai){try{await dbLoadAll();}catch(e){}}   // vai kế toán định lượng đã cắt dữ liệu theo kho — tải lại đủ
@@ -21174,20 +21154,6 @@ initAuth();
   /* 26/11/2026 (Khoa: đăng nhập vẫn giật): chế độ nhẹ cho MỌI máy — đo khung hình rồi mới bật thì máy văn phòng vẫn giật mấy giây đầu.
      Hình nền giữ nguyên; chỉ dừng các lớp phủ toàn màn (cực quang, cột sáng, mây, ánh đèn). */
   el.classList.add('login-nhe');
-  if(false)setTimeout(function(){
-    if(el.classList.contains('hidden')||document.hidden)return;
-    var ds=[],t0=0,n=0;
-    function do_(t){
-      if(t0)ds.push(t-t0);t0=t;
-      if(++n<90&&!el.classList.contains('hidden'))requestAnimationFrame(do_);
-      else if(ds.length>30&&!document.hidden){
-        ds.sort(function(a,b){return a-b;});
-        var tb=ds.reduce(function(a,b){return a+b;},0)/ds.length,p90=ds[Math.floor(ds.length*.9)];
-        if(tb>19||p90>28)nhe();
-      }
-    }
-    requestAnimationFrame(do_);
-  },1400);
   var wish=document.getElementById('login-wish');
   if(wish){
     el.addEventListener('click',function(e){
@@ -21204,44 +21170,8 @@ initAuth();
       wish.classList.add('login-fire');
     });
   }
-  /* Bỏ nghiêng nền theo chuột (26/11/2026): mỗi lần rê chuột phải vẽ lại 6 lớp toàn màn — gây giật trên máy văn phòng. */
-  return;
-  var tx=0,ty=0,cx=0,cy=0,raf=0;
-  var LOP=[['.login-scene',1,1],['.login-aurora',.55,.45],['.login-beams',1.1,.9],['.login-stars',.35,.35],['.login-clouds',1.9,1.3],['.login-glints',1,1]]
-    .map(function(x){return [el.querySelector(x[0]),x[1],x[2]];}).filter(function(x){return x[0];});
-  var glow=el.querySelector('.login-cursor-glow');
-  function dat(x,y){for(var i=0;i<LOP.length;i++){var o=LOP[i];o[0].style.transform='translate3d('+(x*o[1]).toFixed(2)+'px,'+(y*o[2]).toFixed(2)+'px,0)';}}
-  function tick(){
-    if(el.classList.contains('hidden')){raf=0;return;}
-    cx+=(tx-cx)*0.08;
-    cy+=(ty-cy)*0.08;
-    if(Math.abs(tx-cx)>0.06||Math.abs(ty-cy)>0.06){
-      dat(cx,cy);
-      raf=requestAnimationFrame(tick);
-    }else{
-      cx=tx;cy=ty;dat(cx,cy);
-      raf=0;
-    }
-  }
-  function kick(){if(!raf)raf=requestAnimationFrame(tick);}
-  el.addEventListener('pointermove',function(e){
-    if(e.pointerType==='touch'||el.classList.contains('hidden'))return;
-    var r=el.getBoundingClientRect();
-    if(!r.width||!r.height)return;
-    var nx=(e.clientX-r.left)/r.width-0.5;
-    var ny=(e.clientY-r.top)/r.height-0.5;
-    tx=-nx*26;
-    ty=-ny*16;
-    if(glow){glow.style.setProperty('--login-cx',((e.clientX-r.left)/r.width*100).toFixed(1)+'%');
-      glow.style.setProperty('--login-cy',((e.clientY-r.top)/r.height*100).toFixed(1)+'%');
-      glow.style.setProperty('--login-co','1');}
-    kick();
-  },{passive:true});
-  el.addEventListener('pointerleave',function(){
-    tx=0;ty=0;
-    if(glow)glow.style.setProperty('--login-co','0');
-    kick();
-  },{passive:true});
+  /* Bỏ nghiêng nền theo chuột (26/11/2026): mỗi lần rê chuột phải vẽ lại 6 lớp toàn màn — gây giật trên máy văn phòng.
+     D2 15/12/2026: gỡ hẳn code nghiêng nền + đo khung hình (đã tắt từ 26/11, gọi cả hàm nhe() không tồn tại). */
 })();
 /* <<< VUNG-ANTI:JS KET-THUC <<< */
 /* ===== Enter la gui luon o man dang nhap / dang ky / quen mat khau =====
@@ -21367,7 +21297,9 @@ async function batBuocCaiApp(kiemLai){
     const p=el('div','kyso-phu');p.textContent=L('Kế toán gửi việc cần làm (bảng chênh lệch, phiếu chờ duyệt, lệch cần xử lý) qua thông báo. Mỗi máy Anh/Chị dùng — điện thoại lẫn máy tính — đều phải cài app và bật thông báo, nếu không sẽ bỏ sót việc.');b.appendChild(p);
     const buoc=(ok,ten,huongDan,nut)=>{const d=el('div','cl-dx');d.style.marginTop='8px';const hd=el('div');const bb=el('b');bb.textContent=(ok?'✅ ':'○ ')+ten;hd.appendChild(bb);d.appendChild(hd);
       if(!ok&&huongDan){const x=el('div','cell-sub');x.textContent=huongDan;d.appendChild(x);}if(!ok&&nut)d.appendChild(nut);b.appendChild(d);};
-    if(t.trongApp){buoc(false,L('Mở bằng trình duyệt'),L('Đang mở trong Zalo / Facebook. Bấm ⋯ ở góc → "Mở bằng trình duyệt" (Safari trên iPhone, Chrome trên Android) rồi đăng nhập lại.'));return;}
+    const themNutCuoi=()=>{const kt=el('button','btn btn-ghost btn-sm','↻ '+L('Kiểm tra lại'));kt.type='button';kt.style.marginTop='10px';kt.onclick=()=>ve();b.appendChild(kt);
+      const dx=el('button','btn btn-ghost btn-sm',L('Đăng xuất'));dx.type='button';dx.style.cssText='margin-top:10px;margin-left:8px';dx.onclick=()=>{bg.remove();const cs2=document.getElementById('kkChiaSe');if(cs2)cs2.remove();_gateMo=false;_gateVe=null;doLogout();};b.appendChild(dx);};
+    if(t.trongApp){buoc(false,L('Mở bằng trình duyệt'),L('Đang mở trong Zalo / Facebook. Bấm ⋯ ở góc → "Mở bằng trình duyệt" (Safari trên iPhone, Chrome trên Android) rồi đăng nhập lại.'));themNutCuoi();return;}   /* G10: trong Zalo/Facebook vẫn phải có Kiểm tra lại + Đăng xuất */
     // 1. cài app
     let nutCai=null,hdCai='';
     if(!t.cai){
@@ -21399,8 +21331,7 @@ async function batBuocCaiApp(kiemLai){
     buoc(t.cai&&t.quyen==='granted'&&t.dk,L('Đăng ký máy nhận thông báo'),'',nutDk);
     if(t.cai&&!t.hoTro){const n=el('button','btn btn-ghost btn-sm',L('Dùng tạm (máy không hỗ trợ)'));n.type='button';n.style.marginTop='10px';
       n.onclick=()=>{bg.remove();_gateMo=false;};b.appendChild(n);}
-    const kt=el('button','btn btn-ghost btn-sm','↻ '+L('Kiểm tra lại'));kt.type='button';kt.style.marginTop='10px';kt.onclick=()=>ve();b.appendChild(kt);
-    const dx=el('button','btn btn-ghost btn-sm',L('Đăng xuất'));dx.type='button';dx.style.cssText='margin-top:10px;margin-left:8px';dx.onclick=()=>{bg.remove();const cs2=document.getElementById('kkChiaSe');if(cs2)cs2.remove();_gateMo=false;_gateVe=null;doLogout();};b.appendChild(dx);
+    themNutCuoi();
   };
   _gateVe=ve;
   await ve();
@@ -21548,18 +21479,12 @@ function markAllNotifRead(){
    Web Push đi qua máy chủ của Google/Apple nên tới được cả khi app đóng hẳn.
    Máy chủ ký: /api/push-send trên Vercel (khóa VAPID đặt trong biến môi trường).
    Mỗi máy đăng ký một "subscription" lưu ở bảng push_subs, gắn theo kho. */
-let _vapidKey=null;           // khóa công khai, hỏi máy chủ một lần
-async function vapidPublicKey(){
-  if(_vapidKey!==null)return _vapidKey;
-  try{const c=localStorage.getItem('kk_vapid_v1');if(c){_vapidKey=c;return c;}}catch(e){}   /* 14/12: khóa công khai nhớ trên máy — chỉ hỏi máy chủ một lần đầu */
-  try{
-    const r=await fetch('/api/push-send');
-    const j=await r.json();
-    _vapidKey=(j&&j.ready&&j.publicKey)?j.publicKey:'';
-    if(_vapidKey)try{localStorage.setItem('kk_vapid_v1',_vapidKey);}catch(e){}
-  }catch(e){_vapidKey='';}
-  return _vapidKey;
-}
+/* 15/12/2026: khoá công khai VAPID GHI SẴN trong app (không phải bí mật) — 0 lượt gọi máy chủ, và đổi khoá thì máy BP biết ngay
+   khi lên bản mới (bản cũ nhớ khoá ở kk_vapid_v1 mãi, đổi khoá trên Vercel là điện thoại mất thông báo im lặng).
+   ĐỔI KHOÁ: sửa hằng này + VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY trên Vercel + B2_VAPID_* trong .env agent-bao-cao-app — CÙNG MỘT CẶP. */
+const VAPID_PUB='BJ-oLVepeyFYnutSCB3hP1fWv69lWZWcuBCt99tqY70uleAImak4ladrgDAtlRQSwMl1PyQVHK5RXPS84Fs1D7k';
+try{localStorage.removeItem('kk_vapid_v1');}catch(e){}   // bỏ khoá cũ nhớ trên máy
+async function vapidPublicKey(){return VAPID_PUB;}
 function b64ToU8(b64){
   const pad='='.repeat((4-b64.length%4)%4);
   const raw=atob((b64+pad).replace(/-/g,'+').replace(/_/g,'/'));
