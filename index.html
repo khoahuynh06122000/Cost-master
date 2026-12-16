@@ -1917,6 +1917,7 @@
   .dcn-f{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:1 0 100%}
   /* ===== KÝ SỐ PHIẾU ĐIỀU CHUYỂN (2611-04) ===== */
   .chung-nhom{display:flex;flex-wrap:wrap;gap:8px}
+  .chung-nhom .chip.on,#app .chung-nhom .chip.on{background:var(--brand);color:#fff;border-color:var(--brand-ink)}
   .chung-nd{white-space:pre-wrap;font-size:16px;line-height:1.55;padding:4px 0 14px}
   .kyso-bg{position:fixed;inset:0;z-index:960;background:rgba(6,18,16,.55);display:flex;align-items:center;justify-content:center;padding:16px}
   .kyso{width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);
@@ -3073,7 +3074,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1612-02';
+const APP_VER='1612-03';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -3296,6 +3297,7 @@ Object.assign(TXT.en,{"Mục cần xử lý tính từ 20/11 (ngày agent SAP b�
 Object.assign(TXT.en,{"Kế toán đã chốt":"Closed by accountant","Trạng thái bảng vừa đổi ở máy khác — tải lại app để xem trạng thái mới.":"The table status just changed on another device — reload the app to see it.","Kỳ này chưa có kho nào được đổ chênh lệch — chọn kỳ khác để xem kỳ cũ.":"No store has a variance table for this period yet — choose another period to see older ones.","Tuần này chưa có bếp nào lưu phiếu":"No kitchen has saved a sheet this week","Chọn tuần khác hoặc \"Tất cả tuần\" để xem phiếu cũ.":"Choose another week or \"All weeks\" to see older sheets.","Xem như người dùng":"View as user","Mọi vai":"All roles","Tìm tên, email, kho…":"Search name, email, store…","Không có tài khoản nào khớp.":"No matching accounts.","Chọn một tài khoản để mở app đúng như người đó thấy. Chỉ xem — mọi nút lưu đều bị chặn. Thoát bằng nút trên thanh màu cam.":"Pick an account to open the app exactly as that person sees it. View only — every save is blocked. Exit with the button on the orange bar.","Tháng":"Month","Tất cả tháng":"All months","Bỏ lọc":"Clear filter","✓ Giải trình — ổn (bấm xem)":"✓ Explanation — OK (tap to view)","✓ Giải trình — ổn (ẩn)":"✓ Explanation — OK (hide)","⚠ Giải trình — lưu ý (bấm xem)":"⚠ Explanation — note (tap to view)","⚠ Giải trình — lưu ý (ẩn)":"⚠ Explanation — note (hide)","⛔ Giải trình — phải đền (bấm xem)":"⛔ Explanation — must compensate (tap to view)","⛔ Giải trình — phải đền (ẩn)":"⛔ Explanation — must compensate (hide)"});
 Object.assign(TXT.en,{"Thông báo từ quản trị":"Notice from admin","Đã đọc":"Got it","Gửi thông báo cho mọi người":"Send a notice to everyone","Tin ngoài luồng: hiện ở chuông của mọi người, bật lên khi họ mở app và đẩy về máy đã bật thông báo.":"Ad-hoc notice: shows in everyone's bell, pops up when they open the app and is pushed to devices with notifications on.","đã gửi":"sent","Nội dung thông báo (tối đa 1.000 ký tự)":"Notice text (up to 1,000 characters)","Nội dung":"Text","Gửi cho mọi người":"Send to everyone","Gửi thông báo này tới MỌI người dùng? Gửi rồi không thu hồi được.":"Send this notice to EVERY user? It cannot be recalled.","Đang gửi…":"Sending…","Chưa gửi được thông báo":"Notice not sent","Máy chủ chưa nhận thông báo — chưa ai thấy tin này. Thử lại sau ít phút.":"The server did not accept the notice — nobody has seen it. Try again in a few minutes.","Đã gửi — nhưng chưa đẩy được về một số máy":"Sent — but not pushed to some devices","Tin đã vào chuông của mọi người và sẽ bật lên khi họ mở app.":"The notice is in everyone's bell and will pop up when they open the app.","Đẩy về máy":"Pushed to devices","máy nhận được, chưa tới":"devices received, not delivered","đẩy về":"pushed to","máy":"devices","Chưa gửi được":"Not sent","Máy đang mất mạng — có mạng rồi bấm gửi lại.":"This device is offline — send again once connected.","Người chưa bật nhận thông báo trên máy vẫn thấy tin ở chuông và hộp bật lên khi mở app (tin hiện tối đa 7 ngày).":"People without device notifications still see it in the bell and as a pop-up when they open the app (pop-up for up to 7 days).","Đã gửi gần đây":"Recently sent","Chưa gửi thông báo nào.":"No notices sent yet."});
 Object.assign(TXT.en,{"Tất cả":"Everyone","BP Nhà hàng":"Restaurant teams","BP Bếp":"Kitchen teams","Gửi tất cả":"Send to everyone","Gửi BP Nhà hàng":"Send to restaurant teams","Gửi BP Bếp":"Send to kitchen teams","Gửi cho":"Send to","Gửi thông báo này tới":"Send this notice to","Gửi rồi không thu hồi được.":"It cannot be recalled."});
+Object.assign(TXT.en,{"Soạn":"Compose","Soạn thông báo":"Compose notice","Hủy":"Cancel"});
 const TXT_RE=[
   {re:new RegExp("^Tháng (\\d{2}/\\d{4}) \\(hiện tại\\)$"),en:"Month $1 (current)"},
   {re:new RegExp("^Tháng (\\d{2}/\\d{4})$"),en:"Month $1"},
@@ -7112,30 +7114,7 @@ function renderSuCo(v){
     {k:'chung',title:L('Gửi thông báo cho mọi người'),sub:L('Tin ngoài luồng: hiện ở chuông của mọi người, bật lên khi họ mở app và đẩy về máy đã bật thông báo.'),
       n:(notifications||[]).filter(x=>x.kind==='chung').length+' '+L('đã gửi'),ico:HIC.box,
       render:h=>{
-        const f=el('div','sc-form');
-        const nd=el('textarea','input sc-nd');nd.rows=5;nd.maxLength=1000;nd.placeholder=L('Nội dung thông báo (tối đa 1.000 ký tự)');nd.value=_chungNhap||'';
-        const dem=el('div','list-hint');const capDem=()=>{_chungNhap=nd.value;dem.textContent=nd.value.length+'/1000';};nd.oninput=capDem;capDem();
-        const nhomW=el('div','chung-nhom');
-        Object.keys(CHUNG_NHOM).forEach(g=>{const c=el('button','chip'+(_chungNhom===g?' on':''));c.type='button';c.textContent=L(g==='ALL'?'Gửi tất cả':'Gửi '+CHUNG_NHOM[g]);
-          c.onclick=()=>{_chungNhom=g;nhomW.querySelectorAll('.chip').forEach(z=>z.classList.toggle('on',z===c));};nhomW.appendChild(c);});
-        const lg=el('div','sc-lbl');lg.appendChild(el('span','',escHtml(L('Gửi cho'))));lg.appendChild(nhomW);f.appendChild(lg);
-        const lb=el('label','sc-lbl');lb.appendChild(el('span','',escHtml(L('Nội dung'))));lb.appendChild(nd);f.appendChild(lb);f.appendChild(dem);
-        const gui=el('button','btn btn-primary','📣 '+escHtml(L('Gửi cho mọi người')));
-        gui.onclick=async()=>{const t=nd.value.trim();if(!t){toast(L('Chưa có nội dung'));return;}
-          if(!mangOK){errBox(L('Chưa gửi được'),[L('Máy đang mất mạng — có mạng rồi bấm gửi lại.')]);return;}
-          const g=_chungNhom;
-          if(!confirm((g==='ALL'?L('Gửi thông báo này tới MỌI người dùng? Gửi rồi không thu hồi được.'):L('Gửi thông báo này tới')+' '+L(CHUNG_NHOM[g])+'? '+L('Gửi rồi không thu hồi được.'))+'\n\n'+t))return;
-          gui.disabled=true;gui.textContent=L('Đang gửi…');
-          let kq;try{kq=await chungGuiTatCa(t,g);}catch(e){kq={chuong:false,may:0,mayTruot:0,loi:[String(e.message||e)]};}
-          gui.disabled=false;gui.textContent='📣 '+L('Gửi cho mọi người');
-          if(!kq.chuong){errBox(L('Chưa gửi được thông báo'),[L('Máy chủ chưa nhận thông báo — chưa ai thấy tin này. Thử lại sau ít phút.')],kq.loi.join(NL));return;}
-          _chungNhap='';
-          if(kq.loi.length||kq.mayTruot)errBox(L('Đã gửi — nhưng chưa đẩy được về một số máy'),
-            [L('Tin đã vào chuông của mọi người và sẽ bật lên khi họ mở app.'),
-             L('Đẩy về máy')+': '+kq.may+'/'+(kq.tongMay||0)+' '+L('máy nhận được, chưa tới')+' '+kq.mayTruot+'.'],kq.loi.join(NL));
-          else toast('✓ '+L('Đã gửi')+' · '+L('đẩy về')+' '+kq.may+' '+L('máy'));
-          renderView();};
-        const ft=el('div','sc-act');ft.appendChild(gui);f.appendChild(ft);h.appendChild(f);
+        chungFormDung(h,()=>renderView());
         h.appendChild(el('div','list-hint',escHtml(L('Người chưa bật nhận thông báo trên máy vẫn thấy tin ở chuông và hộp bật lên khi mở app (tin hiện tối đa 7 ngày).'))));
         const ds=(notifications||[]).filter(x=>x.kind==='chung');
         h.appendChild(el('div','sc-sub',escHtml(L('Đã gửi gần đây'))));
@@ -21637,6 +21616,46 @@ function chungBatLen(){
   const a=el('div','sc-act');a.appendChild(ok);b.appendChild(a);m.appendChild(b);
   document.body.appendChild(bg);ok.focus();
 }
+/* Form soạn thông báo chung — dùng ở thẻ việc Sự cố hệ thống và hộp soạn mở từ chuông (bản 1612-03). */
+function chungFormDung(h,xong,huy){
+        const f=el('div','sc-form');
+        const nd=el('textarea','input sc-nd');nd.rows=5;nd.maxLength=1000;nd.placeholder=L('Nội dung thông báo (tối đa 1.000 ký tự)');nd.value=_chungNhap||'';
+        const dem=el('div','list-hint');const capDem=()=>{_chungNhap=nd.value;dem.textContent=nd.value.length+'/1000';};nd.oninput=capDem;capDem();
+        const nhomW=el('div','chung-nhom');
+        Object.keys(CHUNG_NHOM).forEach(g=>{const c=el('button','chip'+(_chungNhom===g?' on':''));c.type='button';c.textContent=L(g==='ALL'?'Gửi tất cả':'Gửi '+CHUNG_NHOM[g]);
+          c.onclick=()=>{_chungNhom=g;nhomW.querySelectorAll('.chip').forEach(z=>z.classList.toggle('on',z===c));};nhomW.appendChild(c);});
+        const lg=el('div','sc-lbl');lg.appendChild(el('span','',escHtml(L('Gửi cho'))));lg.appendChild(nhomW);f.appendChild(lg);
+        const lb=el('label','sc-lbl');lb.appendChild(el('span','',escHtml(L('Nội dung'))));lb.appendChild(nd);f.appendChild(lb);f.appendChild(dem);
+        const gui=el('button','btn btn-primary','📣 '+escHtml(L('Gửi cho mọi người')));
+        gui.onclick=async()=>{const t=nd.value.trim();if(!t){toast(L('Chưa có nội dung'));return;}
+          if(!mangOK){errBox(L('Chưa gửi được'),[L('Máy đang mất mạng — có mạng rồi bấm gửi lại.')]);return;}
+          const g=_chungNhom;
+          if(!confirm((g==='ALL'?L('Gửi thông báo này tới MỌI người dùng? Gửi rồi không thu hồi được.'):L('Gửi thông báo này tới')+' '+L(CHUNG_NHOM[g])+'? '+L('Gửi rồi không thu hồi được.'))+'\n\n'+t))return;
+          gui.disabled=true;gui.textContent=L('Đang gửi…');
+          let kq;try{kq=await chungGuiTatCa(t,g);}catch(e){kq={chuong:false,may:0,mayTruot:0,loi:[String(e.message||e)]};}
+          gui.disabled=false;gui.textContent='📣 '+L('Gửi cho mọi người');
+          if(!kq.chuong){errBox(L('Chưa gửi được thông báo'),[L('Máy chủ chưa nhận thông báo — chưa ai thấy tin này. Thử lại sau ít phút.')],kq.loi.join(NL));return;}
+          _chungNhap='';
+          if(kq.loi.length||kq.mayTruot)errBox(L('Đã gửi — nhưng chưa đẩy được về một số máy'),
+            [L('Tin đã vào chuông của mọi người và sẽ bật lên khi họ mở app.'),
+             L('Đẩy về máy')+': '+kq.may+'/'+(kq.tongMay||0)+' '+L('máy nhận được, chưa tới')+' '+kq.mayTruot+'.'],kq.loi.join(NL));
+          else toast('✓ '+L('Đã gửi')+' · '+L('đẩy về')+' '+kq.may+' '+L('máy'));
+          if(xong)xong();};
+        const ft=el('div','sc-act');if(huy){const hb=el('button','btn btn-ghost');hb.textContent=L('Hủy');hb.onclick=huy;ft.appendChild(hb);}ft.appendChild(gui);f.appendChild(ft);h.appendChild(f);
+}
+function chungMoSoan(){
+  if(!session||session.role!=='admin')return;
+  closeNotifPop();
+  const bg=el('div','kyso-bg chung-bg-soan');const m=el('div','kyso');bg.appendChild(m);
+  const hd=el('div','kyso-h');const t=el('div');t.appendChild(el('div','kyso-e'));t.lastChild.textContent='📣 '+L('Thông báo từ quản trị');
+  t.appendChild(el('div','kyso-t'));t.lastChild.textContent=L('Soạn thông báo');hd.appendChild(t);m.appendChild(hd);
+  const b=el('div','kyso-b');m.appendChild(b);
+  const dong=()=>bg.remove();
+  chungFormDung(b,()=>{dong();if(activeTab==='suco')renderView();},dong);
+  bg.addEventListener('click',e=>{if(e.target===bg)dong();});
+  document.body.appendChild(bg);try{dichMan(bg);}catch(e){}
+  const ta=b.querySelector('textarea');if(ta)ta.focus();
+}
 async function chungGuiTatCa(noiDung,nhom){
   nhom=CHUNG_NHOM[nhom]?nhom:'ALL';
   const kq={chuong:false,may:0,mayTruot:0,loi:[]};
@@ -21700,6 +21719,10 @@ function toggleNotifPop(){
 function closeNotifPop(){$('#notifPop').classList.remove('show');$('#notifScrim').classList.remove('show');}
 function openNotifPop(){
   const pop=$('#notifPop'),list=$('#notifList'),foot=$('#notifFoot');
+  {let sn=$('#notifSoan');const laAd=session&&session.role==='admin';
+   if(laAd&&!sn){sn=el('button','btn btn-primary btn-sm');sn.id='notifSoan';sn.type='button';sn.textContent='✏ '+L('Soạn');sn.title=L('Soạn thông báo');
+     sn.onclick=chungMoSoan;const ra=$('#notifReadAll');ra.parentNode.insertBefore(sn,ra);}
+   if(sn)sn.hidden=!laAd;}
   const st=notifReadSet();const arr=myNotifs();
   list.innerHTML='';
   if(!arr.length){
@@ -21710,7 +21733,7 @@ function openNotifPop(){
     it.innerHTML=`<div class="ic">${NOTIF_ICO[x.kind]||'🔔'}</div>
       <div class="bd"><div class="ti">${NOTIF_TITLE[x.kind]||'Thông báo'}</div>
         <div class="ms">${String(x.message||'').replace(/</g,'&lt;')}</div>
-        <div class="tm">${whName(x.plant,x.sloc)} · ${x.by||''} · ${x.time||''}</div></div>`;
+        <div class="tm">${x.plant==='ALL'?escHtml(L(CHUNG_NHOM[chungNhom(x)])):whName(x.plant,x.sloc)} · ${x.by||''} · ${x.time||''}</div></div>`;
     if(un)it.appendChild(el('div','nd'));
     it.onclick=()=>{notifMarkRead([x.id]);paintBell();closeNotifPop();gotoNotif(x);};
     list.appendChild(it);
