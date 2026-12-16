@@ -1916,6 +1916,7 @@
   .dcn-cu{margin-top:10px;border-top:1px dashed var(--line);padding-top:6px}.dcn-cu>summary{cursor:pointer;font-weight:700;font-size:12.5px;display:flex;gap:6px;align-items:center}
   .dcn-f{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:1 0 100%}
   /* ===== KÝ SỐ PHIẾU ĐIỀU CHUYỂN (2611-04) ===== */
+  .chung-nhom{display:flex;flex-wrap:wrap;gap:8px}
   .chung-nd{white-space:pre-wrap;font-size:16px;line-height:1.55;padding:4px 0 14px}
   .kyso-bg{position:fixed;inset:0;z-index:960;background:rgba(6,18,16,.55);display:flex;align-items:center;justify-content:center;padding:16px}
   .kyso{width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);
@@ -3072,7 +3073,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1612-01';
+const APP_VER='1612-02';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -3294,6 +3295,7 @@ Object.assign(TXT.en,{"📥 Tải file đối chiếu (Excel)":"📥 Download re
 Object.assign(TXT.en,{"Mục cần xử lý tính từ 20/11 (ngày agent SAP bắt đầu đẩy số).":"Items to resolve count from 20/11 (when the SAP agent started).","Ảnh quét trước ngày agent SAP bắt đầu đẩy số (20/11). Số nhập kho đã lấy theo SAP.":"Scanned before the SAP agent started (20/11). Receipts follow SAP.","máy đọc lệch dòng":"misread rows","Máy đọc ảnh lệch dòng (theo SAP)":"Scan misread rows (SAP used)","Số SAP gấp 1.000 lần số trên ảnh — kho tổng gõ sai dấu thập phân trên SAP. Báo kế toán kho tổng sửa SAP; số trên phiếu là đúng.":"SAP is 1,000× the slip — the central store mistyped the decimal in SAP. Ask the central store accountant to fix SAP; the slip is right.","Mã trên ảnh không có trong danh mục — máy đọc nhầm mã. Kiểm lại phiếu giấy rồi bấm Bỏ qua.":"The code on the scan is not in the catalogue — misread. Check the paper slip, then tap Skip.","Máy đọc ảnh lệch dòng — không phải lỗi của bộ phận":"Scan misread rows — not the team's error","Số trên ảnh vẫn đúng nhưng máy gán số của mã này sang mã bên cạnh. Các số đều có trong SAP nên số nhập kho lấy theo SAP, không cần chọn lại.":"The numbers on the slip are right, but the scan put each on the neighbouring item. All match SAP, so receipts follow SAP — nothing to choose.","Đối chiếu ảnh phiếu ↔ SAP (mọi kho)":"Slip scans ↔ SAP (all stores)","Kho nào ảnh quét lệch số SAP — bấm kho để xem từng mã, giờ lên, tải Excel":"Which stores have scans that differ from SAP — tap a store for item detail, times, Excel","← Mọi kho":"← All stores","Đối chiếu ảnh phiếu ↔ số SAP — mọi kho":"Slip scans ↔ SAP — all stores","Tính lại theo số SAP đang có: cộng các dòng ảnh cùng ngày + cùng mã rồi so với tổng SAP. Mục cần xử lý tính từ 20/11 (ngày agent SAP bắt đầu đẩy số).":"Recalculated against current SAP data: scanned lines of the same day and item are summed, then compared with the SAP total. Items to resolve count from 20/11 (when the SAP agent started).","Đang tải…":"Loading…","Chưa bật bảng đối chiếu trên máy chủ.":"The reconciliation table is not enabled on the server.","Kho có số SAP / ảnh quét":"Stores with SAP data / scans","Kho có mục cần xử lý":"Stores with items to resolve","Mã lệch":"Items differing","Mã có trên ảnh, SAP không có":"Items on slip, not in SAP","📥 Tải Excel đối chiếu mọi kho":"📥 Download all-store reconciliation","Không kho nào có mục cần xử lý — ảnh phiếu đã khớp số SAP.":"No store has items to resolve — scans match SAP.","Lệch":"Differ","Chờ SAP":"Awaiting SAP","Khớp":"Match","Ngày có SAP không có ảnh (14 ngày)":"SAP days without scan (14 days)","Ảnh quét gần nhất":"Latest scan","mục cũ":"older items","Chưa quét":"Not scanned"});
 Object.assign(TXT.en,{"Kế toán đã chốt":"Closed by accountant","Trạng thái bảng vừa đổi ở máy khác — tải lại app để xem trạng thái mới.":"The table status just changed on another device — reload the app to see it.","Kỳ này chưa có kho nào được đổ chênh lệch — chọn kỳ khác để xem kỳ cũ.":"No store has a variance table for this period yet — choose another period to see older ones.","Tuần này chưa có bếp nào lưu phiếu":"No kitchen has saved a sheet this week","Chọn tuần khác hoặc \"Tất cả tuần\" để xem phiếu cũ.":"Choose another week or \"All weeks\" to see older sheets.","Xem như người dùng":"View as user","Mọi vai":"All roles","Tìm tên, email, kho…":"Search name, email, store…","Không có tài khoản nào khớp.":"No matching accounts.","Chọn một tài khoản để mở app đúng như người đó thấy. Chỉ xem — mọi nút lưu đều bị chặn. Thoát bằng nút trên thanh màu cam.":"Pick an account to open the app exactly as that person sees it. View only — every save is blocked. Exit with the button on the orange bar.","Tháng":"Month","Tất cả tháng":"All months","Bỏ lọc":"Clear filter","✓ Giải trình — ổn (bấm xem)":"✓ Explanation — OK (tap to view)","✓ Giải trình — ổn (ẩn)":"✓ Explanation — OK (hide)","⚠ Giải trình — lưu ý (bấm xem)":"⚠ Explanation — note (tap to view)","⚠ Giải trình — lưu ý (ẩn)":"⚠ Explanation — note (hide)","⛔ Giải trình — phải đền (bấm xem)":"⛔ Explanation — must compensate (tap to view)","⛔ Giải trình — phải đền (ẩn)":"⛔ Explanation — must compensate (hide)"});
 Object.assign(TXT.en,{"Thông báo từ quản trị":"Notice from admin","Đã đọc":"Got it","Gửi thông báo cho mọi người":"Send a notice to everyone","Tin ngoài luồng: hiện ở chuông của mọi người, bật lên khi họ mở app và đẩy về máy đã bật thông báo.":"Ad-hoc notice: shows in everyone's bell, pops up when they open the app and is pushed to devices with notifications on.","đã gửi":"sent","Nội dung thông báo (tối đa 1.000 ký tự)":"Notice text (up to 1,000 characters)","Nội dung":"Text","Gửi cho mọi người":"Send to everyone","Gửi thông báo này tới MỌI người dùng? Gửi rồi không thu hồi được.":"Send this notice to EVERY user? It cannot be recalled.","Đang gửi…":"Sending…","Chưa gửi được thông báo":"Notice not sent","Máy chủ chưa nhận thông báo — chưa ai thấy tin này. Thử lại sau ít phút.":"The server did not accept the notice — nobody has seen it. Try again in a few minutes.","Đã gửi — nhưng chưa đẩy được về một số máy":"Sent — but not pushed to some devices","Tin đã vào chuông của mọi người và sẽ bật lên khi họ mở app.":"The notice is in everyone's bell and will pop up when they open the app.","Đẩy về máy":"Pushed to devices","máy nhận được, chưa tới":"devices received, not delivered","đẩy về":"pushed to","máy":"devices","Chưa gửi được":"Not sent","Máy đang mất mạng — có mạng rồi bấm gửi lại.":"This device is offline — send again once connected.","Người chưa bật nhận thông báo trên máy vẫn thấy tin ở chuông và hộp bật lên khi mở app (tin hiện tối đa 7 ngày).":"People without device notifications still see it in the bell and as a pop-up when they open the app (pop-up for up to 7 days).","Đã gửi gần đây":"Recently sent","Chưa gửi thông báo nào.":"No notices sent yet."});
+Object.assign(TXT.en,{"Tất cả":"Everyone","BP Nhà hàng":"Restaurant teams","BP Bếp":"Kitchen teams","Gửi tất cả":"Send to everyone","Gửi BP Nhà hàng":"Send to restaurant teams","Gửi BP Bếp":"Send to kitchen teams","Gửi cho":"Send to","Gửi thông báo này tới":"Send this notice to","Gửi rồi không thu hồi được.":"It cannot be recalled."});
 const TXT_RE=[
   {re:new RegExp("^Tháng (\\d{2}/\\d{4}) \\(hiện tại\\)$"),en:"Month $1 (current)"},
   {re:new RegExp("^Tháng (\\d{2}/\\d{4})$"),en:"Month $1"},
@@ -7055,7 +7057,7 @@ async function scGhi(bang,lam,thanhCong){
   try{const r=await lam(sb.from(bang));if(r.error)throw r.error;if(Array.isArray(r.data)&&!r.data.length)throw new Error('0 dòng — chưa được phép');toast(thanhCong);await scTai();renderView();}
   catch(e){errBox('Không lưu được',[escHtml(L('Máy chủ chưa nhận thao tác này. Thử lại sau ít phút.'))],bang+' · '+((e&&e.message)||e));}
 }
-let _chungNhap='';
+let _chungNhap='',_chungNhom='ALL';
 function renderSuCo(v){
   if(!scDuLieu){v.appendChild(el('div','empty','<div class="big">'+escHtml(L('Đang tải…'))+'</div>'));scTai().then(()=>{if(activeTab==='suco')renderView();});return;}
   const D=scDuLieu;
@@ -7113,13 +7115,18 @@ function renderSuCo(v){
         const f=el('div','sc-form');
         const nd=el('textarea','input sc-nd');nd.rows=5;nd.maxLength=1000;nd.placeholder=L('Nội dung thông báo (tối đa 1.000 ký tự)');nd.value=_chungNhap||'';
         const dem=el('div','list-hint');const capDem=()=>{_chungNhap=nd.value;dem.textContent=nd.value.length+'/1000';};nd.oninput=capDem;capDem();
+        const nhomW=el('div','chung-nhom');
+        Object.keys(CHUNG_NHOM).forEach(g=>{const c=el('button','chip'+(_chungNhom===g?' on':''));c.type='button';c.textContent=L(g==='ALL'?'Gửi tất cả':'Gửi '+CHUNG_NHOM[g]);
+          c.onclick=()=>{_chungNhom=g;nhomW.querySelectorAll('.chip').forEach(z=>z.classList.toggle('on',z===c));};nhomW.appendChild(c);});
+        const lg=el('div','sc-lbl');lg.appendChild(el('span','',escHtml(L('Gửi cho'))));lg.appendChild(nhomW);f.appendChild(lg);
         const lb=el('label','sc-lbl');lb.appendChild(el('span','',escHtml(L('Nội dung'))));lb.appendChild(nd);f.appendChild(lb);f.appendChild(dem);
         const gui=el('button','btn btn-primary','📣 '+escHtml(L('Gửi cho mọi người')));
         gui.onclick=async()=>{const t=nd.value.trim();if(!t){toast(L('Chưa có nội dung'));return;}
           if(!mangOK){errBox(L('Chưa gửi được'),[L('Máy đang mất mạng — có mạng rồi bấm gửi lại.')]);return;}
-          if(!confirm(L('Gửi thông báo này tới MỌI người dùng? Gửi rồi không thu hồi được.')+'\n\n'+t))return;
+          const g=_chungNhom;
+          if(!confirm((g==='ALL'?L('Gửi thông báo này tới MỌI người dùng? Gửi rồi không thu hồi được.'):L('Gửi thông báo này tới')+' '+L(CHUNG_NHOM[g])+'? '+L('Gửi rồi không thu hồi được.'))+'\n\n'+t))return;
           gui.disabled=true;gui.textContent=L('Đang gửi…');
-          let kq;try{kq=await chungGuiTatCa(t);}catch(e){kq={chuong:false,may:0,mayTruot:0,loi:[String(e.message||e)]};}
+          let kq;try{kq=await chungGuiTatCa(t,g);}catch(e){kq={chuong:false,may:0,mayTruot:0,loi:[String(e.message||e)]};}
           gui.disabled=false;gui.textContent='📣 '+L('Gửi cho mọi người');
           if(!kq.chuong){errBox(L('Chưa gửi được thông báo'),[L('Máy chủ chưa nhận thông báo — chưa ai thấy tin này. Thử lại sau ít phút.')],kq.loi.join(NL));return;}
           _chungNhap='';
@@ -7134,7 +7141,7 @@ function renderSuCo(v){
         h.appendChild(el('div','sc-sub',escHtml(L('Đã gửi gần đây'))));
         if(!ds.length)h.appendChild(el('div','list-hint',escHtml(L('Chưa gửi thông báo nào.'))));
         ds.forEach(x=>{const c=el('div','sc-card');const b0=el('div','sc-top');const bb=el('b');bb.textContent=x.message||'';b0.appendChild(bb);c.appendChild(b0);
-          const d=el('div','sc-dong');d.textContent=(x.by||'')+' · '+(x.time||'');c.appendChild(d);h.appendChild(c);});
+          const d=el('div','sc-dong');d.textContent=L(CHUNG_NHOM[chungNhom(x)])+' · '+(x.by||'')+' · '+(x.time||'');c.appendChild(d);h.appendChild(c);});
       }},
     {k:'tb',title:L('Thông báo cho bộ phận'),sub:L('Bật một dòng thông báo hiện ở đầu màn hình của mọi người — soạn sẵn theo mẫu.'),n:dangBat.length+' '+L('đang bật'),ico:HIC.box,
       render:h=>{
@@ -21604,17 +21611,25 @@ function notifMarkRead(ids){try{const st=notifReadSet();(ids||[]).forEach(i=>st.
    (mọi người thấy ở chuông) + bật lên giữa màn ở máy chưa đọc (đóng = đã đọc, lưu trên máy) + đẩy về MỌI máy đã
    đăng ký nhận thông báo (push_subs, lô 200 máy). Chỉ gửi khi admin bấm — không có vòng tự gọi nào. */
 let _chungDaHien=new Set();
+/* Nhóm nhận (Khoa 16/12/2026, bản 1612-02): sloc_code của dòng chung = 'ALL' (mọi người) | 'NH' (BP nhà hàng) | 'BEP' (BP bếp).
+   Kho bếp = laKhoBep (tên kho có chữ Bếp). Người phụ trách cả hai loại kho nhận cả hai. Kế toán / admin thấy mọi tin. */
+const CHUNG_NHOM={ALL:'Tất cả',NH:'BP Nhà hàng',BEP:'BP Bếp'};
+function chungNhom(x){const g=String((x&&x.sloc)||'ALL');return CHUNG_NHOM[g]?g:'ALL';}
+function chungHop(x){
+  const g=chungNhom(x);if(g==='ALL'||!session||isPrivileged())return true;
+  return (session.wh||[]).some(w=>{const b=laKhoBep(w.plant,w.sloc);return g==='BEP'?b:!b;});
+}
 function chungBatLen(){
   if(!session||document.querySelector('.chung-bg'))return;
   const app=$('#app');if(!app||app.classList.contains('hidden'))return;
   if(document.querySelector('.kyso-bg,.gate-bg'))return;       // đang ở hộp ký / màn bắt cài app -> để sau
   const st=notifReadSet(),han=Date.now()-7*864e5;
-  const x=(notifications||[]).find(n=>n.kind==='chung'&&n.plant==='ALL'&&!st.has(n.id)&&!_chungDaHien.has(n.id)
+  const x=(notifications||[]).find(n=>n.kind==='chung'&&n.plant==='ALL'&&chungHop(n)&&!st.has(n.id)&&!_chungDaHien.has(n.id)
     &&(!n.luc||n.luc>=han));
   if(!x)return;
   _chungDaHien.add(x.id);
   const bg=el('div','kyso-bg chung-bg');const m=el('div','kyso');bg.appendChild(m);
-  const h=el('div','kyso-h');const t=el('div');t.appendChild(el('div','kyso-e'));t.lastChild.textContent='📣 '+L('Thông báo từ quản trị');
+  const h=el('div','kyso-h');const t=el('div');t.appendChild(el('div','kyso-e'));t.lastChild.textContent='📣 '+L('Thông báo từ quản trị')+(chungNhom(x)!=='ALL'?' · '+L(CHUNG_NHOM[chungNhom(x)]):'');
   t.appendChild(el('div','kyso-t'));t.lastChild.textContent=(x.by||'')+(x.time?' · '+x.time:'');h.appendChild(t);m.appendChild(h);
   const b=el('div','kyso-b');const nd=el('div','chung-nd');nd.textContent=x.message||'';b.appendChild(nd);
   const ok=el('button','btn btn-primary');ok.textContent=L('Đã đọc');
@@ -21622,24 +21637,27 @@ function chungBatLen(){
   const a=el('div','sc-act');a.appendChild(ok);b.appendChild(a);m.appendChild(b);
   document.body.appendChild(bg);ok.focus();
 }
-async function chungGuiTatCa(noiDung){
+async function chungGuiTatCa(noiDung,nhom){
+  nhom=CHUNG_NHOM[nhom]?nhom:'ALL';
   const kq={chuong:false,may:0,mayTruot:0,loi:[]};
-  const nt={id:uid('NT'),plant:'ALL',sloc:'ALL',message:noiDung,kind:'chung',by:session.name||'',time:now(),read:false,luc:Date.now()};
-  const r=await sb.from('notifications').insert({id:nt.id,plant_code:'ALL',sloc_code:'ALL',message:noiDung,kind:'chung',
+  const nt={id:uid('NT'),plant:'ALL',sloc:nhom,message:noiDung,kind:'chung',by:session.name||'',time:now(),read:false,luc:Date.now()};
+  const r=await sb.from('notifications').insert({id:nt.id,plant_code:'ALL',sloc_code:nhom,message:noiDung,kind:'chung',
     created_by:nt.by,read_flag:false}).select('id');
   if(r.error||!r.data||!r.data.length){kq.loi.push('Chuông: '+((r.error&&r.error.message)||'máy chủ không nhận (0 dòng)'));return kq;}
   kq.chuong=true;notifications.unshift(nt);notifMarkRead([nt.id]);
   // đẩy về máy: đọc mọi đăng ký (phân trang), bỏ trùng, gửi lô 200
   const subs=[],seen=new Set();
-  try{for(let o=0;;o+=1000){const q=await sb.from('push_subs').select('endpoint,p256dh,auth').range(o,o+999);
-      if(q.error)throw q.error;(q.data||[]).forEach(x=>{if(x.endpoint&&!seen.has(x.endpoint)){seen.add(x.endpoint);subs.push(x);}});
+  try{for(let o=0;;o+=1000){const q=await sb.from('push_subs').select('endpoint,p256dh,auth,plant_code,sloc_code').range(o,o+999);
+      if(q.error)throw q.error;(q.data||[]).forEach(x=>{
+        if(nhom!=='ALL'){if(!x.plant_code||x.plant_code==='*')return;const b=laKhoBep(x.plant_code,x.sloc_code);if(nhom==='BEP'?!b:b)return;}
+        if(x.endpoint&&!seen.has(x.endpoint)){seen.add(x.endpoint);subs.push(x);}});
       if(!q.data||q.data.length<1000)break;}}
   catch(e){kq.loi.push('Đọc danh sách máy nhận: '+(e.message||e));return kq;}
   let tk='';try{const r0=await sb.auth.getSession();tk=(r0&&r0.data&&r0.data.session&&r0.data.session.access_token)||'';}catch(e){}
   const gone=[];
   for(let i=0;i<subs.length;i+=200){const lo=subs.slice(i,i+200);
     try{const rr=await fetch('/api/push-send',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},
-        body:JSON.stringify({subs:lo,title:L('Thông báo từ quản trị'),body:noiDung,url:'/',tag:'chung'})});
+        body:JSON.stringify({subs:lo.map(x=>({endpoint:x.endpoint,p256dh:x.p256dh,auth:x.auth})),title:L('Thông báo từ quản trị')+(nhom!=='ALL'?' · '+L(CHUNG_NHOM[nhom]):''),body:noiDung,url:'/',tag:'chung'})});
       const j=await rr.json().catch(()=>({}));
       if(!rr.ok){kq.mayTruot+=lo.length;kq.loi.push('Đẩy về máy (lô '+(i/200+1)+'): '+(j.error||('lỗi '+rr.status)));continue;}
       const g=Array.isArray(j.gone)?j.gone:[];g.forEach(x=>gone.push(x));
@@ -21647,7 +21665,7 @@ async function chungGuiTatCa(noiDung){
     catch(e){kq.mayTruot+=lo.length;kq.loi.push('Đẩy về máy (lô '+(i/200+1)+'): '+(e.message||e));}}
   for(const ep of gone){try{await sb.from('push_subs').delete().eq('endpoint',ep);}catch(e){}}
   kq.tongMay=subs.length;
-  try{logAction('Gửi thông báo chung','Mọi người dùng',noiDung.slice(0,200));}catch(e){}
+  try{logAction('Gửi thông báo chung',CHUNG_NHOM[nhom],noiDung.slice(0,200));}catch(e){}
   return kq;
 }
 // Thông báo dành cho MÌNH: field user -> đúng kho được gán; kế toán/admin -> xem hết
@@ -21658,7 +21676,7 @@ function myNotifs(){
     const mine=new Set((session.wh||[]).map(w=>w.plant+'|'+w.sloc));
     // dữ liệu cũ có thể gán 'cả plant' (sloc rỗng) -> chấp nhận khớp theo plant
     const myP=new Set((session.plants||[]).filter(x=>x!=='*'));
-    arr=arr.filter(x=>x.plant==='ALL'||mine.has(x.plant+'|'+x.sloc)||(!x.sloc&&myP.has(x.plant)));
+    arr=arr.filter(x=>(x.plant==='ALL'&&chungHop(x))||mine.has(x.plant+'|'+x.sloc)||(!x.sloc&&myP.has(x.plant)));
   }
   return arr.slice(0,80);
 }
