@@ -3,7 +3,7 @@
 > File này do bot **tự xuất** từ bảng `so_tay` + `su_co` sau mỗi lượt kiểm (8h, 17h). **Đừng sửa tay** — sửa trong app:
 > *Sự cố hệ thống → Sổ tay & bài học* (chỉ admin). Bài học có **dấu hiệu nhận diện** thì bot tự báo ♻️ TÁI PHÁT khi lỗi quay lại.
 
-Cập nhật: 21:54 15/12/2026 · 10 hướng dẫn · 55 bài học · 1 sự cố 30 ngày
+Cập nhật: 16:05 16/12/2026 · 10 hướng dẫn · 55 bài học · 3 sự cố 30 ngày
 
 ## Mục lục
 - [Hướng dẫn xử lý](#hướng-dẫn-xử-lý)
@@ -210,6 +210,17 @@ Cập nhật: 21:54 15/12/2026 · 10 hướng dẫn · 55 bài học · 1 sự c
 - **Chặn tái phát:** Dựng bẫy / rào mới thì grep mọi script kiểm, bot, agent của chính mình xem có gọi đúng đường bị chặn không. Script kiểm không bắn lệnh giả lên máy chủ thật
 - **Dấu hiệu nhận diện (bot canh):** `KIEM-TRA-TUAN`
 
+### Lỗi bị nuốt im lặng hoặc chỉ báo bằng toast / Console — người dùng không biết thao tác chưa xong — ♻️ tái phát 1 lần
+
+- **Sửa:** 14/12/2026 · bản `1412-26`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Lỗi JS bất ngờ chỉ ghi ngầm về máy chủ; nhiều chỗ báo lỗi bằng toast vài giây hoặc bảo "xem Console / F12"; ghi hồ sơ đăng ký, tắt thông báo cũ, lưu MB5B, trả lại quyền kho khi xoá người dùng nuốt lỗi (chỗ cuối còn báo "đã trả lại quyền" mà không kiểm); học tên mã vào danh mục lỗi thì chỉ in Console
+- **Nguyên nhân gốc:** catch rỗng quanh lệnh ghi Supabase, kết quả { error } không đọc, báo lỗi bằng toast thay vì hộp ở lại màn
+- **Cách sửa:** baoLoiJS() hiện hộp "App gặp lỗi" cho lỗi JS / promise (mỗi lỗi một lần mỗi phiên, bỏ lỗi mạng và lỗi vô hại của trình duyệt); 11 chỗ toast lỗi đổi sang errBox kèm chi tiết để sao chép; các lệnh ghi trên kiểm { error } / số dòng và nói đúng phần nào chưa lên máy chủ; câu "đã trả lại quyền kho" chỉ hiện khi trả thật
+- **Chặn tái phát:** Không catch rỗng quanh lệnh ghi máy chủ; lỗi thao tác người dùng phải là hộp ở lại màn (errBox), không dùng toast; không bảo bộ phận "xem Console / F12"
+- **Dấu hiệu nhận diện (bot canh):** `App gặp lỗi`
+- **Tái phát gần nhất:** 09:30 16/12/2026
+
 ### Mã PIN lộ nguyên văn trong DevTools (Network → Payload)
 
 - **Sửa:** 14/12/2026 · bản `1412-21`
@@ -238,16 +249,6 @@ Cập nhật: 21:54 15/12/2026 · 10 hướng dẫn · 55 bài học · 1 sự c
 - **Cách sửa:** xongKK đếm đúng số đã ký, biên bản nào chưa ký thì hộp báo liệt kê mã; baoChuaKy() dùng hộp báo ở lại màn (đang có hộp lỗi thì nối thêm dòng); baoKyTat() báo một lần khi ký số tạm tắt; phiếu ĐC chỉ coi là đã ký khi chữ ký trả về có đúng ô vừa ký
 - **Chặn tái phát:** Kết quả ký / lưu hàng loạt phải đếm theo phần máy chủ xác nhận, không theo số đã gửi; báo "chưa xong" phải là hộp ở lại màn, không dùng toast
 - **Dấu hiệu nhận diện (bot canh):** `CHƯA KÝ được`
-
-### Lỗi bị nuốt im lặng hoặc chỉ báo bằng toast / Console — người dùng không biết thao tác chưa xong
-
-- **Sửa:** 14/12/2026 · bản `1412-26`
-- **Mức:** 🟠 NẶNG
-- **Triệu chứng:** Lỗi JS bất ngờ chỉ ghi ngầm về máy chủ; nhiều chỗ báo lỗi bằng toast vài giây hoặc bảo "xem Console / F12"; ghi hồ sơ đăng ký, tắt thông báo cũ, lưu MB5B, trả lại quyền kho khi xoá người dùng nuốt lỗi (chỗ cuối còn báo "đã trả lại quyền" mà không kiểm); học tên mã vào danh mục lỗi thì chỉ in Console
-- **Nguyên nhân gốc:** catch rỗng quanh lệnh ghi Supabase, kết quả { error } không đọc, báo lỗi bằng toast thay vì hộp ở lại màn
-- **Cách sửa:** baoLoiJS() hiện hộp "App gặp lỗi" cho lỗi JS / promise (mỗi lỗi một lần mỗi phiên, bỏ lỗi mạng và lỗi vô hại của trình duyệt); 11 chỗ toast lỗi đổi sang errBox kèm chi tiết để sao chép; các lệnh ghi trên kiểm { error } / số dòng và nói đúng phần nào chưa lên máy chủ; câu "đã trả lại quyền kho" chỉ hiện khi trả thật
-- **Chặn tái phát:** Không catch rỗng quanh lệnh ghi máy chủ; lỗi thao tác người dùng phải là hộp ở lại màn (errBox), không dùng toast; không bảo bộ phận "xem Console / F12"
-- **Dấu hiệu nhận diện (bot canh):** `App gặp lỗi`
 
 ### Thanh trên app điện thoại trồi lên vùng giờ - pin, không bấm được nút
 
@@ -616,4 +617,6 @@ Cập nhật: 21:54 15/12/2026 · 10 hướng dẫn · 55 bài học · 1 sự c
 
 | Mã | Mức | Sự cố | Mở lúc | Đóng | Trạng thái |
 |---|---|---|---|---|---|
+| SC-1612-01 | 🟠 NẶNG | Bot tự huỷ phiếu điều chuyển quá hạn (máy anh 8h30) không chạy | 09:30 16/12/2026 |  | **Đang mở** |
+| SC-1612-02 | 🟠 NẶNG | Tái phát: Lỗi bị nuốt im lặng hoặc chỉ báo bằng toast / Console — người dùng không biết thao tác chưa xong | 09:30 16/12/2026 |  | **Đang mở** |
 | SC-2411-01 | 🟠 NẶNG | Tái phát: Quét ảnh lỗi 504 vì quá giờ | 17:38 24/11/2026 | 09:09 26/11/2026 | Đã xử lý |
