@@ -3074,7 +3074,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1712-01';
+const APP_VER='1712-02';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -5285,7 +5285,14 @@ function kyMacDinhKK(plant,sloc,hom){
 /* (D2 15/12/2026: đã gỡ kkCuaSo / kkCauCuaSo / kkChanCuaSo — luật cửa sổ 25 → cuối tháng bỏ từ 02/11/2026) */
 /* Kỳ đang KIỂM KÊ: ngày 25 → cuối tháng là chính tháng đó (25–31/10 -> kỳ 10); ngày 1–24 là kỳ sắp kiểm (= kỳ hiện tại).
    Dùng làm mặc định cho mọi màn kế toán nói về kiểm kê tháng — curPeriod() ngày 26–31 đã là kỳ sau (luật 26 -> 25). */
-function kyKiemKe(){return curPeriod();}   // Khoa 02/11/2026: về như cũ
+/* Sửa 17/12/2026 (bản 1712-02): từ ngày 26 app đã sang kỳ sau, nên các màn kế toán mặc định kỳ MỚI (trống) trong khi bộ phận đang
+   nộp kiểm kê kỳ vừa đóng. Giờ: kỳ hiện tại đã có kho kế toán mở kỳ -> kỳ hiện tại; chưa có mà kỳ liền trước còn kho đã mở chưa duyệt
+   xong -> kỳ liền trước (đúng câu Khoa 02/11: "kỳ kiểm kê là kỳ kế toán mở sổ"); còn lại kỳ hiện tại. */
+function kyKiemKe(){
+  const cur=curPeriod(),tr=kyTruoc(cur),ks=Object.keys(countLists||{});
+  if(ks.some(k=>k.split('|')[2]===cur))return cur;
+  return ks.some(k=>{const a=k.split('|');return a[2]===tr&&!periodLocked(a[0],a[1],tr);})?tr:cur;
+}
 function kkNgayChot(per){const k=kyKhoang(per);return k?k.den:new Date();}
 let _kkKyTay=false; // người dùng tự chọn kỳ (hoặc mở từ một phiếu) -> không tự đổi về kỳ mặc định
 /* KHÓA NHẬP KHO THEO KỲ (Khoa 23/10/2026): kỳ kế toán đã duyệt kiểm kê thì không nhập kho vào kỳ đó
