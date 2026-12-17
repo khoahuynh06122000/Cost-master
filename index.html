@@ -3074,7 +3074,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1612-03';
+const APP_VER='1712-01';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -5402,14 +5402,34 @@ async function ngatDo(){
   _ngatDo=false;
   if(ok){ngatTat();if(_ngatMan){try{location.reload();}catch(e){}return;}try{window.dispatchEvent(new Event('kk-mang-lai'));}catch(e){}}else ngatBat();
 }
+/* Sửa 17/12/2026 (bản 1712-01): tải lại app 2–3 lần lúc mạng mạnh vẫn bị khoá 5 phút. Lý do: rời trang / tải lại thì trình duyệt
+   cắt các lệnh đang gửi dở và báo "Failed to fetch" y hệt mất mạng, mà cầu dao thấy MỘT lỗi là khoá + lưu trên máy.
+   Giờ: (1) lỗi xảy ra lúc đang rời trang thì bỏ qua; (2) lỗi lần đầu thì DÒ LẠI máy chủ một lệnh nhẹ — máy chủ trả lời là
+   không khoá; chỉ khoá khi dò cũng trượt, hoặc trình duyệt báo máy đang offline. */
+let _dangRoiTrang=false,_ngatXacNhan=null;
+window.addEventListener('pagehide',()=>{_dangRoiTrang=true;});
+window.addEventListener('beforeunload',()=>{_dangRoiTrang=true;setTimeout(()=>{_dangRoiTrang=false;},3000);});
+window.addEventListener('pageshow',()=>{_dangRoiTrang=false;});
+function ngatNghiNgo(){
+  if(_dangRoiTrang)return;
+  if(typeof navigator!=='undefined'&&navigator.onLine===false){ngatBat();return;}
+  if(_ngatXacNhan||mangDangNghi())return;
+  _ngatXacNhan=(async()=>{let ok=false;
+    try{const c=new AbortController(),t=setTimeout(()=>c.abort(),7000);
+      const r=await _fetchGoc(SB_URL+'/auth/v1/health',{headers:{apikey:SB_KEY},signal:c.signal,cache:'no-store'});clearTimeout(t);ok=r.status<500;}
+    catch(e){ok=false;}
+    _ngatXacNhan=null;
+    if(_dangRoiTrang)return;
+    if(ok)ngatTat();else ngatBat();})();
+}
 window.fetch=async function(input,init){
   const u=typeof input==='string'?input:(input&&input.url)||'';
   if(!laGoiMayChu(u))return _fetchGoc(input,init);
   if(mangDangNghi())throw new TypeError('Failed to fetch — mạng đang tạm nghỉ, tự thử lại sau '+ngatConGiay()+' giây');
   let res;
   try{res=await _fetchGoc(input,init);}
-  catch(e){if(!(e&&e.name==='AbortError'))ngatBat();throw e;}
-  if(u.indexOf('/sb/')>=0&&[502,503,504,520,521,522,523,524].indexOf(res.status)>=0)ngatBat();
+  catch(e){if(!(e&&e.name==='AbortError'))ngatNghiNgo();throw e;}
+  if(u.indexOf('/sb/')>=0&&[502,503,504,520,521,522,523,524].indexOf(res.status)>=0)ngatNghiNgo();
   else if(res.status<500)ngatTat();
   return res;
 };
