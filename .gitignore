@@ -13,3 +13,6 @@ node_modules/
 .claude/
 *.log
 *.bak
+
+# Nhật ký chi tiết theo tháng — chỉ lưu trên máy, không đưa lên repo công khai (Khoa 17/12/2026)
+docs/lich-su/
