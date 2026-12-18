@@ -5645,6 +5645,17 @@ function syncSig(){try{return [submissions,transfers,receipts,closings,spotCheck
    Phân trang theo thứ tự TĂNG DẦN: dòng ghi thêm trong lúc đang tải chỉ rơi về cuối, trang sau không đọc lại
    dòng của trang trước (trước đây sắp mới trước -> có dòng mới chen vào là trang 2 lặp dòng cuối trang 1,
    nhập kho / sổ ĐC trên máy bị cộng đôi). Vẫn lọc trùng theo khóa cho chắc (rà soát 26/10/2026). */
+/* Đọc ĐỦ mọi trang cho truy vấn CÓ LỌC (sửa 18/12/2026). PostgREST trả tối đa 1.000 dòng mỗi lần — .range(0,4999)
+   KHÔNG lấy được 5.000 dòng, phần dư mất âm thầm. mk() dựng truy vấn mới mỗi trang; bảng phải có cột id để sắp ổn định. */
+async function layDuTrang(mk,khoa){
+  const out=[];
+  for(let from=0;;from+=1000){
+    let r;try{r=await mk().order(khoa||'id',{ascending:true}).range(from,from+999);}catch(e){return {data:out,error:e};}
+    if(r.error)return {data:out,error:r.error};
+    out.push(...(r.data||[]));
+    if(!r.data||r.data.length<1000)return {data:out,error:null};
+  }
+}
 async function fetchAllRows(table,cols,orderCol){
   const out=[];let from=0;const step=1000;
   const khoa=Array.isArray(orderCol)?orderCol:(orderCol?[orderCol,'id']:null);
@@ -7032,7 +7043,7 @@ async function scTai(){
   const thieu=e=>/42P01|does not exist|schema cache|PGRST205/i.test(((e&&e.message)||'')+((e&&e.code)||''));
   try{const r=await sb.from('su_co').select('*').neq('trang_thai','nghi').gte('mo_at',tu7).not('id','like','tomtat%').order('mo_at',{ascending:false}).limit(100);
     if(r.error){if(thieu(r.error))out.thieu.push('su_co (PHẦN 38)');else throw r.error;}else out.su=r.data||[];}catch(e){scLoi=String(e.message||e);}
-  try{const r=await sb.from('loi_app').select('id,at,nguon,loai,thong_diep,ma,chi_tiet,man,ver,may,loai_may,so_lan,user_id,ten,vai,da_xu_ly').gte('at',tu).order('at',{ascending:false}).limit(2000);
+  try{const r=await sb.from('loi_app').select('id,at,nguon,loai,thong_diep,ma,chi_tiet,man,ver,may,loai_may,so_lan,user_id,ten,vai,da_xu_ly').gte('at',tu).order('at',{ascending:false}).limit(1000); /* hiển thị 1.000 lỗi mới nhất trong 24 giờ — máy chủ cũng chỉ trả tối đa 1.000 */
     if(r.error){if(thieu(r.error))out.thieu.push('loi_app (PHẦN 37)');else throw r.error;}else out.loi=r.data||[];}catch(e){scLoi=String(e.message||e);}
   try{const r=await sb.from('thong_bao_app').select('*').order('tao_at',{ascending:false}).limit(20);
     if(r.error){if(thieu(r.error))out.thieu.push('thong_bao_app (PHẦN 39)');else throw r.error;}else out.tba=r.data||[];}catch(e){scLoi=String(e.message||e);}
@@ -12410,8 +12421,7 @@ function z55Tat(key){return KHO_TAT[key]||String(key).split('|')[1]||'';}
 function z55NgaySAP(iso){const a=String(iso||'').split('-');return a.length===3?a[2]+'.'+a[1]+'.'+a[0]:'';}
 async function z55Tai(ky){
   _z55={ky,ds:null,loi:'',kq:_z55.ky===ky?_z55.kq:null,bo:_z55.ky===ky?_z55.bo:{}};
-  let r;try{r=await sb.from('cl_dong').select('id,kho_id,plant_code,sloc_code,code,ten_hang,dvt,chenh_lech,giai_trinh,nhan,phan_loai,dc,la_nhom,nhom').eq('period',ky).eq('phan_loai','dieu_chuyen').range(0,1999);}
-  catch(e){r={error:e};}
+  const r=await layDuTrang(()=>sb.from('cl_dong').select('id,kho_id,plant_code,sloc_code,code,ten_hang,dvt,chenh_lech,giai_trinh,nhan,phan_loai,dc,la_nhom,nhom').eq('period',ky).eq('phan_loai','dieu_chuyen'));
   if(r.error){_z55.loi=/phan_loai/.test(String(r.error.message||''))?L('Máy chủ chưa có cột phân loại — chạy SQL PHẦN 57.'):L('Chưa tải được — kiểm tra mạng rồi bấm lại.');_z55.ds=[];return;}
   const dong=[];
   (r.data||[]).forEach(d=>(Array.isArray(d.dc)?d.dc:[]).forEach((x,i)=>{
@@ -12421,8 +12431,14 @@ async function z55Tai(ky){
       gt:d.giai_trinh||'',nhan:d.nhan||'',text:('ĐC '+z55Tat(tu)+'-'+z55Tat(den)+' '+z55NgaySAP(x.ngay).slice(0,5)).slice(0,25),canh:[]});}));
   // kho nhận đang lệch thêm? (chỉ xét được kho nhận có bảng chênh lệch kỳ này)
   const codes=[...new Set(dong.map(x=>x.code))];
-  if(codes.length){let q;try{q=await sb.from('cl_dong').select('plant_code,sloc_code,code,chenh_lech').eq('period',ky).in('code',codes).range(0,4999);}catch(e){q={error:e};}
-    const cl={};((q&&q.data)||[]).forEach(z=>{cl[z.plant_code+'|'+z.sloc_code+'|'+z.code]=Number(z.chenh_lech)||0;});
+  if(codes.length){
+    /* Đọc đủ trang + chia lô 150 mã (URL không quá dài). Lỗi thì GHI RÕ trên dòng thay vì im lặng mất cảnh báo (18/12/2026). */
+    const cl={};let qLoi=null;
+    for(let i=0;i<codes.length&&!qLoi;i+=150){const lo=codes.slice(i,i+150);
+      const q=await layDuTrang(()=>sb.from('cl_dong').select('id,plant_code,sloc_code,code,chenh_lech').eq('period',ky).in('code',lo));
+      if(q.error)qLoi=q.error;
+      (q.data||[]).forEach(z=>{cl[z.plant_code+'|'+z.sloc_code+'|'+z.code]=Number(z.chenh_lech)||0;});}
+    if(qLoi)dong.forEach(x=>x.canh.push(L('Chưa kiểm được kho nhận có đang lệch không — tải lại thẻ')));
     dong.forEach(x=>{const cn=cl[x.den+'|'+x.code];
       if(cn!=null){const sau=cn-x.sl;if(Math.abs(sau)>Math.abs(cn)+0.0005)x.canh.push(L('Kho nhận đang lệch')+' '+fmtSL(cn)+', '+L('nhận thêm thành')+' '+fmtSL(sau));}
       if(x.ngay&&kyKhoang(ky)&&(x.ngay<_isoNgay(kyKhoang(ky).tu)||x.ngay>_isoNgay(kyKhoang(ky).den)))x.canh.push(L('Ngày ngoài kỳ'));});}
@@ -20275,8 +20291,8 @@ function renderPhanHe(view){
 /* ---- Thiết bị nhận thông báo (admin, 14/12/2026): mỗi người phải cài app + bật thông báo trên cả điện thoại lẫn máy tính ---- */
 let _tbLoc='thieu',_tbDs=null;
 async function tbTai(){
-  let r;try{r=await sb.from('push_subs').select('endpoint,user_name,loai_may,mo_ta,updated_at').limit(5000);
-    if(r.error&&/loai_may|mo_ta|schema cache/i.test(String(r.error.message||'')))r=await sb.from('push_subs').select('endpoint,user_name,updated_at').limit(5000);}catch(e){r={error:e};}
+  let r=await layDuTrang(()=>sb.from('push_subs').select('endpoint,user_name,loai_may,mo_ta,updated_at'),'endpoint');
+  if(r.error&&/loai_may|mo_ta|schema cache/i.test(String(r.error.message||'')))r=await layDuTrang(()=>sb.from('push_subs').select('endpoint,user_name,updated_at'),'endpoint');
   _tbDs=r.error?{loi:String((r.error&&r.error.message)||r.error)}:(r.data||[]);
 }
 function renderThietBi(view){
