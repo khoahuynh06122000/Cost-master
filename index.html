@@ -11186,7 +11186,16 @@ function closingDetailCard(cl){
   return c;
 }
 // DUYỆT bản chốt tồn: khóa + dùng làm tồn đầu kỳ kỳ sau
+/* Sửa 18/12/2026: kế toán bấm duyệt lại một bản VỪA duyệt xong (bấm 2 lần / màn chưa đổi trạng thái) → máy chủ đổi 0 dòng →
+   hộp lỗi "tài khoản chưa được phép duyệt" sai sự thật (Vy 15/12, 2 lần). Nay: khoá theo từng bản khi đang duyệt; gặp 0 dòng thì
+   đọc lại bản đó — đã duyệt rồi thì báo đúng như vậy và vẽ lại màn. */
+const _csDangDuyet=new Set();
 async function approveClosing(cl,cb,tuDong){
+  if(_csDangDuyet.has(cl.id))return;
+  _csDangDuyet.add(cl.id);
+  try{return await _approveClosing(cl,cb,tuDong);}finally{_csDangDuyet.delete(cl.id);}
+}
+async function _approveClosing(cl,cb,tuDong){
   /* tuDong: bản chốt do ADMIN nạp tự thành Đã duyệt, không hỏi lại (Khoa 07/12/2026) */
   const R=cl.recon||{};const done=Object.keys(cl.explain||{}).length;
   if(!tuDong&&R.diffCnt&&done<R.diffCnt){if(!confirm(`Còn ${R.diffCnt-done}/${R.diffCnt} mã lệch CHƯA giải trình. Vẫn duyệt?`))return;}
@@ -11203,7 +11212,12 @@ async function approveClosing(cl,cb,tuDong){
     let u;try{u=await sb.from('closing_stock').update({status:'Đã duyệt',approved_by:session.name,approved_at:new Date().toISOString(),prev_opening:prev})
       .match({id:cl.id,status:'Chờ duyệt'}).select();}catch(e){u={error:e};}
     if(u.error){if(laLoiMang(u.error))datMang(false);errBox('Chưa duyệt được bản chốt tồn',['Bản chốt <b>vẫn Chờ duyệt</b> — máy chủ chưa nhận lệnh.','Kiểm tra mạng rồi thử lại.'],'Bảng: closing_stock'+NL+String(u.error.message||u.error));return;}
-    if(!Array.isArray(u.data)||!u.data.length){errBox('Chưa duyệt được bản chốt tồn',['Máy chủ không đổi bản chốt nào — bản này vừa được xử lý ở nơi khác, hoặc tài khoản này chưa được phép duyệt.','Tải lại trang để xem trạng thái mới nhất.'],'Bảng: closing_stock'+NL+'Số dòng đổi: 0');return;}
+    if(!Array.isArray(u.data)||!u.data.length){
+      let st=null;try{const g=await sb.from('closing_stock').select('status,approved_by,approved_at').eq('id',cl.id).maybeSingle();st=g&&g.data;}catch(e){}
+      if(st&&st.status==='Đã duyệt'){cl.status='Đã duyệt';cl.approvedBy=st.approved_by||cl.approvedBy;cl.approvedAt=st.approved_at||cl.approvedAt;
+        if(!tuDong)toast(L('Bản này đã được duyệt rồi')+(st.approved_by?' — '+st.approved_by:''));cb&&cb();return true;}
+      errBox('Chưa duyệt được bản chốt tồn',['Máy chủ không đổi bản chốt nào — bản này vừa được xử lý ở nơi khác, hoặc tài khoản này chưa được phép duyệt.','Tải lại trang để xem trạng thái mới nhất.'],'Bảng: closing_stock'+NL+'Số dòng đổi: 0');return;}
+    cl.status='Đã duyệt';cl.approvedBy=session.name;cl.approvedAt=now();cl.prevOpening=prev;   // máy chủ đã duyệt — màn phải đổi ngay kể cả khi ghi tồn đầu kỳ lỗi bên dưới
     const op=md.ghiDe?await dbUpsertOpening(cl.plant,cl.sloc,moc):{ok:true};
     if(op&&op.ok===false){
       errBox('Đã duyệt bản chốt nhưng CHƯA ghi được tồn đầu kỳ',[
