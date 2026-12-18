@@ -51,6 +51,8 @@ const SCHEMA = {
 };
 
 const xuLy = async (req, res) => {
+  // Sửa 18/12/2026: đếm giờ TỪ LÚC HÀM BẮT ĐẦU (trước đây đếm sau khâu kiểm phiên 3 lượt Supabase → tổng có thể vượt 60s của Vercel, người dùng nhận 504 trống)
+  const T_VAO = Date.now();
   if (req.method !== 'POST') { res.status(405).json({ error: 'Chỉ nhận POST' }); return; }
   // 25/11/2026: chỉ người đã đăng nhập app mới gọi được (trước đây ai biết đường dẫn cũng dùng được).
   { const { laTokenGia, layTk, traAo } = require('../lib/ao'); const tk0 = layTk(req);
@@ -111,7 +113,7 @@ const xuLy = async (req, res) => {
     /* Ngân sách thời gian: Gemini đọc ảnh bảng mất 8-20s/lượt, mà vòng thử là
        (số model x số key). Hết ngân sách thì DỪNG và nói rõ, để người dùng nhận
        được câu trả lời thay vì bị Vercel cắt giữa chừng (client chỉ thấy 504). */
-    const T0 = Date.now(), NGAN_SACH = 45000, HAN_CUNG = 54000;  // Vercel cắt ở 60s
+    const T0 = T_VAO, NGAN_SACH = 45000, HAN_CUNG = 54000;  // Vercel cắt ở 60s — mốc tính từ lúc hàm bắt đầu
     /* 18/12/2026: khóa mới (AQ.…) chỉ có đời 3.x, gemini-3.6-flash có lúc 54s không trả lời 1 ảnh -> model thường chỉ được chờ
        tối đa CHO_MOT ms, quá thì chuyển sang bản Flash-Lite (nhẹ, nhanh) trong thời gian còn lại. */
     const CHO_MOT = 28000, LITE = 'gemini-flash-lite-latest';
