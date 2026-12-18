@@ -89,15 +89,16 @@ const xuLy = async (req, res) => {
        trả lời — đọc một phiếu 50-90 dòng mất 40-90s, vượt hạn 60s của Vercel -> BP thấy lỗi 504.
        Đọc bảng không cần suy luận. 2.5: thinkingBudget 0 · 3.x: thinkingLevel 'low'.
        Model nào không nhận tham số này (400) thì gửi lại đúng model đó KHÔNG kèm nó. */
-    function thinkCfg(model) {
-      if (/gemini-3/i.test(model)) return { thinkingLevel: 'low' };
+    /* 18/12/2026: gemini-3.6-flash ở mức 'low' vẫn quá 54s với phiếu dài (5 lần 504 sáng 18/12) -> 3.x thử 'minimal' trước,
+       model không nhận mức đó (400 "think") thì lùi 'low', rồi mới bỏ hẳn tham số. */
+    function thinkCfg(model, muc) {
+      if (/gemini-3/i.test(model) || /latest/i.test(model)) return { thinkingLevel: muc === 'low' ? 'low' : 'minimal' };
       if (/gemini-2\.5/i.test(model)) return /pro/i.test(model) ? { thinkingBudget: 128 } : { thinkingBudget: 0 };
-      if (/latest/i.test(model)) return { thinkingLevel: 'low' };
       return null;
     }
     function bodyFor(model, coThink) {
       const gc = { responseMimeType: 'application/json', responseSchema: SCHEMA, temperature: 0 };
-      const tc = coThink ? thinkCfg(model) : null;
+      const tc = coThink ? thinkCfg(model, coThink) : null;
       if (tc) gc.thinkingConfig = tc;
       return JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: gc });
     }
@@ -166,14 +167,14 @@ const xuLy = async (req, res) => {
           } finally { clearTimeout(tm); }
         };
         let r;
-        try { r = await goi(true); }
-        catch (e) { lastDetail = `${model}/key#${ki + 1}: qua ${Math.round((Date.now() - T0) / 1000)}s chua tra loi`; return { hetGio: a + 1 }; }
-        if (r.status === 400 && thinkCfg(model)) {
+        const hetGioMsg = () => { lastDetail = `${model}/key#${ki + 1}: qua ${Math.round((Date.now() - T0) / 1000)}s chua tra loi`; return { hetGio: a + 1 }; };
+        try { r = await goi('min'); } catch (e) { return hetGioMsg(); }
+        for (const lui of ['low', false]) {
+          if (!(r.status === 400 && thinkCfg(model))) break;
           const t0 = await r.clone().text().catch(() => '');
-          if (/think/i.test(t0)) {
-            try { r = await goi(false); }
-            catch (e) { lastDetail = `${model}/key#${ki + 1}: qua ${Math.round((Date.now() - T0) / 1000)}s chua tra loi`; return { hetGio: a + 1 }; }
-          }
+          if (!/think/i.test(t0)) break;
+          if (lui === 'low' && !/gemini-3|latest/i.test(model)) continue;
+          try { r = await goi(lui); } catch (e) { return hetGioMsg(); }
         }
         if (r.ok) { j = await r.json(); modelDung = model; return { ok: true }; }
         const t = await r.text().catch(() => '');

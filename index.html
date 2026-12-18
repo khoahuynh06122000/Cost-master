@@ -3074,7 +3074,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1712-02';
+const APP_VER='1812-01';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -3298,6 +3298,7 @@ Object.assign(TXT.en,{"Kế toán đã chốt":"Closed by accountant","Trạng t
 Object.assign(TXT.en,{"Thông báo từ quản trị":"Notice from admin","Đã đọc":"Got it","Gửi thông báo cho mọi người":"Send a notice to everyone","Tin ngoài luồng: hiện ở chuông của mọi người, bật lên khi họ mở app và đẩy về máy đã bật thông báo.":"Ad-hoc notice: shows in everyone's bell, pops up when they open the app and is pushed to devices with notifications on.","đã gửi":"sent","Nội dung thông báo (tối đa 1.000 ký tự)":"Notice text (up to 1,000 characters)","Nội dung":"Text","Gửi cho mọi người":"Send to everyone","Gửi thông báo này tới MỌI người dùng? Gửi rồi không thu hồi được.":"Send this notice to EVERY user? It cannot be recalled.","Đang gửi…":"Sending…","Chưa gửi được thông báo":"Notice not sent","Máy chủ chưa nhận thông báo — chưa ai thấy tin này. Thử lại sau ít phút.":"The server did not accept the notice — nobody has seen it. Try again in a few minutes.","Đã gửi — nhưng chưa đẩy được về một số máy":"Sent — but not pushed to some devices","Tin đã vào chuông của mọi người và sẽ bật lên khi họ mở app.":"The notice is in everyone's bell and will pop up when they open the app.","Đẩy về máy":"Pushed to devices","máy nhận được, chưa tới":"devices received, not delivered","đẩy về":"pushed to","máy":"devices","Chưa gửi được":"Not sent","Máy đang mất mạng — có mạng rồi bấm gửi lại.":"This device is offline — send again once connected.","Người chưa bật nhận thông báo trên máy vẫn thấy tin ở chuông và hộp bật lên khi mở app (tin hiện tối đa 7 ngày).":"People without device notifications still see it in the bell and as a pop-up when they open the app (pop-up for up to 7 days).","Đã gửi gần đây":"Recently sent","Chưa gửi thông báo nào.":"No notices sent yet."});
 Object.assign(TXT.en,{"Tất cả":"Everyone","BP Nhà hàng":"Restaurant teams","BP Bếp":"Kitchen teams","Gửi tất cả":"Send to everyone","Gửi BP Nhà hàng":"Send to restaurant teams","Gửi BP Bếp":"Send to kitchen teams","Gửi cho":"Send to","Gửi thông báo này tới":"Send this notice to","Gửi rồi không thu hồi được.":"It cannot be recalled."});
 Object.assign(TXT.en,{"Soạn":"Compose","Soạn thông báo":"Compose notice","Hủy":"Cancel"});
+Object.assign(TXT.en,{"Đang đọc ảnh":"Reading photo","Ảnh":"Photo","chưa đọc được — bảng dưới THIẾU các dòng của ảnh đó. Quét lại riêng ảnh đó (hoặc nạp Excel / gõ tay phần thiếu).":"could not be read — the table below is MISSING its lines. Rescan that photo alone (or load Excel / type the missing lines).","Máy đọc ảnh quá lâu — phiếu quá dài. Chụp mỗi tờ một ảnh, chụp gần và thẳng (bỏ phần trống), rồi quét lại; vẫn lỗi thì nạp file Excel.":"Reading took too long — the slip is too long. One photo per page, close and straight (no empty space), then rescan; if it still fails, load Excel."});
 const TXT_RE=[
   {re:new RegExp("^Tháng (\\d{2}/\\d{4}) \\(hiện tại\\)$"),en:"Month $1 (current)"},
   {re:new RegExp("^Tháng (\\d{2}/\\d{4})$"),en:"Month $1"},
@@ -17589,20 +17590,32 @@ function dcNhapKho(v){
       /* Khóa nằm trong bộ nhớ phiên, kéo từ tài khoản về lúc tải dữ liệu — chỉ một lần.
          Lần đó trượt (sóng chập chờn) thì cả phiên không có khóa -> kéo lại ngay lúc quét. */
       if(!_k){try{await aiKeyKeoVe();}catch(e){}_k=(getCfg().gemini||'').trim();}
-      const _body=JSON.stringify({images:imgs,key:_k,model:(getCfg().gmodel||'')});
-      _ctx={'Bản':APP_VER,'Số ảnh':imgs.length,'Dung lượng gửi':Math.round(_body.length/1024)+' KB',
+      /* 18/12/2026: MỖI ẢNH MỘT LƯỢT (tối đa 2 lượt chạy cùng lúc) rồi ghép dòng. Gộp 4 ảnh vào một lượt thì Gemini 3.x đọc
+         phiếu dài quá 54s, Vercel cắt -> BP báo "đọc ảnh quá lâu" (5 lần sáng 18/12). Ảnh nào lỗi thì chỉ ảnh đó báo, ảnh khác vẫn dùng. */
+      const _tk=((await sb.auth.getSession()).data.session||{}).access_token||'';
+      _ctx={'Bản':APP_VER,'Số ảnh':imgs.length,'Dung lượng gửi':Math.round(imgs.reduce((t,x)=>t+String(x).length,0)/1024)+' KB',
             'Có khóa riêng':_k?('có · '+_k.length+' ký tự · '+_k.slice(0,6)+'…'):'KHÔNG'};
-      /* Không để quay mãi: quá 75s thì cắt và nói rõ, thay vì đứng im. */
-      const _ac=('AbortController' in window)?new AbortController():null;
-      const _to=setTimeout(()=>{try{_ac&&_ac.abort();}catch(e){}},75000);
-      let resp;
-      try{
-        const _tk=((await sb.auth.getSession()).data.session||{}).access_token||'';
-        resp=await fetch('/api/ocr',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+_tk},
-          body:_body,signal:_ac?_ac.signal:undefined});
-      }finally{clearTimeout(_to);}
+      const _motAnh=async(img,i)=>{
+        if(imgs.length>1)statusEl.innerHTML='<span style="color:var(--brand-ink)">⏳ '+escHtml(L('Đang đọc ảnh'))+' '+(i+1)+'/'+imgs.length+'…</span>';
+        /* Không để quay mãi: quá 75s thì cắt và nói rõ, thay vì đứng im. */
+        const _ac=('AbortController' in window)?new AbortController():null;
+        const _to=setTimeout(()=>{try{_ac&&_ac.abort();}catch(e){}},75000);
+        try{
+          const r=await fetch('/api/ocr',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+_tk},
+            body:JSON.stringify({images:[img],key:_k,model:(getCfg().gmodel||'')}),signal:_ac?_ac.signal:undefined});
+          return {i,resp:r,data:await r.json().catch(()=>({}))};
+        }catch(e){return {i,loi:e};}
+        finally{clearTimeout(_to);}
+      };
+      const _kqs=new Array(imgs.length);let _ke=0;
+      await Promise.all([0,1].slice(0,Math.min(2,imgs.length)).map(async()=>{while(_ke<imgs.length){const i=_ke++;_kqs[i]=await _motAnh(imgs[i],i);}}));
+      const _tot=_kqs.filter(k=>k.resp&&k.resp.ok),_hong=_kqs.filter(k=>!(k.resp&&k.resp.ok));
+      if(!_tot.length&&_hong[0].loi)throw _hong[0].loi;
+      const resp=_tot.length?_tot[0].resp:_hong[0].resp;
       const _giay=((Date.now()-_t0)/1000).toFixed(1);
-      const data=await resp.json().catch(()=>({}));
+      const data=_tot.length?{rows:[].concat(..._tot.map(k=>k.data.rows||[])),model:_tot[0].data.model}:_hong[0].data;
+      const _anhHong=_hong.map(k=>k.i+1);
+      if(_anhHong.length&&_tot.length)_ctx['Ảnh chưa đọc được']=_hong.map(k=>'ảnh '+(k.i+1)+': '+(k.loi?String(k.loi.name||k.loi.message||k.loi):(k.resp.status+' '+String((k.data&&k.data.error)||'')))).join(' · ');
       if(!resp.ok){
         if(data.detail)console.error('ocr',data.detail);
         _ctx['Mã lỗi']=resp.status;_ctx['Máy chủ nói']=String(data.error||'(không có)');
@@ -17631,7 +17644,7 @@ function dcNhapKho(v){
           :_anhLoi?'Ảnh có thể quá nặng hoặc không rõ — chụp lại rõ hơn, 1–2 tấm, rồi quét lại.'
           :resp.status===400?'Ảnh gửi đi chưa đúng — chọn lại ảnh rồi quét.'
           :_quaTai?'Google đang quá tải — chờ một lát rồi quét lại.'
-          :_quaLau?'Máy chủ đọc ảnh quá lâu. Thử chụp ít ảnh hơn (1–2 tấm) rồi quét lại.'
+          :_quaLau?'Máy đọc ảnh quá lâu — phiếu quá dài. Chụp mỗi tờ một ảnh, chụp gần và thẳng (bỏ phần trống), rồi quét lại; vẫn lỗi thì nạp file Excel.'
           :'Thử lại sau ít phút. Vẫn lỗi thì bấm 📋 Sao chép chi tiết lỗi rồi gửi kế toán.');
         return;}
       /* Máy chủ báo lại model nào chạy được -> nhớ, lần sau khỏi dò lại từ đầu. */
@@ -17640,6 +17653,9 @@ function dcNhapKho(v){
       const rows=data.rows||[];
       if(!rows.length){_loi('Không đọc được dòng hàng nào.','Thử chụp rõ, thẳng, đủ sáng hơn.');return;}
       statusEl.innerHTML='<span style="color:#16a34a">✓ Đọc được '+rows.length+' dòng — kiểm tra mã & số lượng rồi bấm lưu.</span>';try{dichMan(statusEl);}catch(e){}
+      if(_anhHong.length){const w=el('div');w.style.cssText='color:var(--accent-ink);font-weight:700;margin-top:4px';
+        w.textContent='⚠ '+L('Ảnh')+' '+_anhHong.join(', ')+' '+L('chưa đọc được — bảng dưới THIẾU các dòng của ảnh đó. Quét lại riêng ảnh đó (hoặc nạp Excel / gõ tay phần thiếu).');
+        statusEl.appendChild(w);_ctx['Mất']=_giay+' giây';}
       if(_khoQuet!==plantSel.value+'|'+slocSel.value+'|'+perSel.value){statusEl.innerHTML='';fileIn.value='';
         toast(L('Đã đổi kho / kỳ — nạp lại file cho kho đang chọn'));return;}
       renderPreview(rows);
