@@ -324,6 +324,9 @@ const MAU = [
   { re: /function importOpeningT6/, mo: false, canTruoc: "c.includes('closingstock')", vi: 'Nạp file chốt tồn / tồn đầu kỳ SAP không nhận cột Closing Stock (sửa 18/12, bản 1812-03)' },
   { re: /async function approveClosing\(cl,cb,tuDong\)/, mo: false, canTruoc: '_csDangDuyet', vi: 'Duyệt chốt tồn bấm lặp báo lỗi "chưa được phép duyệt" sai sự thật (sửa 18/12, bản 1812-03)' },
   { tep: 'api/ocr.js', re: /const T0 = Date\.now\(\), NGAN_SACH/, mo: false, vi: 'Quét ảnh đếm giờ sau khâu kiểm phiên — tổng vượt 60s của Vercel (sửa 18/12, bản 1812-03)' },
+  { tep: 'api/push-send.js', re: /Array\.isArray\(b\.subs\)/, mo: false, canTruoc: "vai !== 'admin'", vi: 'Cổng thông báo đẩy cho mọi tài khoản gửi danh sách máy tuỳ ý — bắn thông báo giả tới cả công ty (sửa 18/12, bản 1812-04)' },
+  { re: /async function pushToWh[\s\S]{0,800}?from\('push_subs'\)/, mo: false, vi: 'App tự đọc push_subs rồi gửi danh sách máy — phải để máy chủ tra theo kho (sửa 18/12, bản 1812-04)' },
+  { re: /if\(it\.loai==='sua'\)\{/, mo: false, canTruoc: 'it.nGoc!=null&&it.goc', vi: 'Bản bổ sung chờ gửi (mất mạng) ghi đè phần bổ sung máy khác vừa lưu (sửa 18/12, bản 1812-04)' },
   { tep: 'vercel.json', re: /"crons"/, mo: false, canTruoc: 'X-Content-Type-Options', vi: 'Thiếu header bảo vệ nosniff / X-Frame-Options (sửa 26/11, bản 2611-01)' },
 ];
 function kiemTaiPhat() {
