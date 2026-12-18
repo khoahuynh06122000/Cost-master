@@ -167,6 +167,23 @@ async function tatCa(bang, cot) {
 // 4a. KIỂM TĨNH (chạy cả --offline): App phải tải các bảng lớn bằng fetchAllRows (phân trang 1.000 dòng/lần — bản 1910-02, 2610-13).
   // Trước đây đếm số dòng rồi so ngưỡng 1.000/2.000 — ngưỡng đó đã hết ý nghĩa từ khi app phân trang, báo đỏ OAN (23/11/2026).
   // Từ bản 0112-01 các bảng này tải qua fetchCoCache (bộ nhớ đệm IndexedDB) — hàm đó tải đủ bằng fetchAllRows và tải dần có .range() phân trang.
+// 4a'. Mọi truy vấn xin QUÁ 1.000 dòng một lần (.range(0,1999), .limit(5000)) — máy chủ vẫn cắt ở 1.000, phần dư mất âm thầm.
+//      Phải dùng layDuTrang / fetchAllRows / qDu (sửa 18/12/2026: thẻ Z55 đọc cl_dong .range(0,1999) và (0,4999)).
+function kiemXinQua1000() {
+  const tep = ['index.html', ...['api', 'lib'].flatMap(d => { try { return fs.readdirSync(path.join(ROOT, d)).filter(f => f.endsWith('.js')).map(f => d + '/' + f); } catch (e) { return []; } })];
+  const sai = [];
+  for (const t of tep) {
+    let nd = ''; try { nd = fs.readFileSync(path.join(ROOT, t), 'utf8'); } catch (e) { continue; }
+    nd.split('\n').forEach((l, i) => {
+      if (/^\s*(\/\/|\/\*|\*)/.test(l)) return;
+      l = l.replace(/\/\*.*?\*\//g, '');
+      for (const m of l.matchAll(/\.range\(\s*(\d+)\s*,\s*(\d+)\s*\)/g)) if (+m[2] - +m[1] >= 1000) sai.push(t + ':' + (i + 1) + ' ' + m[0]);
+      for (const m of l.matchAll(/\.limit\(\s*(\d+)\s*\)/g)) if (+m[1] > 1000) sai.push(t + ':' + (i + 1) + ' ' + m[0]);
+    });
+  }
+  if (sai.length) ghi('Số liệu', 'do', 'Truy vấn xin quá 1.000 dòng một lần — máy chủ cắt ở 1.000, mất dữ liệu âm thầm', sai.slice(0, 8).join(' · '));
+  else ghi('Số liệu', 'ok', 'Không truy vấn nào xin quá 1.000 dòng một lần');
+}
 function kiemPhanTrang() {
   const coCachePT = /async function fetchCoCache[\s\S]{0,3000}?fetchAllRows\(table[\s\S]{0,3000}?\.range\(/.test(HTML);
   const thieuPT = ['transfers', 'submissions', 'receipts'].filter(t => !HTML.includes("fetchAllRows('" + t + "'") && !(coCachePT && HTML.includes("fetchCoCache('" + t + "'")));
@@ -302,6 +319,11 @@ const MAU = [
   { tep: 'api/nhap-kho-sap.js', re: /for \(const u of capNhat\)/, mo: false, vi: 'Cổng SAP cập nhật lần lượt từng dòng — dễ quá 60 giây (sửa 26/11, bản 2611-01)' },
   { tep: 'api/mo-ky-kiem-ke.js', re: /for \(const x of khos\)/, mo: false, vi: 'Cổng mở kỳ xử lý lần lượt từng kho — quá 60 giây khi mở cả công ty (sửa 25/11, bản 2511-04)' },
   { tep: 'api/mo-ky-kiem-ke.js', re: /Kỳ này đã duyệt biên bản kiểm kê/, mo: false, canTruoc: 'khoDong.has(k)', vi: 'Cổng mở kỳ nhận cả kho đang đóng (sửa 25/11)' },
+  // ---- Thẩm định E2E 18/12/2026 (bản 1812-03) ----
+  { re: /const \{data\}=await sb\.from\('profiles'\)\.select\('\*'\)\.eq\('id',user\.id\)\.maybeSingle\(\);prof=data;/, mo: false, vi: 'Đăng nhập đọc hồ sơ bỏ qua lỗi máy chủ — máy bản cũ bị đẩy ra màn CHỜ DUYỆT (sửa 18/12, bản 1812-03)' },
+  { re: /function importOpeningT6/, mo: false, canTruoc: "c.includes('closingstock')", vi: 'Nạp file chốt tồn / tồn đầu kỳ SAP không nhận cột Closing Stock (sửa 18/12, bản 1812-03)' },
+  { re: /async function approveClosing\(cl,cb,tuDong\)/, mo: false, canTruoc: '_csDangDuyet', vi: 'Duyệt chốt tồn bấm lặp báo lỗi "chưa được phép duyệt" sai sự thật (sửa 18/12, bản 1812-03)' },
+  { tep: 'api/ocr.js', re: /const T0 = Date\.now\(\), NGAN_SACH/, mo: false, vi: 'Quét ảnh đếm giờ sau khâu kiểm phiên — tổng vượt 60s của Vercel (sửa 18/12, bản 1812-03)' },
   { tep: 'vercel.json', re: /"crons"/, mo: false, canTruoc: 'X-Content-Type-Options', vi: 'Thiếu header bảo vệ nosniff / X-Frame-Options (sửa 26/11, bản 2611-01)' },
 ];
 function kiemTaiPhat() {
@@ -317,7 +339,7 @@ function kiemTaiPhat() {
 // ------------------------------------------------------------------ chạy
 const NHAN = { ok: '✅', vang: '🟡', do: '🔴' };
 // Mỗi hạng mục chạy riêng: một hạng mục hỏng không được làm mất kết quả các hạng mục khác.
-const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang]]
+const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
   .concat(OFFLINE ? [] : [['Máy chủ', kiemMayChu], ['CSDL', kiemCsdl], ['Số liệu', kiemSoLieu]]);
 for (const [ten, f] of VIEC) {
   try { await f(); }
