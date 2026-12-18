@@ -3620,9 +3620,17 @@ function outboxGan(){
   });
 }
 /* Lưu MỘT bản sửa chờ gửi cho mỗi phiếu — bản mới nhất đã gồm cả các lần sửa trước. */
-function outboxThemSua(editing,patch){
+function outboxThemSua(editing,patch,cu){
+  /* 18/12/2026: ghi kèm MỐC máy chủ lúc bắt đầu sửa (nGoc = số lần bổ sung, goc = số trên phiếu). Lúc có mạng,
+     máy khác đã bổ sung chen vào thì GỘP (ô máy này sửa giữ số máy này, ô khác lấy số mới) thay vì đè mất phần của họ.
+     Đã có bản chờ gửi cho phiếu này thì giữ mốc CŨ — bản mới đã gồm cả lần sửa trước. */
+  const truoc=outbox.find(x=>x.loai==='sua'&&x.subId===editing.id)||(cu&&cu.find(x=>x.loai==='sua'&&x.subId===editing.id));
+  let nGoc=null,goc=null;
+  if(truoc&&truoc.nGoc!=null){nGoc=truoc.nGoc;goc=truoc.goc;}
+  else{const d=drafts[editing.plant+'|'+editing.sloc];
+    if(d&&d.suaPhieu===editing.id&&d.nSua!=null&&d.goc){nGoc=d.nSua;goc=JSON.parse(JSON.stringify(d.goc));}}
   outbox=outbox.filter(x=>!(x.loai==='sua'&&x.subId===editing.id));
-  outbox.push({loai:'sua',id:'SUA|'+editing.id,subId:editing.id,patch:JSON.parse(JSON.stringify(patch)),
+  outbox.push({loai:'sua',id:'SUA|'+editing.id,subId:editing.id,patch:JSON.parse(JSON.stringify(patch)),nGoc,goc,
     plant:editing.plant,sloc:editing.sloc,period:editing.period,at:Date.now(),lanThu:0,loi:''});
   outboxSave();try{veChipMang();}catch(e){}
 }
@@ -3786,6 +3794,24 @@ async function outboxFlush(){if(_xemNhu)return;
           (xongMuc(it),xong.push(it.id));nhan.push(dcKindLabel(it.row.kind)+' '+idMoi);continue;
         }
         if(it.loai==='sua'){
+          /* 18/12/2026: máy khác đã bổ sung phiếu này trong lúc máy này mất mạng -> gộp trước khi ghi, không đè. */
+          let _gop=null;
+          if(it.nGoc!=null&&it.goc){
+            const q0=await sb.from('submissions').select('status,items,zones,item_notes,edits,count').eq('id',it.subId).limit(1);
+            if(q0.error){if(laLoiMang(q0.error))throw q0.error;it.lanThu++;it.loi=q0.error.message||'Máy chủ từ chối';baoKet(it);continue;}
+            const x=q0.data&&q0.data[0];
+            if(x&&x.status==='Chờ duyệt'&&(x.edits||[]).length!==it.nGoc){
+              const d={items:{},zones:zonesToDraft(it.patch.zones),meta:metaToDraft(it.patch.item_notes),goc:it.goc};
+              Object.keys(it.patch.items||{}).forEach(c=>{d.items[c]=String(it.patch.items[c]);});
+              tronSuaPhieu(d,x);
+              const _its=itemsSach(d.items),_moi=(it.patch.edits||[]).slice(it.nGoc);
+              _gop=[...new Set((x.edits||[]).slice(it.nGoc).map(e=>e&&e.by).filter(Boolean))];
+              const p={items:_its,count:Object.keys(_its).length,edits:(x.edits||[]).concat(_moi)};
+              if(zoneColOK&&(it.patch.zones||x.zones)){const zs=zonesForSave(d,zonesOf(it.plant,it.sloc));if(zs)p.zones=zs;}
+              if(noteColOK&&(it.patch.item_notes!==undefined||x.item_notes))p.item_notes=metaSach(d.meta,_its);
+              it.patch=p;it.nGoc=d.nSua;it.goc=d.goc;outboxSave();
+            }
+          }
           const up=()=>sb.from('submissions').update(it.patch).match({id:it.subId,status:'Chờ duyệt'}).select();
           let r=await up();
           if(r.error&&isMissingZoneCol(r.error)&&it.patch.zones!==undefined){zoneColOK=false;delete it.patch.zones;r=await up();}
@@ -3793,8 +3819,11 @@ async function outboxFlush(){if(_xemNhu)return;
           if(r.error){if(laLoiMang(r.error))throw r.error;it.lanThu++;it.loi=r.error.message||'Máy chủ từ chối';baoKet(it);continue;}
           if(Array.isArray(r.data)&&r.data.length){
             (xongMuc(it),xong.push(it.id));nhan.push(nhanHangDoi(it));
-            const s=submissions.find(x=>x.id===it.subId);if(s)delete s._choGuiSua;
-            log('Đếm bổ sung phiếu kiểm kê (sau khi có mạng)',it.subId+' · '+whName(it.plant,it.sloc));
+            const s=submissions.find(x=>x.id===it.subId);
+            if(s){delete s._choGuiSua;const p=it.patch;s.items={...p.items};s.count=p.count;s.edits=p.edits;if(p.zones)s.zones=p.zones;if(p.item_notes!==undefined)s.itemNotes=p.item_notes;}
+            log('Đếm bổ sung phiếu kiểm kê (sau khi có mạng)'+(_gop?' — đã gộp với phần bổ sung của '+(_gop.join(', ')||'máy khác'):''),it.subId+' · '+whName(it.plant,it.sloc));
+            if(_gop){const t='Phiếu '+it.subId+' đã gộp, không đè',b=(_gop.join(', ')||'Máy khác')+' đã bổ sung phiếu này lúc máy anh/chị mất mạng — ô anh/chị sửa giữ số của anh/chị, ô khác giữ số của họ.';
+              if(typeof document!=='undefined'&&document.visibilityState==='visible')toast(t+' — '+b);else{try{pushLocal(t,b,'kk-outbox-loi');}catch(e){}}}
             continue;}
           const q=await sb.from('submissions').select('status').eq('id',it.subId).limit(1);
           if(q.error&&laLoiMang(q.error))throw q.error;
@@ -13378,12 +13407,12 @@ async function guiSuaPhieu(editing,patch){
   for(let lan=0;lan<4;lan++){
     let r;
     try{r=await sb.from('submissions').update(patch).match({id:editing.id,status:'Chờ duyệt'}).select();}
-    catch(e){if(laLoiMang(e)){datMang(false);outboxThemSua(editing,patch);return 'hangdoi';}r={error:e};}
+    catch(e){if(laLoiMang(e)){datMang(false);outboxThemSua(editing,patch,_cu);return 'hangdoi';}r={error:e};}
     const er=r&&r.error;
     if(er){
       if(isMissingZoneCol(er)&&patch.zones!==undefined){zoneColOK=false;delete patch.zones;warnZoneCol();continue;}
       if(isMissingNoteCol(er)&&patch.item_notes!==undefined){noteColOK=false;delete patch.item_notes;warnNoteCol();continue;}
-      if(laLoiMang(er)){datMang(false);outboxThemSua(editing,patch);return 'hangdoi';}
+      if(laLoiMang(er)){datMang(false);outboxThemSua(editing,patch,_cu);return 'hangdoi';}
       console.error('submissions',er);
       errBox('Không lưu được phần bổ sung lên máy chủ',[
         'Phiếu <b>'+editing.id+'</b> <b>chưa</b> đổi gì trên máy chủ.',
