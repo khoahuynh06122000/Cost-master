@@ -1,3 +1,4 @@
+-- PHẦN 1–47: xem SQL-tong-hop-phan-01-47.sql (cùng thư mục, đưa vào git 18/12/2026).
 
 -- ============================================================
 -- PHẦN 48 — KÝ SỐ PHIẾU ĐIỀU CHUYỂN (paperless) — 26/11/2026, bản 2611-04
@@ -958,3 +959,16 @@ select 'trigger profiles_rao' as muc, count(*)::text as kq from pg_trigger where
 union all select 'trigger user_plants_rao', count(*)::text from pg_trigger where tgname = 'user_plants_rao';
 
 -- HOÀN TÁC (chỉ khi cần): drop trigger if exists user_plants_rao on public.user_plants;
+
+-- ================== PHẦN 64 — push_subs: KHÔNG CÒN AI CŨNG XOÁ ĐƯỢC MÁY NGƯỜI KHÁC (18/12/2026) ==================
+-- Trước: ps_del using(true) — tài khoản nào cũng xoá được toàn bộ đăng ký thông báo của công ty (cả công ty mất push im lặng).
+-- Từ bản 1812-04, máy chủ /api/push-send tự dọn máy chết bằng khoá service, app không cần quyền xoá rộng nữa.
+-- Sau: xoá được dòng của kho mình được gán (can_plant), dòng chưa gán kho (''), admin/kế toán xoá hết. Chạy lại an toàn.
+do $$
+begin
+  execute 'drop policy if exists ps_del on public.push_subs';
+  execute 'create policy ps_del on public.push_subs for delete to authenticated
+    using (public.is_privileged() or plant_code = '''' or public.can_plant(plant_code))';
+end $$;
+-- KIỂM: phải ra 1 dòng, cột qual KHÔNG còn là "true"
+select policyname, qual from pg_policies where tablename = 'push_subs' and policyname = 'ps_del';

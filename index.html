@@ -21964,34 +21964,16 @@ async function ensurePushSub(){
 /* Gửi báo về máy của những người phụ trách MỘT KHO.
    Không chặn luồng nghiệp vụ: lỗi gì cũng chỉ ghi Console, việc chính đã xong rồi. */
 async function pushToWh(plant,sloc,title,body,tag,truUser){
+  /* 18/12/2026: máy chủ TỰ tra máy nhận theo kho + tự dọn máy chết (/api/push-send chế độ {kho}).
+     Trước đây app đọc push_subs rồi gửi danh sách máy tuỳ ý — ai cũng bắn được thông báo giả tới mọi máy.
+     Không chặn luồng nghiệp vụ: lỗi chỉ ghi Console, việc chính đã xong rồi. */
   try{
     if(!sb||!plant)return;
-    /* Lay ca user_name de bo qua may cua CHINH nguoi vua thao tac — ho da thay
-       toast roi, ban them mot thong bao he thong nua chi lam phien.
-       Cot user_name co the chua co tren CSDL cu -> truot thi hoi lai khong kem
-       cot do, neu khong thi MOI thong bao push deu chet im lang. */
-    async function _lay(coTen){
-      let q=sb.from('push_subs').select(coTen?'endpoint,p256dh,auth,user_name':'endpoint,p256dh,auth')
-        .eq('plant_code',plant);
-      if(sloc)q=q.eq('sloc_code',sloc);
-      return await q.limit(200);
-    }
-    let {data,error}=await _lay(true);
-    if(error){({data,error}=await _lay(false));}
-    if(error||!data||!data.length)return;
-    if(truUser)data=data.filter(x=>!x.user_name||x.user_name!==truUser);
-    if(!data.length)return;
-    // Một người có thể mở app trên nhiều máy -> bỏ endpoint trùng
-    const seen=new Set();const subs=[];
-    data.forEach(x=>{if(x.endpoint&&!seen.has(x.endpoint)){seen.add(x.endpoint);subs.push(x);}});
     let tk='';try{const r0=await sb.auth.getSession();tk=(r0&&r0.data&&r0.data.session&&r0.data.session.access_token)||'';}catch(e){}
+    if(!tk)return;
     const r=await fetch('/api/push-send',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},
-      body:JSON.stringify({subs,title,body,url:'/',tag:tag||'kiemke'})});
-    const j=await r.json().catch(()=>({}));
-    // Máy đã gỡ app / đổi máy -> dọn đăng ký chết cho khỏi phình bảng
-    if(j&&Array.isArray(j.gone)&&j.gone.length){
-      for(const ep of j.gone){try{await sb.from('push_subs').delete().eq('endpoint',ep);}catch(e){}}
-    }
+      body:JSON.stringify({kho:{plant,sloc:sloc||''},tru:truUser||'',title,body,url:'/',tag:tag||'kiemke'})});
+    if(!r.ok){const j=await r.json().catch(()=>({}));console.warn('pushToWh',r.status,j.error||'');}
   }catch(e){console.warn('pushToWh',e);}
 }
 /* Tạo thông báo cho một kho: ghi vào bảng notifications (để hiện ở chuông)

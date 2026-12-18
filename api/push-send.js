@@ -37,11 +37,11 @@ const xuLy = async (req, res) => {
      đường dẫn nội bộ của app (bắt đầu bằng "/"), service worker cũng chặn link ra ngoài. */
   const SVC = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
   const svcHdr = String(req.headers['x-service-key'] || '');
-  let duocPhep = false;
-  if (SVC && svcHdr && svcHdr.length === SVC.length && crypto.timingSafeEqual(Buffer.from(svcHdr), Buffer.from(SVC))) duocPhep = true;
+  let duocPhep = false, laBot = false, uid = null;
+  if (SVC && svcHdr && svcHdr.length === SVC.length && crypto.timingSafeEqual(Buffer.from(svcHdr), Buffer.from(SVC))) duocPhep = laBot = true;
   else {
     const a = String(req.headers.authorization || ''), tk = a.startsWith('Bearer ') ? a.slice(7).trim() : '';
-    if (tk && SVC) duocPhep = !!(await require('../lib/xac-thuc').phienMoPin(req));   /* 14/12: phải đã mở khoá PIN */
+    if (tk && SVC) { uid = await require('../lib/xac-thuc').phienMoPin(req); duocPhep = !!uid; }   /* 14/12: phải đã mở khoá PIN */
   }
   if (!duocPhep) {
     const { laTokenGia, layTk, traAo } = require('../lib/ao');
@@ -53,6 +53,36 @@ const xuLy = async (req, res) => {
 
   let b = req.body;
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = null; } }
+
+  /* 18/12/2026 (thẩm định E2E, lỗi 4): trước đây mọi tài khoản gửi được danh sách máy TUỲ Ý kèm nội dung tuỳ ý
+     → nhân viên nào cũng bắn được thông báo giả tới máy cả công ty. Nay:
+       - Báo theo KHO ({kho:{plant,sloc}, tru}): máy chủ TỰ tra push_subs bằng khoá service — client không chọn máy.
+       - Danh sách máy tự chọn ({subs}): chỉ bot (khoá service) hoặc admin (thông báo chung). */
+  if (b && b.kho && typeof b.kho === 'object') {
+    const plant = String(b.kho.plant || '').trim(), sloc = String(b.kho.sloc || '').trim();
+    if (!/^[\w*.-]{1,20}$/.test(plant) || (sloc && !/^[\w*.-]{1,20}$/.test(sloc))) return res.status(400).json({ error: 'Mã kho không hợp lệ' });
+    const SB = (process.env.SUPABASE_URL || 'https://jygrdbuwveitrlfuwigs.supabase.co').replace(/\/+$/, '');
+    const H = { apikey: SVC, Authorization: 'Bearer ' + SVC };
+    const r = await fetch(SB + '/rest/v1/push_subs?select=endpoint,p256dh,auth,user_name&plant_code=eq.' + encodeURIComponent(plant)
+      + (sloc ? '&sloc_code=eq.' + encodeURIComponent(sloc) : '') + '&limit=1000', { headers: H });
+    if (!r.ok) return res.status(502).json({ error: 'Chưa đọc được danh sách máy nhận', detail: 'push_subs ' + r.status });
+    const tru = String(b.tru || ''), seen = new Set();
+    const subs = (await r.json()).filter(x => x && x.endpoint && !(tru && x.user_name === tru) && !seen.has(x.endpoint) && seen.add(x.endpoint));
+    if (!subs.length) return res.status(200).json({ sent: 0, failed: 0, gone: [], tong: 0 });
+    const kq = await guiPushNhieu(subs, b);
+    /* máy đã gỡ app: máy chủ tự dọn (client không còn quyền xoá máy của người khác — SQL PHẦN 64) */
+    for (const ep of kq.gone) { try { await fetch(SB + '/rest/v1/push_subs?endpoint=eq.' + encodeURIComponent(ep), { method: 'DELETE', headers: H }); } catch (e) { console.error('don may chet', e && e.message); } }
+    return res.status(200).json(Object.assign(kq, { tong: subs.length }));
+  }
+  if (!laBot) {
+    let vai = '';
+    try {
+      const SB = (process.env.SUPABASE_URL || 'https://jygrdbuwveitrlfuwigs.supabase.co').replace(/\/+$/, '');
+      const r = await fetch(SB + '/rest/v1/profiles?select=role&id=eq.' + uid, { headers: { apikey: SVC, Authorization: 'Bearer ' + SVC } });
+      if (r.ok) vai = String(((await r.json())[0] || {}).role || '');
+    } catch (e) { vai = ''; }
+    if (vai !== 'admin') return res.status(403).json({ error: 'Chỉ quản trị được gửi thông báo tới danh sách máy tự chọn' });
+  }
   if (!b || !Array.isArray(b.subs) || !b.subs.length) {
     return res.status(400).json({ error: 'Thiếu danh sách subs' });
   }
