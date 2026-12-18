@@ -6384,6 +6384,9 @@ function liDatLai(){const b=$('#liBtn'),c=$('#loginCard'),h=document.querySelect
   if(c)c.classList.remove('leaving','shake');if(h)h.classList.remove('leaving');_liXong=false;}
 async function doSignIn(){
   if(_liDang)return;
+  /* Trang để mở lâu (máy PC) có thể là bản cũ → kiểm phiên bản trước khi đăng nhập (tối đa 3 giây, lỗi thì bỏ qua) */
+  try{await Promise.race([kiemPhienBan(),new Promise(r=>setTimeout(r,3000))]);}catch(e){}
+  if(_capNhatDangChay)return;
   const email=$('#liEmail').value.trim(),pass=$('#liPass').value;
   liBao('');
   /* Ô mật khẩu trống + máy còn phiên của đúng email này -> vào bằng phiên đó (vẫn phải qua mã PIN ở máy chủ).
@@ -6411,6 +6414,8 @@ async function doSignIn(){
   }finally{_liDang=false;if(!_liXong)liNut(false);_liXong=false;}
 }
 async function doSignUp(){
+  try{await Promise.race([kiemPhienBan(),new Promise(r=>setTimeout(r,3000))]);}catch(e){}
+  if(_capNhatDangChay)return;
   const name=$('#regName').value.trim(),email=$('#regEmail').value.trim(),pass=$('#regPass').value;
   const reqPlant=($('#regPlant')&&$('#regPlant').value)||'';
   const dsKho=[...regKho];                       // 'plant|sloc' — có thể nhiều điểm bán
@@ -7281,8 +7286,20 @@ async function _afterAuth(){
     showAuth('gate');return;
   }
   const _upP=sb.from('user_plants').select('plant_code,sloc_code').eq('user_id',user.id).then(r=>r,e=>({data:null,error:e}));
-  let prof=null;
-  try{const {data}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();prof=data;}catch(e){console.error(e);}
+  /* Sửa 18/12/2026: trước đây chỉ lấy data, bỏ qua error — máy chạy bản cũ bị cổng phiên bản chặn (CAN_CAP_NHAT) hoặc mạng
+     chập chờn thì app tưởng "chưa có hồ sơ", ghi đè hồ sơ thành pending (bị chặn) và đẩy người đang làm ra màn CHỜ DUYỆT.
+     Nay: đọc lỗi trước — bản cũ thì tự cập nhật, mất mạng thì vào chế độ ngoại tuyến, lỗi khác thì báo thật; CHỈ khi đọc
+     thành công mà không có dòng nào mới coi là chưa có hồ sơ. */
+  let prof=null,profLoi=null;
+  try{const r=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();prof=r.data||null;profLoi=r.error||null;}catch(e){profLoi=e;}
+  if(profLoi){
+    const m=String(profLoi.message||profLoi.hint||profLoi);
+    if(/CAN_CAP_NHAT/.test(m)){capNhatNgay();return;}
+    const snap=laLoiMang(profLoi)?snapDoc():null;
+    if(snap){snapDung(snap);if(await pinQua())vaoAppNgoaiTuyen();return;}
+    errBox('Chưa đọc được hồ sơ tài khoản',['Máy chủ chưa trả hồ sơ của tài khoản này — <b>tài khoản vẫn nguyên</b>, không cần đăng ký lại.','Kiểm tra mạng rồi bấm Đăng nhập lại.'],'Bảng: profiles'+NL+m);
+    showAuth('gate');return;
+  }
   const um=user.user_metadata||{};
   if(!prof){ // trigger có thể chưa chạy — tạo tạm (kèm điểm bán đã đăng ký)
     try{const r0=await sb.from('profiles').upsert({id:user.id,email:user.email,full_name:um.full_name||'',status:'pending',requested_plant:um.requested_plant||null,requested_sloc:um.requested_sloc||null},{onConflict:'id'});
