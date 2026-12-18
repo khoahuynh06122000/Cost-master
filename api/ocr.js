@@ -112,6 +112,9 @@ const xuLy = async (req, res) => {
        (số model x số key). Hết ngân sách thì DỪNG và nói rõ, để người dùng nhận
        được câu trả lời thay vì bị Vercel cắt giữa chừng (client chỉ thấy 504). */
     const T0 = Date.now(), NGAN_SACH = 45000, HAN_CUNG = 54000;  // Vercel cắt ở 60s
+    /* 18/12/2026: khóa mới (AQ.…) chỉ có đời 3.x, gemini-3.6-flash có lúc 54s không trả lời 1 ảnh -> model thường chỉ được chờ
+       tối đa CHO_MOT ms, quá thì chuyển sang bản Flash-Lite (nhẹ, nhanh) trong thời gian còn lại. */
+    const CHO_MOT = 28000, LITE = 'gemini-flash-lite-latest';
 
     // Chấm điểm để lấy model đọc ảnh tốt nhất mà khóa đó thật sự có.
     // Chấm theo SỐ PHIÊN BẢN, không ghi cứng 2.5/2.0 — bản cũ trừ nặng "preview" và
@@ -158,7 +161,7 @@ const xuLy = async (req, res) => {
            trả lời được (kèm lý do) thay vì bị Vercel cắt giữa chừng không một lời. */
         const goi = async (coThink) => {
           const ac = new AbortController();
-          const tm = setTimeout(() => ac.abort(), Math.max(3000, HAN_CUNG - (Date.now() - T0)));
+          const tm = setTimeout(() => ac.abort(), Math.max(3000, Math.min(HAN_CUNG - (Date.now() - T0), /lite/i.test(model) ? 1e9 : CHO_MOT)));
           try {
             return await fetch(
               `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`,
@@ -200,6 +203,13 @@ const xuLy = async (req, res) => {
     if (!j && !kq.dung && kq.hetGio == null && co404) {
       const ds = (await modelCuaKhoa(keys[0])).filter((n) => MODELS.indexOf(n) < 0).slice(0, 4);
       if (ds.length) kq = await thuCacModel(ds);
+    }
+    // Model thường quá lâu -> thử Flash-Lite trong thời gian còn lại (cần ít nhất 10s).
+    if (!j && kq.hetGio != null && HAN_CUNG - (Date.now() - T0) > 10000 && !/lite/i.test(lastDetail)) {
+      const truoc = lastDetail;
+      const kq2 = await thuCacModel([LITE]);
+      if (j || kq2.hetGio == null) kq = kq2;
+      if (!j) lastDetail = truoc + ' · ' + lastDetail;
     }
 
     if (!j) {
