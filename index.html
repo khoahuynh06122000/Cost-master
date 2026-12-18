@@ -18961,8 +18961,18 @@ function importOpeningT6(plant,sloc,file,cb,chanMaLa){
       const header=rows[hIdx].map(vnNorm);
       let codeCol=header.findIndex(laCotMa);
       if(codeCol<0)codeCol=0;
-      let qtyCol=header.findIndex(c=>c.includes('sốlượng')||c.includes('soluong')||c==='sl'||c.includes('tồn')||c.includes('ton')||c.includes('đầukỳ')||c.includes('dauky')||c.includes('qty')||c.includes('quantity'));
-      if(qtyCol<0)qtyCol=(codeCol===0?1:0); // không thấy -> lấy cột còn lại
+      /* Sửa 18/12/2026: file SAP (MB5B/chốt tồn) có cột "Closing Stock" — trước đây không nhận, rơi về cột 1 là
+         "Material Description" (chữ) → mọi dòng báo số lượng không hợp lệ. Nay nhận Closing Stock / Stock, và khi không
+         nhận ra tiêu đề nào thì chọn cột NHIỀU SỐ NHẤT (khác cột mã) thay vì đoán mò cột kế bên. */
+      let qtyCol=header.findIndex(c=>c.includes('closingstock'));
+      if(qtyCol<0)qtyCol=header.findIndex(c=>c.includes('sốlượng')||c.includes('soluong')||c==='sl'||c.includes('tồn')||c.includes('ton')||c.includes('đầukỳ')||c.includes('dauky')||c.includes('qty')||c.includes('quantity')||c.includes('stock'));
+      if(qtyCol<0){
+        const mau=rows.slice(hIdx+1,hIdx+31);let tot=-1;
+        for(let j=0;j<header.length;j++){if(j===codeCol)continue;
+          const n=mau.filter(r=>{const v=String(r[j]??'').replace(/\s/g,'').replace(/,/g,'');return v!==''&&isFinite(Number(v));}).length;
+          if(n>tot){tot=n;qtyCol=j;}}
+        if(qtyCol<0)qtyCol=(codeCol===0?1:0);
+      }
       let nameCol=header.findIndex(c=>c.includes('tênhàng')||c.includes('tenhang')||c==='tên'||c==='ten'||c.includes('name')||c.includes('diễngiải')||c.includes('môtả')||c.includes('description'));
       let uomCol=header.findIndex(c=>c==='đvt'||c==='dvt'||c.includes('đơnvị')||c.includes('donvi')||c.includes('uom')||c.includes('unit'));
       /* Hai cột thêm của mẫu BẾP. Chỉ đọc khi kho đang nạp LÀ kho bếp — kho khác
