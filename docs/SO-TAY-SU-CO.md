@@ -3,7 +3,7 @@
 > File này do bot **tự xuất** từ bảng `so_tay` + `su_co` sau mỗi lượt kiểm (8h, 17h). **Đừng sửa tay** — sửa trong app:
 > *Sự cố hệ thống → Sổ tay & bài học* (chỉ admin). Bài học có **dấu hiệu nhận diện** thì bot tự báo ♻️ TÁI PHÁT khi lỗi quay lại.
 
-Cập nhật: 06:19 19/12/2026 · 10 hướng dẫn · 64 bài học · 4 sự cố 30 ngày
+Cập nhật: 05:44 20/12/2026 · 10 hướng dẫn · 64 bài học · 7 sự cố 30 ngày
 
 ## Mục lục
 - [Hướng dẫn xử lý](#hướng-dẫn-xử-lý)
@@ -94,6 +94,15 @@ Cập nhật: 06:19 19/12/2026 · 10 hướng dẫn · 64 bài học · 4 sự c
 
 ## Bài học đã sửa
 
+### Từ ngày 26 màn kế toán mặc định kỳ mới trống thay vì kỳ bộ phận đang nộp kiểm kê
+
+- **Sửa:** 18/12/2026 · bản `1712-02`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Ngày 26–31 kế toán mở Việc của tôi / Tiến độ / Điều hành / Up Excel / Nhập–Xuất–Tồn / File 0đ thấy kỳ sau trống trơn, phải tự chọn lại kỳ vừa đóng.
+- **Nguyên nhân gốc:** kyKiemKe() trả curPeriod(); theo luật 26→25, từ ngày 26 curPeriod đã là kỳ sau trong khi bộ phận đang nộp biên bản của kỳ vừa đóng (cùng loại lỗi làm lệch 6 phiếu kỳ 10).
+- **Cách sửa:** kyKiemKe(): kỳ hiện tại đã có count_lists thì lấy kỳ hiện tại; chưa có mà kỳ liền trước còn kho đã mở chưa duyệt xong thì lấy kỳ liền trước; còn lại kỳ hiện tại.
+- **Chặn tái phát:** Kỳ mặc định của màn kiểm kê luôn theo kỳ kế toán đã mở sổ còn dở, không theo lịch; thử bằng ngày giả 26–31.
+
 ### Quét ảnh phiếu kho tổng báo đọc ảnh quá lâu liên tục
 
 - **Sửa:** 18/12/2026 · bản `1812-01`
@@ -104,17 +113,7 @@ Cập nhật: 06:19 19/12/2026 · 10 hướng dẫn · 64 bài học · 4 sự c
 - **Chặn tái phát:** Không gộp nhiều ảnh vào một lượt gọi AI có hạn 60s; mỗi lần đổi model mặc định phải đo thời gian đọc một phiếu dài.
 - **Dấu hiệu nhận diện (bot canh):** `Đọc ảnh quá lâu`
 
-### Quét ảnh vẫn báo đọc ảnh quá lâu dù chỉ gửi 1 ảnh
-
-- **Sửa:** 18/12/2026 · bản `1812-02`
-- **Mức:** 🟠 NẶNG
-- **Triệu chứng:** Bản 1812-01 gửi 1 ảnh 326 KB vẫn lỗi 504 "Đọc ảnh quá lâu", chi tiết gemini-3.6-flash qua 54s chưa trả lời.
-- **Nguyên nhân gốc:** Khóa AI mới (dạng AQ.…) chỉ dùng được model đời 3.x; gemini-3.6-flash có lúc không trả lời trong 54s, mà máy chủ dồn cả ngân sách thời gian cho một model nên không còn đường lui.
-- **Cách sửa:** Model thường chỉ được chờ tối đa 28s; quá thì thử gemini-flash-lite-latest trong thời gian còn lại. App nhớ model chạy được (gmodel) nên lần sau đi thẳng Flash-Lite. Cả hai cùng treo thì trả 504 kèm chi tiết từng model.
-- **Chặn tái phát:** Không dồn toàn bộ hạn 60s của Vercel cho một model AI — luôn chừa thời gian cho một model nhẹ dự phòng.
-- **Dấu hiệu nhận diện (bot canh):** `Đọc ảnh quá lâu`
-
-### Người đang làm việc bị đẩy ra màn chờ duyệt, báo "Chưa ghi được hồ sơ chờ duyệt"
+### Người đang làm việc bị đẩy ra màn chờ duyệt, báo "Chưa ghi được hồ sơ chờ duyệt" — ♻️ tái phát 1 lần
 
 - **Sửa:** 18/12/2026 · bản `1812-02`
 - **Mức:** 🟠 NẶNG
@@ -123,26 +122,7 @@ Cập nhật: 06:19 19/12/2026 · 10 hướng dẫn · 64 bài học · 4 sự c
 - **Cách sửa:** Đọc error trước: CAN_CAP_NHAT thì capNhatNgay(); lỗi mạng thì vào chế độ ngoại tuyến; lỗi khác thì báo "Chưa đọc được hồ sơ tài khoản" và về màn đăng nhập. Chỉ khi đọc thành công mà không có dòng mới tạo hồ sơ. doSignIn/doSignUp gọi kiemPhienBan() (tối đa 3 giây) trước khi gửi. E2E 3 tình huống trên dữ liệu thật đạt
 - **Chặn tái phát:** Mọi lệnh đọc Supabase phải xét error trước khi dùng data — data null không có nghĩa là không có dòng. kiem-tuan có mẫu TÁI PHÁT cho đúng dòng cũ
 - **Dấu hiệu nhận diện (bot canh):** `Chưa ghi được hồ sơ chờ duyệt`
-
-### Kế toán duyệt chốt tồn bị báo "tài khoản này chưa được phép duyệt" dù đã duyệt xong
-
-- **Sửa:** 18/12/2026 · bản `1812-02`
-- **Mức:** 🟡 NHẸ
-- **Triệu chứng:** Vy duyệt 10 bản chốt tồn sáng 15/12, 2 lần hiện hộp "Chưa duyệt được bản chốt tồn — Số dòng đổi: 0" ngay sau một lần duyệt thành công
-- **Nguyên nhân gốc:** Không phải thiếu quyền (cs_update cho admin + ketoan_vien). Bấm duyệt lại bản vừa duyệt (bấm 2 lần / màn chưa đổi trạng thái; nhánh ghi tồn đầu kỳ lỗi còn return trước khi đổi trạng thái trên máy) nên điều kiện status='Chờ duyệt' khớp 0 dòng
-- **Cách sửa:** Khoá theo từng bản khi đang duyệt (_csDangDuyet); đổi trạng thái trên máy ngay khi máy chủ xác nhận; gặp 0 dòng thì đọc lại bản đó — đã duyệt thì báo "Bản này đã được duyệt rồi — <người duyệt>" và vẽ lại màn, còn chờ duyệt thì mới báo lỗi. E2E 3 tình huống đạt
-- **Chặn tái phát:** Gặp UPDATE 0 dòng có điều kiện trạng thái thì phải đọc lại trạng thái thật trước khi báo lỗi; nút ghi phải khoá khi đang chờ máy chủ. kiem-tuan có mẫu TÁI PHÁT
-- **Dấu hiệu nhận diện (bot canh):** `Chưa duyệt được bản chốt tồn`
-
-### Quét ảnh vẫn có lúc trả 504 trống không lời giải thích
-
-- **Sửa:** 18/12/2026 · bản `1812-02`
-- **Mức:** 🟠 NẶNG
-- **Triệu chứng:** Bộ phận quét ảnh nhận lỗi 504 của Vercel thay vì câu báo "Đọc ảnh quá lâu" có chi tiết
-- **Nguyên nhân gốc:** api/ocr.js bắt đầu đếm ngân sách 54 giây SAU khâu kiểm phiên (3 lượt gọi Supabase); kiểm phiên chậm thì tổng vượt 60 giây Vercel cắt hàm
-- **Cách sửa:** T0 lấy từ lúc hàm bắt đầu (T_VAO). Thử với kiểm phiên chậm 10 giây + Google treo: trả 504 có chi tiết đúng 54,0 giây (trước sửa là 64 giây)
-- **Chặn tái phát:** Mọi hàm /api có hạn giờ phải đếm từ đầu hàm, không từ giữa. kiem-tuan có mẫu TÁI PHÁT
-- **Dấu hiệu nhận diện (bot canh):** `Đọc ảnh quá lâu`
+- **Tái phát gần nhất:** 09:30 19/12/2026
 
 ### Nạp file chốt tồn / tồn đầu kỳ xuất từ SAP báo không nhận ra cột Số lượng
 
@@ -154,6 +134,26 @@ Cập nhật: 06:19 19/12/2026 · 10 hướng dẫn · 64 bài học · 4 sự c
 - **Chặn tái phát:** Hàm nhận cột không được đoán cột kế bên khi không khớp tiêu đề — phải chọn theo dữ liệu hoặc báo lỗi. kiem-tuan có mẫu TÁI PHÁT
 - **Dấu hiệu nhận diện (bot canh):** `Không đọc được file chốt tồn`
 
+### Quét ảnh vẫn báo đọc ảnh quá lâu dù chỉ gửi 1 ảnh
+
+- **Sửa:** 18/12/2026 · bản `1812-02`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Bản 1812-01 gửi 1 ảnh 326 KB vẫn lỗi 504 "Đọc ảnh quá lâu", chi tiết gemini-3.6-flash qua 54s chưa trả lời.
+- **Nguyên nhân gốc:** Khóa AI mới (dạng AQ.…) chỉ dùng được model đời 3.x; gemini-3.6-flash có lúc không trả lời trong 54s, mà máy chủ dồn cả ngân sách thời gian cho một model nên không còn đường lui.
+- **Cách sửa:** Model thường chỉ được chờ tối đa 28s; quá thì thử gemini-flash-lite-latest trong thời gian còn lại. App nhớ model chạy được (gmodel) nên lần sau đi thẳng Flash-Lite. Cả hai cùng treo thì trả 504 kèm chi tiết từng model.
+- **Chặn tái phát:** Không dồn toàn bộ hạn 60s của Vercel cho một model AI — luôn chừa thời gian cho một model nhẹ dự phòng.
+- **Dấu hiệu nhận diện (bot canh):** `Đọc ảnh quá lâu`
+
+### Kế toán duyệt chốt tồn bị báo "tài khoản này chưa được phép duyệt" dù đã duyệt xong
+
+- **Sửa:** 18/12/2026 · bản `1812-02`
+- **Mức:** 🟡 NHẸ
+- **Triệu chứng:** Vy duyệt 10 bản chốt tồn sáng 15/12, 2 lần hiện hộp "Chưa duyệt được bản chốt tồn — Số dòng đổi: 0" ngay sau một lần duyệt thành công
+- **Nguyên nhân gốc:** Không phải thiếu quyền (cs_update cho admin + ketoan_vien). Bấm duyệt lại bản vừa duyệt (bấm 2 lần / màn chưa đổi trạng thái; nhánh ghi tồn đầu kỳ lỗi còn return trước khi đổi trạng thái trên máy) nên điều kiện status='Chờ duyệt' khớp 0 dòng
+- **Cách sửa:** Khoá theo từng bản khi đang duyệt (_csDangDuyet); đổi trạng thái trên máy ngay khi máy chủ xác nhận; gặp 0 dòng thì đọc lại bản đó — đã duyệt thì báo "Bản này đã được duyệt rồi — <người duyệt>" và vẽ lại màn, còn chờ duyệt thì mới báo lỗi. E2E 3 tình huống đạt
+- **Chặn tái phát:** Gặp UPDATE 0 dòng có điều kiện trạng thái thì phải đọc lại trạng thái thật trước khi báo lỗi; nút ghi phải khoá khi đang chờ máy chủ. kiem-tuan có mẫu TÁI PHÁT
+- **Dấu hiệu nhận diện (bot canh):** `Chưa duyệt được bản chốt tồn`
+
 ### Thẻ dựng Z55 thiếu dòng điều chuyển và mất cảnh báo kho nhận lệch khi bảng chênh lệch quá 1.000 dòng
 
 - **Sửa:** 18/12/2026 · bản `1812-02`
@@ -164,14 +164,15 @@ Cập nhật: 06:19 19/12/2026 · 10 hướng dẫn · 64 bài học · 4 sự c
 - **Chặn tái phát:** Cấm .range/.limit xin quá 1.000 dòng một lần — kiem-tuan có chốt kiemXinQua1000 quét index.html, api, lib
 - **Dấu hiệu nhận diện (bot canh):** `Kho nhận đang lệch`
 
-### Từ ngày 26 màn kế toán mặc định kỳ mới trống thay vì kỳ bộ phận đang nộp kiểm kê
+### Quét ảnh vẫn có lúc trả 504 trống không lời giải thích
 
-- **Sửa:** 18/12/2026 · bản `1712-02`
+- **Sửa:** 18/12/2026 · bản `1812-02`
 - **Mức:** 🟠 NẶNG
-- **Triệu chứng:** Ngày 26–31 kế toán mở Việc của tôi / Tiến độ / Điều hành / Up Excel / Nhập–Xuất–Tồn / File 0đ thấy kỳ sau trống trơn, phải tự chọn lại kỳ vừa đóng.
-- **Nguyên nhân gốc:** kyKiemKe() trả curPeriod(); theo luật 26→25, từ ngày 26 curPeriod đã là kỳ sau trong khi bộ phận đang nộp biên bản của kỳ vừa đóng (cùng loại lỗi làm lệch 6 phiếu kỳ 10).
-- **Cách sửa:** kyKiemKe(): kỳ hiện tại đã có count_lists thì lấy kỳ hiện tại; chưa có mà kỳ liền trước còn kho đã mở chưa duyệt xong thì lấy kỳ liền trước; còn lại kỳ hiện tại.
-- **Chặn tái phát:** Kỳ mặc định của màn kiểm kê luôn theo kỳ kế toán đã mở sổ còn dở, không theo lịch; thử bằng ngày giả 26–31.
+- **Triệu chứng:** Bộ phận quét ảnh nhận lỗi 504 của Vercel thay vì câu báo "Đọc ảnh quá lâu" có chi tiết
+- **Nguyên nhân gốc:** api/ocr.js bắt đầu đếm ngân sách 54 giây SAU khâu kiểm phiên (3 lượt gọi Supabase); kiểm phiên chậm thì tổng vượt 60 giây Vercel cắt hàm
+- **Cách sửa:** T0 lấy từ lúc hàm bắt đầu (T_VAO). Thử với kiểm phiên chậm 10 giây + Google treo: trả 504 có chi tiết đúng 54,0 giây (trước sửa là 64 giây)
+- **Chặn tái phát:** Mọi hàm /api có hạn giờ phải đếm từ đầu hàm, không từ giữa. kiem-tuan có mẫu TÁI PHÁT
+- **Dấu hiệu nhận diện (bot canh):** `Đọc ảnh quá lâu`
 
 ### Tải lại app lúc mạng mạnh vẫn bị báo mất kết nối mạng và khoá 5 phút
 
@@ -183,15 +184,6 @@ Cập nhật: 06:19 19/12/2026 · 10 hướng dẫn · 64 bài học · 4 sự c
 - **Chặn tái phát:** Không coi MỘT lệnh fetch lỗi là mất mạng — luôn xác nhận lại bằng một lệnh dò trước khi chặn người dùng; lỗi lúc rời trang không bao giờ được tính.
 - **Dấu hiệu nhận diện (bot canh):** `Mất kết nối mạng`
 
-### Vercel Cron chạy trùng lịch máy Khoa và bot PC không đẩy được thông báo về máy
-
-- **Sửa:** 15/12/2026 · bản `1412-34`
-- **Mức:** 🟠 NẶNG
-- **Triệu chứng:** Nhắc duyệt 17h chạy 2 lần; khi cắt cron thì điện thoại không còn nhận thông báo đẩy
-- **Nguyên nhân gốc:** vercel.json còn khối crons; bot PC truyền appUrl rỗng nên bỏ qua Web Push
-- **Cách sửa:** Bỏ crons (giữ header no-cache PWA); tách ký VAPID ra lib/web-push.js, bot PC bắn thẳng khi có khoá VAPID; het-han-dc thiếu CRON_SECRET trả 503; pin.js dùng bamPin; canh-bao canh lại bot_report_luc; gỡ uidTuToken, vnNorm thừa, nhánh BOT_NOI_CHAY
-- **Chặn tái phát:** Việc chạy trên máy Khoa thì không để cron Vercel song song; đổi nơi chạy bot thì kiểm luôn đường đẩy thông báo
-
 ### Lưu chữ ký mẫu lần đầu đi vòng cổng PIN
 
 - **Sửa:** 15/12/2026 · bản `1412-34`
@@ -200,6 +192,15 @@ Cập nhật: 06:19 19/12/2026 · 10 hướng dẫn · 64 bài học · 4 sự c
 - **Nguyên nhân gốc:** Nhánh luu_mau chỉ hỏi PIN khi đã có mẫu cũ; khoá service bỏ qua RLS pin_cong
 - **Cách sửa:** Nhánh chưa có mẫu bắt buộc phienMoPin(req)
 - **Chặn tái phát:** Mọi nhánh ghi bằng khoá service phải qua tkHoatDong + phienMoPin (hoặc kiểm PIN)
+
+### Vercel Cron chạy trùng lịch máy Khoa và bot PC không đẩy được thông báo về máy
+
+- **Sửa:** 15/12/2026 · bản `1412-34`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Nhắc duyệt 17h chạy 2 lần; khi cắt cron thì điện thoại không còn nhận thông báo đẩy
+- **Nguyên nhân gốc:** vercel.json còn khối crons; bot PC truyền appUrl rỗng nên bỏ qua Web Push
+- **Cách sửa:** Bỏ crons (giữ header no-cache PWA); tách ký VAPID ra lib/web-push.js, bot PC bắn thẳng khi có khoá VAPID; het-han-dc thiếu CRON_SECRET trả 503; pin.js dùng bamPin; canh-bao canh lại bot_report_luc; gỡ uidTuToken, vnNorm thừa, nhánh BOT_NOI_CHAY
+- **Chặn tái phát:** Việc chạy trên máy Khoa thì không để cron Vercel song song; đổi nơi chạy bot thì kiểm luôn đường đẩy thông báo
 
 ### Bước 5 MB5B báo lệch giả và "Áp số SAP" cộng điều chuyển 2 lần
 
@@ -239,6 +240,27 @@ Cập nhật: 06:19 19/12/2026 · 10 hướng dẫn · 64 bài học · 4 sự c
 - **Chặn tái phát:** Bản chốt là tập con các mã lệch — mọi bước so với SAP phải giới hạn trong tập đó, hoặc dùng nguồn đủ mã (file chênh lệch / biên bản) như Bước 7.
 - **Dấu hiệu nhận diện (bot canh):** `Mã SAP mới — bộ phận không đếm`
 
+### Dữ liệu người dùng gõ được in thẳng ra HTML — chèn được mã độc (XSS)
+
+- **Sửa:** 14/12/2026 · bản `1412-31`
+- **Mức:** 🔴 KHẨN
+- **Triệu chứng:** 50 chỗ in tên / ghi chú / lý do / tên đề xuất bằng innerHTML không thoát ký tự. Người lạ tự đăng ký (không cần xác nhận email) đặt tên <img src=x onerror=…> là mã chạy trên máy admin khi mở danh sách duyệt — đọc được phiên, bắt phím PIN
+- **Nguyên nhân gốc:** không có lớp lọc chung; mỗi chỗ tự nhớ escHtml và nhiều chỗ quên. Cổng /api dùng khoá service role nên đi vòng qua cổng PIN của RLS
+- **Cách sửa:** lớp chặn ở đầu trang bọc innerHTML / outerHTML / insertAdjacentHTML / createContextualFragment / document.write — gỡ mọi thuộc tính on…, link javascript:/vbscript:/data:text/html, srcdoc, thẻ script/iframe/object/embed/base/meta/link/form (chỉ giữ onclick="exportCounts()/exportTransfers()"); PDF ghi iframe qua locHtml. lib/xac-thuc phienMoPin: /api/ocr, /api/push-send, /api/set-password, /api/mo-ky-kiem-ke (phiên admin) phải là phiên đã mở PIN; /api/het-han-dc chỉ còn CRON_SECRET
+- **Chặn tái phát:** Không viết on…="" trong chuỗi HTML (sẽ bị gỡ) — gắn sự kiện bằng .onclick/addEventListener. Cổng /api mới nhận phiên người dùng phải dùng phienMoPin
+- **Dấu hiệu nhận diện (bot canh):** `onerror=`
+
+### Lỗi bị nuốt im lặng hoặc chỉ báo bằng toast / Console — người dùng không biết thao tác chưa xong — ♻️ tái phát 1 lần
+
+- **Sửa:** 14/12/2026 · bản `1412-26`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Lỗi JS bất ngờ chỉ ghi ngầm về máy chủ; nhiều chỗ báo lỗi bằng toast vài giây hoặc bảo "xem Console / F12"; ghi hồ sơ đăng ký, tắt thông báo cũ, lưu MB5B, trả lại quyền kho khi xoá người dùng nuốt lỗi (chỗ cuối còn báo "đã trả lại quyền" mà không kiểm); học tên mã vào danh mục lỗi thì chỉ in Console
+- **Nguyên nhân gốc:** catch rỗng quanh lệnh ghi Supabase, kết quả { error } không đọc, báo lỗi bằng toast thay vì hộp ở lại màn
+- **Cách sửa:** baoLoiJS() hiện hộp "App gặp lỗi" cho lỗi JS / promise (mỗi lỗi một lần mỗi phiên, bỏ lỗi mạng và lỗi vô hại của trình duyệt); 11 chỗ toast lỗi đổi sang errBox kèm chi tiết để sao chép; các lệnh ghi trên kiểm { error } / số dòng và nói đúng phần nào chưa lên máy chủ; câu "đã trả lại quyền kho" chỉ hiện khi trả thật
+- **Chặn tái phát:** Không catch rỗng quanh lệnh ghi máy chủ; lỗi thao tác người dùng phải là hộp ở lại màn (errBox), không dùng toast; không bảo bộ phận "xem Console / F12"
+- **Dấu hiệu nhận diện (bot canh):** `App gặp lỗi`
+- **Tái phát gần nhất:** 09:30 16/12/2026
+
 ### Mã PIN lộ nguyên văn trong DevTools (Network → Payload)
 
 - **Sửa:** 14/12/2026 · bản `1412-21`
@@ -258,7 +280,7 @@ Cập nhật: 06:19 19/12/2026 · 10 hướng dẫn · 64 bài học · 4 sự c
 - **Cách sửa:** Bỏ backdrop-filter (nền khung nâng lên gần đặc .93/.96 nên nhìn như cũ, thêm contain:paint); bỏ filter blur của .inv-aura, giữ quầng sáng bằng radial-gradient mềm hơn
 - **Chặn tái phát:** Không dùng backdrop-filter / filter blur trên phần tử nằm trên hoặc chứa nền đang chuyển động; hiệu ứng màn đăng nhập chỉ dùng transform + opacity
 
-### Ký biên bản / phiếu báo "đã ký" trong khi thực tế chưa ký hết
+### Ký biên bản / phiếu báo "đã ký" trong khi thực tế chưa ký hết — ♻️ tái phát 1 lần
 
 - **Sửa:** 14/12/2026 · bản `1412-25`
 - **Mức:** 🟠 NẶNG
@@ -267,16 +289,7 @@ Cập nhật: 06:19 19/12/2026 · 10 hướng dẫn · 64 bài học · 4 sự c
 - **Cách sửa:** xongKK đếm đúng số đã ký, biên bản nào chưa ký thì hộp báo liệt kê mã; baoChuaKy() dùng hộp báo ở lại màn (đang có hộp lỗi thì nối thêm dòng); baoKyTat() báo một lần khi ký số tạm tắt; phiếu ĐC chỉ coi là đã ký khi chữ ký trả về có đúng ô vừa ký
 - **Chặn tái phát:** Kết quả ký / lưu hàng loạt phải đếm theo phần máy chủ xác nhận, không theo số đã gửi; báo "chưa xong" phải là hộp ở lại màn, không dùng toast
 - **Dấu hiệu nhận diện (bot canh):** `CHƯA KÝ được`
-
-### Dữ liệu người dùng gõ được in thẳng ra HTML — chèn được mã độc (XSS)
-
-- **Sửa:** 14/12/2026 · bản `1412-31`
-- **Mức:** 🔴 KHẨN
-- **Triệu chứng:** 50 chỗ in tên / ghi chú / lý do / tên đề xuất bằng innerHTML không thoát ký tự. Người lạ tự đăng ký (không cần xác nhận email) đặt tên <img src=x onerror=…> là mã chạy trên máy admin khi mở danh sách duyệt — đọc được phiên, bắt phím PIN
-- **Nguyên nhân gốc:** không có lớp lọc chung; mỗi chỗ tự nhớ escHtml và nhiều chỗ quên. Cổng /api dùng khoá service role nên đi vòng qua cổng PIN của RLS
-- **Cách sửa:** lớp chặn ở đầu trang bọc innerHTML / outerHTML / insertAdjacentHTML / createContextualFragment / document.write — gỡ mọi thuộc tính on…, link javascript:/vbscript:/data:text/html, srcdoc, thẻ script/iframe/object/embed/base/meta/link/form (chỉ giữ onclick="exportCounts()/exportTransfers()"); PDF ghi iframe qua locHtml. lib/xac-thuc phienMoPin: /api/ocr, /api/push-send, /api/set-password, /api/mo-ky-kiem-ke (phiên admin) phải là phiên đã mở PIN; /api/het-han-dc chỉ còn CRON_SECRET
-- **Chặn tái phát:** Không viết on…="" trong chuỗi HTML (sẽ bị gỡ) — gắn sự kiện bằng .onclick/addEventListener. Cổng /api mới nhận phiên người dùng phải dùng phienMoPin
-- **Dấu hiệu nhận diện (bot canh):** `onerror=`
+- **Tái phát gần nhất:** 09:30 19/12/2026
 
 ### Tài khoản lạ tự đăng ký vẫn đặt được PIN và gọi cổng /api
 
@@ -297,17 +310,6 @@ Cập nhật: 06:19 19/12/2026 · 10 hướng dẫn · 64 bài học · 4 sự c
 - **Cách sửa:** bỏ lệnh POST thật, kiểm tĩnh các cổng có phienMoPin / tkHoatDong / traAo / moPin / dungCron; chốt tái phát đổi sang phienMoPin(req)
 - **Chặn tái phát:** Dựng bẫy / rào mới thì grep mọi script kiểm, bot, agent của chính mình xem có gọi đúng đường bị chặn không. Script kiểm không bắn lệnh giả lên máy chủ thật
 - **Dấu hiệu nhận diện (bot canh):** `KIEM-TRA-TUAN`
-
-### Lỗi bị nuốt im lặng hoặc chỉ báo bằng toast / Console — người dùng không biết thao tác chưa xong — ♻️ tái phát 1 lần
-
-- **Sửa:** 14/12/2026 · bản `1412-26`
-- **Mức:** 🟠 NẶNG
-- **Triệu chứng:** Lỗi JS bất ngờ chỉ ghi ngầm về máy chủ; nhiều chỗ báo lỗi bằng toast vài giây hoặc bảo "xem Console / F12"; ghi hồ sơ đăng ký, tắt thông báo cũ, lưu MB5B, trả lại quyền kho khi xoá người dùng nuốt lỗi (chỗ cuối còn báo "đã trả lại quyền" mà không kiểm); học tên mã vào danh mục lỗi thì chỉ in Console
-- **Nguyên nhân gốc:** catch rỗng quanh lệnh ghi Supabase, kết quả { error } không đọc, báo lỗi bằng toast thay vì hộp ở lại màn
-- **Cách sửa:** baoLoiJS() hiện hộp "App gặp lỗi" cho lỗi JS / promise (mỗi lỗi một lần mỗi phiên, bỏ lỗi mạng và lỗi vô hại của trình duyệt); 11 chỗ toast lỗi đổi sang errBox kèm chi tiết để sao chép; các lệnh ghi trên kiểm { error } / số dòng và nói đúng phần nào chưa lên máy chủ; câu "đã trả lại quyền kho" chỉ hiện khi trả thật
-- **Chặn tái phát:** Không catch rỗng quanh lệnh ghi máy chủ; lỗi thao tác người dùng phải là hộp ở lại màn (errBox), không dùng toast; không bảo bộ phận "xem Console / F12"
-- **Dấu hiệu nhận diện (bot canh):** `App gặp lỗi`
-- **Tái phát gần nhất:** 09:30 16/12/2026
 
 ### Câu báo mạng làm bộ phận hiểu lầm "có mạng app tự đẩy số lên"
 
@@ -706,7 +708,10 @@ Cập nhật: 06:19 19/12/2026 · 10 hướng dẫn · 64 bài học · 4 sự c
 
 | Mã | Mức | Sự cố | Mở lúc | Đóng | Trạng thái |
 |---|---|---|---|---|---|
-| SC-1812-01 | 🟠 NẶNG | Hàm máy chủ /api/ocr lỗi liên tục | 09:30 18/12/2026 |  | **Đang mở** |
+| SC-1912-02 | 🟠 NẶNG | Tái phát: Ký biên bản / phiếu báo "đã ký" trong khi thực tế chưa ký hết | 09:30 19/12/2026 |  | **Đang mở** |
+| SC-1912-03 | 🟠 NẶNG | Tái phát: Người đang làm việc bị đẩy ra màn chờ duyệt, báo "Chưa ghi được hồ sơ chờ duyệt" | 09:30 19/12/2026 |  | **Đang mở** |
+| SC-1912-01 | 🟠 NẶNG | Agent nhập kho SAP chưa đẩy số ngày 18/12/2026 | 09:30 19/12/2026 |  | **Đang mở** |
+| SC-1812-01 | 🟠 NẶNG | Hàm máy chủ /api/ocr lỗi liên tục | 09:30 18/12/2026 | 09:30 19/12/2026 | Đã ổn lại |
 | SC-1612-01 | 🟠 NẶNG | Bot tự huỷ phiếu điều chuyển quá hạn (máy anh 8h30) không chạy | 09:30 16/12/2026 | 09:30 18/12/2026 | Đã ổn lại |
 | SC-1612-02 | 🟠 NẶNG | Tái phát: Lỗi bị nuốt im lặng hoặc chỉ báo bằng toast / Console — người dùng không biết thao tác chưa xong | 09:30 16/12/2026 | 09:30 17/12/2026 | Đã ổn lại |
 | SC-2411-01 | 🟠 NẶNG | Tái phát: Quét ảnh lỗi 504 vì quá giờ | 17:38 24/11/2026 | 09:09 26/11/2026 | Đã xử lý |
