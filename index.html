@@ -3074,7 +3074,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='1812-04';
+const APP_VER='2112-01';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -21684,6 +21684,59 @@ async function batBuocCaiApp(kiemLai){
   await ve();
 }
 
+/* ---- NÚT "CÀI ĐẶT THÔNG BÁO" TRONG KHUNG CHUÔNG (Khoa 21/12/2026: nhiều máy PC không biết chỉnh cài đặt) ----
+   Một nút làm hết phần app làm được: xin quyền → đăng ký máy → BẮN THỬ một thông báo rồi hỏi người dùng có thấy không.
+   Phần app KHÔNG tự làm được (trình duyệt cấm): quyền đã bị chặn, hoặc Windows tắt thông báo / bật Không làm phiền.
+   Với Windows: nút mở thẳng trang Cài đặt > Thông báo (ms-settings:notifications), kèm đúng 3 chỗ cần bật. */
+function laWindows(){return /Windows/i.test(navigator.userAgent||'');}
+function tenTrinhDuyet(){const u=navigator.userAgent||'';return /Edg\//.test(u)?'Microsoft Edge':/Chrome\//.test(u)?'Google Chrome':/Firefox/.test(u)?'Firefox':/Safari/.test(u)?'Safari':L('trình duyệt');}
+async function caiThongBaoMay(){
+  if(document.getElementById('kkCaiTB'))return;
+  const bg=el('div','kyso-bg');bg.id='kkCaiTB';bg.style.zIndex='991';const m=el('div','kyso');bg.appendChild(m);
+  const h=el('div','kyso-h');const tt=el('div');tt.appendChild(el('div','kyso-e',L('Máy này')));const t2=el('div','kyso-t');t2.textContent=L('Cài đặt thông báo');tt.appendChild(t2);h.appendChild(tt);m.appendChild(h);
+  const b=el('div','kyso-b');m.appendChild(b);document.body.appendChild(bg);
+  const dong=()=>bg.remove();
+  const dong1=(txt,cls)=>{const d=el('div',cls||'kyso-phu');d.textContent=txt;b.appendChild(d);return d;};
+  const nut=(txt,cls,fn)=>{const x=el('button','btn '+(cls||'btn-ghost')+' btn-sm',txt);x.type='button';x.style.cssText='margin:10px 8px 0 0';x.onclick=fn;b.appendChild(x);return x;};
+  const dsBuoc=ds=>{const o=el('ol');o.style.cssText='margin:8px 0 0 18px;padding:0;line-height:1.6';ds.forEach(t=>{const li=el('li');li.textContent=t;o.appendChild(li);});b.appendChild(o);};
+  const ve=async(buoc)=>{
+    b.innerHTML='';
+    if(!('Notification' in window)||!('serviceWorker' in navigator)){dong1(L('Trình duyệt này không nhận được thông báo. Mở app bằng Chrome hoặc Edge.'));nut(L('Đóng'),'',dong);return;}
+    if(Notification.permission==='denied'){
+      dong1(L('Thông báo của app đang bị CHẶN trên máy này. Trình duyệt không cho app tự mở lại — làm 3 bước sau (khoảng 10 giây):'));
+      dsBuoc(isStandalone()
+        ?[L('Bấm dấu ⋯ ở thanh tiêu đề cửa sổ app (góc trên bên phải).'),L('Chọn "Thông tin ứng dụng" / "App info" → "Quyền" hoặc "Cài đặt trang web".'),L('Mục Thông báo chọn "Cho phép", đóng hộp đó rồi bấm "Đã bật xong" dưới đây.')]
+        :[L('Bấm biểu tượng ổ khoá 🔒 (hoặc ⚙) ở đầu thanh địa chỉ.'),L('Mục Thông báo chọn "Cho phép".'),L('Bấm "Đã bật xong" dưới đây (trang sẽ tải lại).')]);
+      nut('↻ '+L('Đã bật xong'),'btn-primary',()=>location.reload());nut(L('Đóng'),'',dong);return;}
+    if(Notification.permission!=='granted'){
+      dong1(L('Bước 1/3 — Cho phép thông báo. Bấm nút dưới, trình duyệt hỏi thì chọn "Cho phép" (Allow).'));
+      nut('🔔 '+L('Cho phép thông báo'),'btn-primary',async()=>{await askNotifyPermission(false);ve();});nut(L('Đóng'),'',dong);return;}
+    const tg=dong1(L('Đang đăng ký máy này với máy chủ…'));
+    const r=await ensurePushSub();
+    if(!r.ok){tg.textContent=L('Bước 2/3 — Chưa đăng ký được máy này')+': '+(r.why||L('lỗi không rõ'));
+      nut('↻ '+L('Thử lại'),'btn-primary',()=>ve());nut(L('Đóng'),'',dong);return;}
+    tg.textContent=L('✓ Đã cho phép và đã đăng ký máy. Bước 3/3 — app vừa bắn một thông báo THỬ.');
+    const daBan=await pushLocal('Kiểm kê F&B · '+L('Thông báo thử'),L('Thấy dòng này là máy đã nhận được thông báo của app.'),'kk-thu');
+    if(!daBan){dong1(L('Không bắn thử được. Tải lại app rồi bấm lại nút này.'));nut(L('Đóng'),'',dong);return;}
+    dong1(laWindows()?L('Có thấy thông báo hiện ở góc dưới bên phải màn hình (hoặc trong trung tâm thông báo, bấm biểu tượng ngày giờ) không?'):L('Có thấy thông báo hiện trên máy không?'),'cell-sub');
+    nut('✅ '+L('Có, thấy rồi'),'btn-primary',()=>{dong();toast(L('✓ Máy này đã nhận được thông báo của app'));});
+    nut('❌ '+L('Không thấy'),'',()=>{
+      b.innerHTML='';const tb=tenTrinhDuyet();
+      if(laWindows()){
+        dong1(L('App đã gửi được, nhưng Windows đang giấu thông báo. Bấm nút dưới để mở đúng trang Cài đặt của Windows, rồi:'));
+        dsBuoc([L('Bật công tắc "Thông báo" (Notifications) trên cùng.'),L('Tắt "Không làm phiền" (Do not disturb) / "Hỗ trợ tập trung" (Focus assist).'),L('Kéo xuống danh sách ứng dụng: bật')+' "'+tb+'" '+L('và')+' "Kiểm kê F&B" '+L('(nếu có).')]);
+        nut('⚙ '+L('Mở Cài đặt Windows'),'btn-primary',()=>{try{location.href='ms-settings:notifications';}catch(e){toast(L('Không mở được — bấm Start, gõ "Thông báo"'));}});
+        dong1(L('Trình duyệt hỏi "Mở Cài đặt?" thì bấm Mở. Không mở được thì bấm Start, gõ "Thông báo" (Notifications).'),'cell-sub');
+      }else if(isIOS()){
+        dsBuoc([L('Mở Cài đặt iPhone → Thông báo → Kiểm kê F&B.'),L('Bật "Cho phép thông báo", chọn kiểu Biểu ngữ.'),L('Tắt chế độ Tập trung / Không làm phiền nếu đang bật.')]);
+      }else{
+        dsBuoc([L('Mở Cài đặt máy → Thông báo / Ứng dụng.'),L('Bật thông báo cho')+' "'+tb+'" '+L('và')+' "Kiểm kê F&B".',L('Tắt chế độ Không làm phiền nếu đang bật.')]);
+      }
+      nut('↻ '+L('Bắn thử lại'),'',()=>ve());nut(L('Đóng'),'',dong);});
+  };
+  await ve();
+}
+
 /* ---- Thông báo về điện thoại ---- */
 function notifyReady(){return ('Notification' in window)&&Notification.permission==='granted';}
 async function askNotifyPermission(silent){
@@ -21901,6 +21954,8 @@ function openNotifPop(){
     foot.appendChild(bOn);
     fmsg('var(--muted)','Bật để máy báo như tin nhắn khi có phiếu chờ duyệt — kể cả lúc bạn đã đóng app.');
   }
+  {const bCd=el('button','btn btn-ghost btn-sm','⚙ '+L('Cài đặt thông báo'));bCd.type='button';bCd.id='notifCaiDat';
+   bCd.title=L('Bật thông báo cho máy này, bắn thử, chỉ chỗ cần bật');bCd.onclick=()=>{closeNotifPop();caiThongBaoMay();};foot.appendChild(bCd);}
   pop.classList.add('show');$('#notifScrim').classList.add('show');
   paintBell();
 }
