@@ -356,10 +356,23 @@ function kiemTaiPhat() {
   }
 }
 
+/* Nhãn lý do giải trình (GT_LY trong app) phải khớp từng chữ với NHAN_CAU của agent đề xuất — lệch là agent âm thầm đoán theo chữ. */
+function kiemNhanGiaiTrinh() {
+  const tep = path.join(ROOT, '..', '..', 'agent-chenh-lech', 'de_xuat.py');
+  if (!fs.existsSync(tep)) return;   // chạy trên GitHub: không có máy anh Khoa
+  const py = fs.readFileSync(tep, 'utf8'), kh = (py.match(/NHAN_CAU = \{([\s\S]*?)\n\}/) || [])[1] || '';
+  const ag = new Map([...kh.matchAll(/'([^']+)': '([a-z_]+)'/g)].map(m => [m[2], m[1]]));
+  const kl = (HTML.match(/const GT_LY=\[([\s\S]*?)\n\];/) || [])[1] || '';
+  const ap = new Map([...kl.matchAll(/\{k:'([a-z_]+)',h:[^,]+,t:'([^']+)'/g)].map(m => [m[1], m[2]]));
+  const lech = [...new Set([...ag.keys(), ...ap.keys()])].filter(k => ag.get(k) !== ap.get(k));
+  if (!ap.size || !ag.size) ghi('Lỗi đã biết', 'do', 'Không đọc được nhãn lý do giải trình để so app với agent đề xuất');
+  else if (lech.length) ghi('Lỗi đã biết', 'do', 'Nhãn lý do giải trình lệch giữa app (GT_LY) và agent (NHAN_CAU): ' + lech.join(', '));
+}
+
 // ------------------------------------------------------------------ chạy
 const NHAN = { ok: '✅', vang: '🟡', do: '🔴' };
 // Mỗi hạng mục chạy riêng: một hạng mục hỏng không được làm mất kết quả các hạng mục khác.
-const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
+const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
   .concat(OFFLINE ? [] : [['Máy chủ', kiemMayChu], ['CSDL', kiemCsdl], ['Số liệu', kiemSoLieu]]);
 for (const [ten, f] of VIEC) {
   try { await f(); }
