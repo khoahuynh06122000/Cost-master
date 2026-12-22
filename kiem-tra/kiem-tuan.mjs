@@ -340,6 +340,7 @@ const MAU = [
   { re: /p\.tt==='Đã duyệt'&&!p\.huy\)\.slice\(0,12\)/, mo: false, vi: 'Gợi ý phiếu chuyển chỉ xét 12 phiếu — phiếu đã vào sổ bị gợi là sổ chưa có (sửa 22/12, bản 2212-02)' },
   { re: /doiGT\('cot',se\.value\);F\.veTong\(\)/, mo: false, vi: 'Ô số đúng của cột Điều chuyển không gõ được số âm trên iPhone (sửa 22/12, bản 2212-02)' },
   { re: /window\.scrollTo=function\(\)\{/, mo: false, canTruoc: 'if(a.top===0)b.scrollTo(a)', vi: 'Nút Lên đầu trang bấm không chạy — phần cuộn là body (sửa 22/12, bản 2212-02)' },
+  { re: /c\.onclick=\(\)=>\{ta\.value=g;/, mo: false, vi: 'Nút gợi ý phương án xoá mất chữ bộ phận đang gõ (sửa 22/12, bản 2212-02)' },
   { tep: 'vercel.json', re: /"crons"/, mo: false, canTruoc: 'X-Content-Type-Options', vi: 'Thiếu header bảo vệ nosniff / X-Frame-Options (sửa 26/11, bản 2611-01)' },
 ];
 function kiemTaiPhat() {

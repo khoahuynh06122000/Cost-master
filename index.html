@@ -11745,8 +11745,10 @@ function xllDong(r,ve){
     const bt=el('button','btn btn-primary btn-sm');bt.type='button';bt.textContent=r.pa?L('Cập nhật phương án'):L('Gửi phương án');
     bt.onclick=()=>xllGuiPA(r,ta.value,bt,ve);
     const goi=el('div','xll-goi');   // bấm để điền sẵn, chỉ còn ghi số phiếu / ngày
-    (r.lech>0?['Bổ sung phiếu điều chuyển, số phiếu: ','Bổ sung bảng kê tiệc / chi phí, ngày: ','Lập phiếu hủy, số phiếu: ','Đền hàng']:['Bổ sung phiếu nhập, số phiếu: ','Trả lại hàng cho kho: ','Ghi tăng tồn, lý do: ']).forEach(g=>{
-      const c=el('button','chip');c.type='button';c.textContent=L(g.replace(/[,:].*$/,''));c.onclick=()=>{ta.value=g;ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);};goi.appendChild(c);});
+    const mau=(r.lech>0?['Bổ sung phiếu điều chuyển, số phiếu: ','Bổ sung bảng kê tiệc / chi phí, ngày: ','Lập phiếu hủy, số phiếu: ','Đền hàng']:['Bổ sung phiếu nhập, số phiếu: ','Trả lại hàng cho kho: ','Ghi tăng tồn, lý do: ']);
+    mau.forEach(g=>{
+      const c=el('button','chip');c.type='button';c.textContent=L(g.replace(/[,:].*$/,''));c.onclick=()=>{const cu=ta.value.trim();   // đã gõ gì thì nối thêm, không xoá chữ người ta vừa viết
+        ta.value=!cu||mau.some(x=>x.trim()===cu)?g:cu.includes(g.trim())?ta.value:cu+'\n'+g;ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);};goi.appendChild(c);});
     f.appendChild(goi);f.appendChild(ta);f.appendChild(bt);d.appendChild(f);
   }
   if(xllLaKT(r)&&r.tt!=='xong'){
