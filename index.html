@@ -8073,6 +8073,15 @@ const VC_IC={
 /* html và body cùng đặt height:100% + overflow-x:hidden nên phần cuộn là BODY, window.scrollTo(0,0) không ăn → mở màn mới bị rơi
    giữa trang. Gom về một chỗ: lệnh về đầu trang phải kéo cả body (22/12/2026). */
 (function(){const goc=window.scrollTo.bind(window);window.scrollTo=function(){goc.apply(null,arguments);if(arguments[0]===0&&arguments[1]===0&&document.body)document.body.scrollTop=0;};})();
+/* ===== Ô SỐ LƯỢNG (22/12/2026) =====
+   type="number" trên trình duyệt để tiếng Anh NUỐT dấu phẩy: gõ 12,5 thành 125, không báo gì; lại nhận cả số âm. Mọi ô số lượng
+   dùng type="text" + data-so, chữ gõ vào được chuẩn hoá tại đây trước khi màn hình đọc: phẩy = chấm = thập phân, chỉ giữ chữ số,
+   có nhiều dấu thì dấu cuối là thập phân (1.250,5 = 1250.5). Ô số lượng mới: gọi oSo(inp) hoặc ghi data-so="1", KHÔNG dùng type=number. */
+function oSo(i){i.type='text';i.inputMode='decimal';i.autocomplete='off';i.dataset.so='1';return i;}
+function chuanSo(v){let t=String(v==null?'':v).replace(/,/g,'.').replace(/[^0-9.]/g,'');const c=t.lastIndexOf('.');if(c>=0)t=t.slice(0,c).replace(/\./g,'')+t.slice(c);return t[0]==='.'?'0'+t:t;}
+document.addEventListener('input',e=>{const i=e.target;if(!i||!i.dataset||i.dataset.so!=='1')return;const v=i.value,n=chuanSo(v);if(n===v)return;
+  const p=i.selectionStart;i.value=n;try{const q=Math.max(0,p-(v.length-n.length));i.setSelectionRange(q,q);}catch(x){}},true);
+document.addEventListener('blur',e=>{const i=e.target;if(!i||!i.dataset||i.dataset.so!=='1'||!/\.$/.test(i.value))return;i.value=i.value.slice(0,-1);i.dispatchEvent(new Event('input',{bubbles:true}));},true);
 function vcDi(tab,hub,tabDash){const tabs=(ROLES[session.role]||{}).tabs||[];if(tabs.indexOf(tab)<0)return;
   activeTab=tab;hubOpen=hubOpen||{};if(hub){hubOpen[tab]=hub;if(tabDash)hubOpen[tabDash]=hub;}clMo=null;renderNav();renderView();window.scrollTo(0,0);}
 function vcConGio(ms){const h=Math.round(ms/3600e3);if(ms<=0)return 'quá hạn';return h<1?'dưới 1 giờ':(h<48?'còn '+h+' giờ':'còn '+Math.round(h/24)+' ngày');}
@@ -12975,7 +12984,7 @@ function clVeDC(host,k,d,o,rows,ve){
     else{ma=el('span','cell-sub');ma.textContent=d.code;}
     const ng=el('input','input');ng.type='date';ng.value=x.ngay||'';ng.style.maxWidth='170px';
     const tu=opKho(x.tu),den=opKho(x.den);tu.style.maxWidth='min(260px,100%)';den.style.maxWidth='min(260px,100%)';
-    const sl=el('input','input');sl.type='number';sl.step='any';sl.min='0';sl.value=x.sl;sl.style.maxWidth='120px';
+    const sl=el('input','input');oSo(sl);sl.value=x.sl==null?'':x.sl;sl.style.maxWidth='120px';
     const up=()=>{x.may=false;x.code=d.laNhom?ma.value:d.code;x.ngay=ng.value;x.tu=tu.value;x.den=den.value;x.sl=Number(sl.value)||0;ve();};
     [ng,tu,den,sl].concat(d.laNhom?[ma]:[]).forEach(e=>{e.onchange=up;});
     r.append(ma,ng,tu,el('span',null,'→'),den,sl,el('span','cell-sub',d.dvt||''));
@@ -14709,7 +14718,7 @@ function renderCountSheet(v){
       // cụm nhập: [-] [ô số] [+] — nhập xong là KHÓA, muốn sửa phải bấm mở khóa
       const box=el('div','qtybox');
       const bMinus=el('button','stepbtn','−');
-      const inp=el('input','qty'+(has?' filled':'')+(dev?' warn':''));inp.type='number';inp.min='0';inp.step='any';inp.placeholder='0';inp.inputMode='decimal';
+      const inp=el('input','qty'+(has?' filled':'')+(dev?' warn':''));oSo(inp);inp.placeholder='0';
       {const zv=zGet(m.code);inp.value=(zv==null||zv==='')?'':zv;}
       const bPlus=el('button','stepbtn','+');
       const bLock=el('button','lockbtn','🔓');bLock.type='button';bLock.title='Mở khóa để sửa số';
@@ -15561,7 +15570,7 @@ function dcRequestForm(v,kind){
         <td class="c-ton num tnum" style="color:var(--muted)">${!_xemTon?'—':r.coTon?q3(r.ton):'<span style="color:var(--red)">không có</span>'}</td>
         <td class="c-qty num"><div class="qtybox">
           <button type="button" class="stepbtn minus" aria-label="Bớt">−</button>
-          <input class="input q" type="number" step="any" min="0" inputmode="decimal" style="width:110px;text-align:right" placeholder="0">
+          <input class="input q" type="text" data-so="1" autocomplete="off" inputmode="decimal" style="width:110px;text-align:right" placeholder="0">
           <button type="button" class="stepbtn plus" aria-label="Thêm">+</button></div></td>`);
       tr.dataset.k=vnNorm(r.code)+'|'+vnNorm(r.name);   // khoa tim khong dau (viec 4)
       if(!r.coTon&&_xemTon)tr.dataset.noton='1';
@@ -15845,7 +15854,7 @@ function dcReqCard(r,canAct){
           <div class="cell-sub"><span class="tnum">${c}</span><span class="only-sm"> · ${it.uom||'—'} · ${_laDu?'chuyển':'xin'} ${it.qtyReq}</span></div></td>
         <td class="c-uom"><span class="badge badge-uom">${it.uom||''}</span></td>
         <td class="c-req num tnum">${it.qtyReq}</td>
-        <td class="c-ok num">${canAct?'<input class="input q" type="number" step="any" min="0" inputmode="decimal" max="'+it.qtyReq+'" style="width:110px;text-align:right">':'<span class="cell-strong tnum">'+(it.qtyOk!=null?it.qtyOk:it.qtyReq)+'</span>'}</td>
+        <td class="c-ok num">${canAct?'<input class="input q" type="text" data-so="1" autocomplete="off" inputmode="decimal" max="'+it.qtyReq+'" style="width:110px;text-align:right">':'<span class="cell-strong tnum">'+(it.qtyOk!=null?it.qtyOk:it.qtyReq)+'</span>'}</td>
         <td class="c-exp" style="font-size:12px;color:var(--muted)">${it.exp||'—'}</td>`);
       if(canAct){const q=tr.querySelector('.q');q.value=(it.qtyOk!=null?it.qtyOk:it.qtyReq);inputs[c]=q;
         // Cho được nhiều nhất bằng số đã xin — chỉ được hạ xuống theo thực tế, không được vống lên
@@ -17726,7 +17735,7 @@ function dcnPanel(host,p,s,khiDoi){
     const vLech=x=>{const d=dau(x);const f=el('div','dcn-f');
       const bS=el('button','btn btn-ghost btn-sm');bS.textContent=L('Theo SAP')+' ('+fmtSL(x.sl_sap)+')';
       const bA=el('button','btn btn-ghost btn-sm');bA.textContent=L('Theo ảnh')+' ('+fmtSL(x.sl_anh)+')';
-      const i=el('input','input');i.type='number';i.step='any';i.min='0';i.value=x.sl_anh;i.style.cssText='max-width:110px;height:36px';
+      const i=el('input','input');oSo(i);i.value=x.sl_anh==null?'':x.sl_anh;i.style.cssText='max-width:110px;height:36px';
       const bL=el('button','btn btn-brand btn-sm');bL.textContent=L('Lưu số này');
       const khoa=on=>[bS,bA,bL,i].forEach(e=>e.disabled=on);
       const chay=async v=>{khoa(true);try{await dcnChon(x,v,ve);}finally{khoa(false);}};
@@ -17932,7 +17941,7 @@ function dcNhapKho(v){
   iMat.oninput=()=>{nkMo={};vePick();};
   // HÀNG 2: mã hàng (rộng) + số lượng (hẹp) + nút thêm — nhập xong một dòng là bấm luôn
   const fQty=el('label','field f-qty','<span>Số lượng <span id="nkUom" style="color:var(--muted);font-weight:500"></span></span>');
-  const iQty=el('input','input qty-big');iQty.type='number';iQty.step='any';iQty.min='0';iQty.placeholder='0';iQty.inputMode='decimal';fQty.appendChild(iQty);
+  const iQty=el('input','input qty-big');oSo(iQty);iQty.placeholder='0';fQty.appendChild(iQty);
   const ro=el('div','readout');
   const q3=x=>String(Math.round((Number(x)||0)*1000)/1000);
   function updRead(){
@@ -18322,7 +18331,7 @@ function dcNhapKho(v){
         cn.innerHTML=_v?('<span style="color:var(--accent-ink)">'+L('⚠ Mã mới, chưa có trong danh mục — vẫn lưu số; kế toán duyệt rồi mã mới vào danh mục')+'</span>')
                        :('<span style="color:var(--red)">'+L('⚠ Chưa có mã — gõ mã hàng thì dòng này mới lưu được')+'</span>');}}
       ci.oninput=refresh;cCode.appendChild(ci);cCode.appendChild(cn);tr.appendChild(cCode);
-      const cQty=el('td','num');const qi=el('input','input');qi.type='number';qi.step='any';qi.min='0';qi.value=row.qty;qi.style.cssText='max-width:90px;text-align:right';qi.oninput=()=>row.qty=Number(qi.value);cQty.appendChild(qi);tr.appendChild(cQty);
+      const cQty=el('td','num');const qi=el('input','input');oSo(qi);qi.value=row.qty==null?'':row.qty;qi.style.cssText='max-width:90px;text-align:right';qi.oninput=()=>row.qty=Number(qi.value);cQty.appendChild(qi);tr.appendChild(cQty);
       const cDel=el('td');const delb=el('button','btn btn-ghost btn-sm','✕');delb.style.color='var(--red)';delb.onclick=()=>{row.removed=true;tr.style.opacity='.35';tr.style.textDecoration='line-through';};cDel.appendChild(delb);tr.appendChild(cDel);
       tb.appendChild(tr);refresh();
     });
@@ -19285,7 +19294,7 @@ function renderShiftEntry(v){
       const dTag=dev(m)?'<span class="warn-tag">⚠ lệch lớn</span>':'';
       r.innerHTML=`<div class="item-main"><div class="item-name">${m.name}</div><div class="item-meta"><span class="tnum">${m.code}</span><span class="badge badge-uom">${m.uom}</span>${oTag}${dTag}</div></div>`;
       const box=el('div','qtybox');const bM=el('button','stepbtn','−');
-      const inp=el('input','qty'+(has?' filled':'')+(dev(m)?' warn':''));inp.type='number';inp.min='0';inp.step='any';inp.placeholder='0';inp.inputMode='decimal';inp.value=has?items[m.code]:'';
+      const inp=el('input','qty'+(has?' filled':'')+(dev(m)?' warn':''));oSo(inp);inp.placeholder='0';inp.value=has?items[m.code]:'';
       const bP=el('button','stepbtn','+');
       const commit=()=>{if(inp.value===''){delete items[m.code];inp.classList.remove('filled');r.classList.remove('on');}else{items[m.code]=inp.value;inp.classList.add('filled');r.classList.add('on');}upd();saved();
         const meta=r.querySelector('.item-meta');const old=meta.querySelector('.warn-tag');if(old)old.remove();if(dev(m)){meta.appendChild(el('span','warn-tag','⚠ lệch lớn'));inp.classList.add('warn');}else inp.classList.remove('warn');};
@@ -20084,7 +20093,7 @@ function dxVeLap(v){
     const r=el('div','dx-dong');
     r.appendChild(el('div','dx-i',`<b>${escHtml(x.name)}</b><span>${escHtml(x.code)}${x.uom?' · '+escHtml(x.uom):''}</span><span class="dx-du">Dự kiến còn <b class="tnum">${ktSo(x.duKien)}</b> = sổ ${ktSo(x.so)} − dùng ước tính ${ktSo(x.dung)}</span>`));
     const nh=el('div','dx-n');
-    const inp=el('input','input qty-big');inp.type='number';inp.inputMode='decimal';inp.step='any';inp.min='0';inp.placeholder='Số đếm';inp.value=x.dem;inp.id='dx-'+x.code;
+    const inp=el('input','input qty-big');oSo(inp);inp.placeholder='Số đếm';inp.value=x.dem==null?'':x.dem;inp.id='dx-'+x.code;
     const ro=el('div','readout');
     const ve=()=>{const k=dxKq(x);ro.innerHTML=k?('Lệch <b class="tnum">'+(k.lech>0?'+':'')+ktSo(k.lech)+'</b> '+ktPill(DX_KQ[k.kq][0],DX_KQ[k.kq][1])):'<span class="kt-khong">Chưa đếm</span>';dichMan(ro);};
     inp.oninput=()=>{x.dem=inp.value.trim();dxLuuNhap();ve();veTom();};
