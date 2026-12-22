@@ -344,6 +344,7 @@ const MAU = [
   { re: /receipts\.unshift\((?:rec\)|Object\.assign\(rec,)/, mo: false, vi: 'Dòng nhập kho hiện hai lần khi đồng bộ nền về trước — thêm qua rcThem() (sửa 22/12, bản 2212-02)' },
   { re: /async function clGuiKT/, mo: false, canTruoc: 'can.filter(gtBiTra)', vi: 'Hộp hỏi gửi giải trình gọi nhầm dòng bị trả lại là dòng chưa giải trình (sửa 22/12, bản 2212-02)' },
   { re: /let shiftEntry=null;/, mo: false, canTruoc: 'function caGiu()', vi: 'Bàn giao ca báo "Đã tự lưu" mà số chỉ nằm trong RAM — thoát app là mất (sửa 22/12, bản 2212-02)' },
+  { re: /\(\?<[=!]/, mo: false, vi: 'Biểu thức lookbehind làm trắng app trên iPhone iOS dưới 16.4 — Node không bắt được (chặn 22/12, bản 2212-03)' },
   { tep: 'vercel.json', re: /"crons"/, mo: false, canTruoc: 'X-Content-Type-Options', vi: 'Thiếu header bảo vệ nosniff / X-Frame-Options (sửa 26/11, bản 2611-01)' },
 ];
 function kiemTaiPhat() {
@@ -378,8 +379,8 @@ function kiemXetGiaiTrinh() {
   let sai = [];
   try {
     const X = vm.createContext({});
-    vm.runInContext("const L=s=>s,DATA={warehouses:[]},_bangLoi=[];let closings=[],submissions=[],receipts=[],trReqs=[];\n" + ['function whName(', 'function periodVN(', 'function kySau(', 'function kyTruoc(', 'function fmtSL(', 'function _kdau(', 'const GT_LY=', 'const GT_COT=', 'const GT_DVT=', 'function gtDvt(', 'function gtLy(', 'function gtSach(', 'function gtSo(', 'function gtNgayVN(', 'function gtPhan(', 'function gtTong(', 'function gtCon(', 'function gtDu(', 'function gtTach('].map(lay).join('\n') + src.slice(tu, den)
-      + `;globalThis.xet=(gt,cl,ten,dvt,ky,them)=>{trReqs=them&&them.req||[];const k={plant:'1',sloc:'2',period:ky||'2026-12'},d={id:'a',code:'99',nhom:'',ten:ten||'Bột mì',dvt:dvt||'KG',cl,gt,td:5,nhap:0,dc:0,h0:0,xb:20};
+    vm.runInContext("const L=s=>s,DATA={warehouses:[]},_bangLoi=[],isScoped=()=>false,CL_NHAN_BS=['Chấp nhận khi có chứng từ','Trả BP – giải trình lại'];let closings=[],submissions=[],receipts=[],trReqs=[];\n" + ['function whName(', 'function periodVN(', 'function kySau(', 'function kyTruoc(', 'function fmtSL(', 'function _kdau(', 'const GT_LY=', 'const GT_COT=', 'const GT_DVT=', 'function gtDvt(', 'function gtLy(', 'function gtSach(', 'function gtSo(', 'function gtNgayVN(', 'function gtPhan(', 'function gtTong(', 'function gtCon(', 'function gtDu(', 'function gtTach(', 'function gtBiTra('].map(lay).join('\n') + src.slice(tu, den)
+      + `;globalThis.xet=(gt,cl,ten,dvt,ky,them)=>{trReqs=them&&them.req||[];const k={plant:'1',sloc:'2',period:ky||'2026-12'},d={id:'a',code:'99',nhom:'',ten:ten||'Bột mì',dvt:dvt||'KG',cl,gt,td:5,nhap:0,dc:0,h0:0,xb:20,nhan:them&&them.tra?CL_NHAN_BS[1]:'',yc:'ảnh bill',chotT:them&&them.tra?9:0,gtT:1};
         const bc=xBangChung(k);if(them&&them.thieu)bc.thieu=['receipts'];return [clXet(k,d,[d,{code:'77',cl:3,ten:'X'}],bc).nhan,gtKQ(k,d,{ds:[d,{code:'77',cl:3,ten:'X'}],ct:them&&them.ct?[{dong_id:'a'}]:[]},bc).lop];};`, X);
     const CN = 'Chấp nhận', CT = 'Chấp nhận khi có chứng từ', TRA = 'Trả BP – giải trình lại', DC = 'Đã chuyển cho kho khác: 3 kg · kho: Y (3-4) · ngày: 01/12/2026';
     const req = [{ id: 'DC-1', status: 'Đã duyệt', period: '2026-12', fromPlant: '1', fromSloc: '2', toPlant: '3', toSloc: '4', items: { 99: { qtyReq: 3, qtyOk: 3 } } }];
@@ -389,6 +390,7 @@ function kiemXetGiaiTrinh() {
       [['Nhầm với mã hàng khác: 3 kg · mã: 77 X', -3], CN, 'ok'], [['Nhầm với mã hàng khác: 3 kg · mã: 77 X', 3], null, 'ct'],
       [['Số trên sổ chưa đúng: Tồn đầu đúng là 2 kg (sổ ghi 5)', -3], 'KT xử lý', ''],
       [['Kiểm kê đếm sót hoặc ghi nhầm: 3 kg · ghi: sót kho lạnh', -3], 'Không chấp nhận – đền hàng', 'no'], [['Kiểm kê đếm sót hoặc ghi nhầm: 3 kg · ghi: sót kho lạnh', -3, 0, 0, '2026-11'], CN, 'ok'],
+      [[DC, -10, 0, 0, 0, { ct: 1 }], CT, 'ct'], [['Số trên sổ chưa đúng: Tồn đầu đúng là 4 kg (sổ ghi 5)', -10], 'KT xử lý', 'ct'], [['Đã bán nhưng chưa có số bán: 3 kg · ghi: POS lỗi', -3, 0, 0, 0, { tra: 1 }], CN, 'no'],
       [['k nhập, kt lại', -3], 'KT xử lý', ''], [['Xả vòi bia: 3 lít', -3, 'Bia tươi', 'LIT', 0, { thieu: 1 }], CN, '']]
       .forEach(([a, nhan, lop]) => { const r = X.xet(...a); if (r[0] !== nhan || r[1] !== lop) sai.push('"' + String(a[0]).slice(0, 40) + '" ' + a[1] + ' → ' + r.join(' / ') + ' (đúng: ' + nhan + ' / ' + lop + ')'); });
   } catch (e) { sai = ['không chạy được: ' + e.message]; }
