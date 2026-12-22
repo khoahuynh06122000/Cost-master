@@ -5609,7 +5609,7 @@ function manHienTai(){try{return (activeTab||'dang_nhap')+(hubOpen&&activeTab&&h
 /* 26/11/2026: không ghi vào sổ lỗi những thứ KHÔNG phải lỗi app — bot cảnh báo chỉ nên thấy lỗi thật.
    · "Script error." = lỗi của script khác nguồn (tiện ích trình duyệt, Google Dịch…), trình duyệt giấu hết chi tiết.
    · Hộp báo chặn ĐÚNG LUẬT nghiệp vụ / báo mất mạng: người dùng thấy là đủ, không phải sự cố. */
-const LOI_KHONG_GHI=/^(Phiếu đã quá hạn duyệt 48 giờ|Phiếu này đã có rồi|Sổ đã có dòng của phiếu này|Kho đang kiểm kê|Dữ liệu chưa được đưa lên hệ thống do mạng)/;
+const LOI_KHONG_GHI=/^(Phiếu đã quá hạn duyệt 48 giờ|Phiếu này đã có rồi|Sổ đã có dòng của phiếu này|Kho đang kiểm kê|Dữ liệu chưa được đưa lên hệ thống do mạng|Chưa có gì mới|Còn dòng ghi dở|File giá quá lớn|Chưa nạp file hàng 0đ)/;
 function ghiLoiApp(loai,thongDiep,ma,chiTiet){
   try{
     const td=cheLoi(thongDiep,300);if(!td)return;

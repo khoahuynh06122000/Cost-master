@@ -334,6 +334,7 @@ const MAU = [
   { re: /\.type='number'|<input[^>\n]*type=\"number\"/, mo: false, vi: 'Ô số type=number làm mất số gõ kiểu 12.500.000 — ô tiền dùng oTien(), ô số lượng dùng oSo() (sửa 22/12, bản 2212-02)' },
   { re: /async function ttTai\(\)\{/, mo: false, canTruoc: 'if(!_tt.sua)', vi: 'Thẻ trích trước tải lại từ agent đè mất số vé đang gõ (sửa 22/12, bản 2212-02)' },
   { re: /errBox\([^\n]{0,60}\[\([a-z.]*(?:&&[a-z_.]*)?loi\)\|\||errBox\([^\n]{0,200}dd\.slice\(0,6\)\.map\(d=>d\.ten/, mo: false, vi: 'Hộp báo nhét thẳng tên hàng / câu lỗi của agent vào HTML — tên có dấu < làm vỡ hộp, phải escHtml (sửa 22/12, bản 2212-02)' },
+  { re: /const LOI_KHONG_GHI=(?![^\n]*Còn dòng ghi dở)/, mo: false, vi: 'Hộp nhắc đúng luật (còn dòng ghi dở, chưa nạp file 0đ…) bị ghi thành lỗi app (sửa 22/12, bản 2212-02)' },
   { tep: 'vercel.json', re: /"crons"/, mo: false, canTruoc: 'X-Content-Type-Options', vi: 'Thiếu header bảo vệ nosniff / X-Frame-Options (sửa 26/11, bản 2611-01)' },
 ];
 function kiemTaiPhat() {
