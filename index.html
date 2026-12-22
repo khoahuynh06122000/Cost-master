@@ -8073,7 +8073,7 @@ const VC_IC={
   ca:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'};
 /* html và body cùng đặt height:100% + overflow-x:hidden nên phần cuộn là BODY, window.scrollTo(0,0) không ăn → mở màn mới bị rơi
    giữa trang. Gom về một chỗ: lệnh về đầu trang phải kéo cả body (22/12/2026). */
-(function(){const goc=window.scrollTo.bind(window);window.scrollTo=function(){goc.apply(null,arguments);if(arguments[0]===0&&arguments[1]===0&&document.body)document.body.scrollTop=0;};})();
+(function(){const goc=window.scrollTo.bind(window);window.scrollTo=function(){goc.apply(null,arguments);const a=arguments[0],b=document.body;if(!b)return;if(a&&typeof a==='object'){if(a.top===0)b.scrollTo(a);}else if(a===0&&arguments[1]===0)b.scrollTop=0;};})();
 /* ===== Ô SỐ LƯỢNG (22/12/2026) =====
    type="number" trên trình duyệt để tiếng Anh NUỐT dấu phẩy: gõ 12,5 thành 125, không báo gì; lại nhận cả số âm. Mọi ô số lượng
    dùng type="text" + data-so, chữ gõ vào được chuẩn hoá tại đây trước khi màn hình đọc: phẩy = chấm = thập phân, chỉ giữ chữ số,

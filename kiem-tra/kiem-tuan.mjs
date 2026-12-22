@@ -327,7 +327,7 @@ const MAU = [
   { tep: 'api/push-send.js', re: /Array\.isArray\(b\.subs\)/, mo: false, canTruoc: "vai !== 'admin'", vi: 'Cổng thông báo đẩy cho mọi tài khoản gửi danh sách máy tuỳ ý — bắn thông báo giả tới cả công ty (sửa 18/12, bản 1812-04)' },
   { re: /async function pushToWh[\s\S]{0,800}?from\('push_subs'\)/, mo: false, vi: 'App tự đọc push_subs rồi gửi danh sách máy — phải để máy chủ tra theo kho (sửa 18/12, bản 1812-04)' },
   { re: /if\(it\.loai==='sua'\)\{/, mo: false, canTruoc: 'it.nGoc!=null&&it.goc', vi: 'Bản bổ sung chờ gửi (mất mạng) ghi đè phần bổ sung máy khác vừa lưu (sửa 18/12, bản 1812-04)' },
-  { re: /function vcDi\(tab,hub,tabDash\)\{/, mo: false, canTruoc: 'document.body.scrollTop=0', vi: 'Mở màn mới trên điện thoại rơi giữa trang — phần cuộn là body, window.scrollTo không ăn (sửa 22/12, bản 2212-01)' },
+  { re: /function vcDi\(tab,hub,tabDash\)\{/, mo: false, canTruoc: 'b.scrollTop=0', vi: 'Mở màn mới trên điện thoại rơi giữa trang — phần cuộn là body, window.scrollTo không ăn (sửa 22/12, bản 2212-01)' },
   { re: /"Tất cả":"Everyone"/, mo: false, vi: 'Bản tiếng Anh dịch nút lọc "Tất cả" thành "Everyone" (sửa 22/12, bản 2212-01)' },
   { re: /type='number'[^\n]{0,60}step='any'|type="number" step="any"/, mo: false, vi: 'Ô số lượng type=number nuốt dấu phẩy: 12,5 thành 125 — dùng oSo() / data-so (sửa 22/12, bản 2212-01)' },
   { re: /receipts\.unshift\(rec\);learnMaterials[^\n]*\n(?:[^\n]*\n){0,7}\s*dbIns\('receipts'/, mo: false, vi: 'Nhận hàng từ kho tổng báo "Đã thêm" và xoá số trước khi máy chủ nhận (sửa 22/12, bản 2212-01)' },
@@ -339,6 +339,7 @@ const MAU = [
   { re: /filter\(x=>x\.k==='dc_di'&&/, mo: false, vi: 'Điều chuyển theo giải trình của dòng dư lấy sai ngày (đọc nhầm mã kho thành ngày) (sửa 22/12, bản 2212-02)' },
   { re: /p\.tt==='Đã duyệt'&&!p\.huy\)\.slice\(0,12\)/, mo: false, vi: 'Gợi ý phiếu chuyển chỉ xét 12 phiếu — phiếu đã vào sổ bị gợi là sổ chưa có (sửa 22/12, bản 2212-02)' },
   { re: /doiGT\('cot',se\.value\);F\.veTong\(\)/, mo: false, vi: 'Ô số đúng của cột Điều chuyển không gõ được số âm trên iPhone (sửa 22/12, bản 2212-02)' },
+  { re: /window\.scrollTo=function\(\)\{/, mo: false, canTruoc: 'if(a.top===0)b.scrollTo(a)', vi: 'Nút Lên đầu trang bấm không chạy — phần cuộn là body (sửa 22/12, bản 2212-02)' },
   { tep: 'vercel.json', re: /"crons"/, mo: false, canTruoc: 'X-Content-Type-Options', vi: 'Thiếu header bảo vệ nosniff / X-Frame-Options (sửa 26/11, bản 2611-01)' },
 ];
 function kiemTaiPhat() {
