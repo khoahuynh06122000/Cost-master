@@ -11778,7 +11778,7 @@ function xllCard(p,s,loc){
     const tl=el('div');tl.innerHTML='<span class="ct"></span><div class="cs"></div>';
     tl.firstChild.textContent='⛔ '+L('Lệch SAP − kiểm kê cần xử lý');
     tl.lastChild.textContent=L('Kỳ')+' '+periodVN(all[0].period)+' · '+whName(p,s);
-    const bd=el('span','xll-b '+(nMo?'red':'ok'));bd.textContent=nMo?(nMo+' '+L('chưa có phương án')):(all.length+' '+L('dòng'));
+    const bd=el('span','xll-b '+(nMo?'red':'ok'));bd.textContent=loc?(all.filter(loc).length+' '+L('dòng')):nMo?(nMo+' '+L('chưa có phương án')):(all.length+' '+L('dòng'));
     hd.appendChild(tl);hd.appendChild(bd);c.appendChild(hd);
     const nt=el('div','xll-note');
     nt.textContent=L('Kế toán không chấp nhận giải trình nên không xuất chi phí phần lệch này. Bộ phận ghi đề xuất / chốt phương án xử lý cho từng dòng')
@@ -13785,11 +13785,11 @@ async function clLuuBS(k,d,txt,btn){
   toast(L('Đã gửi bổ sung — chờ kế toán xác nhận'));renderView();
 }
 async function clGuiKT(k,o,btn){
-  const can=clCanGT(o.ds),thieu=can.filter(d=>!gtXong(d)).length;
+  const can=clCanGT(o.ds),thieu=can.filter(d=>!gtXong(d)).length,tra=can.filter(gtBiTra).length,trong=thieu-tra;
   const dd=_gtKho===k.id?can.filter(d=>_gtNhap[d.id]):[];
   if(dd.length){errBox('Còn dòng ghi dở',[L('Các dòng này đã điền nhưng chưa bấm Lưu:')].concat(dd.slice(0,6).map(d=>escHtml(d.ten||d.nhom))));_gtMo=dd[0].id;renderView();return;}
   const kct=can.filter(d=>!o.ct.some(c=>c.dong_id===d.id)&&(gtTach(d.gt)||[]).some(x=>(gtLy(x.k)||{}).ct)).length;
-  if(!confirm((thieu?(thieu+' '+L('dòng chưa có giải trình — kế toán sẽ trả lại các dòng này.')+'\n\n'):'')+(kct?(kct+' '+L('dòng chưa kèm chứng từ — kế toán có thể yêu cầu bổ sung.')+'\n\n'):'')
+  if(!confirm((tra?(tra+' '+L('dòng kế toán trả lại mà chưa bổ sung gì — gửi lại sẽ bị trả tiếp.')+'\n\n'):'')+(trong?(trong+' '+L('dòng chưa có giải trình — kế toán sẽ trả lại các dòng này.')+'\n\n'):'')+(kct?(kct+' '+L('dòng chưa kèm chứng từ — kế toán có thể yêu cầu bổ sung.')+'\n\n'):'')
     +L('Gửi giải trình chênh lệch cho kế toán? Gửi xong không sửa được nữa.')+'\n'+whName(k.plant,k.sloc)+' · '+L('kỳ')+' '+periodVN(k.period)))return;
   if(!mangOK){errBox('Chưa gửi được',[L('Cần có mạng để gửi — kết nối mạng rồi bấm lại.')]);return;}
   if(btn)btn.disabled=true;const now=new Date().toISOString();

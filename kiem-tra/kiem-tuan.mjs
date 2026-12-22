@@ -342,6 +342,7 @@ const MAU = [
   { re: /window\.scrollTo=function\(\)\{/, mo: false, canTruoc: 'if(a.top===0)b.scrollTo(a)', vi: 'Nút Lên đầu trang bấm không chạy — phần cuộn là body (sửa 22/12, bản 2212-02)' },
   { re: /c\.onclick=\(\)=>\{ta\.value=g;/, mo: false, vi: 'Nút gợi ý phương án xoá mất chữ bộ phận đang gõ (sửa 22/12, bản 2212-02)' },
   { re: /receipts\.unshift\((?:rec\)|Object\.assign\(rec,)/, mo: false, vi: 'Dòng nhập kho hiện hai lần khi đồng bộ nền về trước — thêm qua rcThem() (sửa 22/12, bản 2212-02)' },
+  { re: /async function clGuiKT/, mo: false, canTruoc: 'can.filter(gtBiTra)', vi: 'Hộp hỏi gửi giải trình gọi nhầm dòng bị trả lại là dòng chưa giải trình (sửa 22/12, bản 2212-02)' },
   { tep: 'vercel.json', re: /"crons"/, mo: false, canTruoc: 'X-Content-Type-Options', vi: 'Thiếu header bảo vệ nosniff / X-Frame-Options (sửa 26/11, bản 2611-01)' },
 ];
 function kiemTaiPhat() {
