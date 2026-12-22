@@ -345,6 +345,7 @@ const MAU = [
   { re: /async function clGuiKT/, mo: false, canTruoc: 'can.filter(gtBiTra)', vi: 'Hộp hỏi gửi giải trình gọi nhầm dòng bị trả lại là dòng chưa giải trình (sửa 22/12, bản 2212-02)' },
   { re: /let shiftEntry=null;/, mo: false, canTruoc: 'function caGiu()', vi: 'Bàn giao ca báo "Đã tự lưu" mà số chỉ nằm trong RAM — thoát app là mất (sửa 22/12, bản 2212-02)' },
   { re: /\(\?<[=!]/, mo: false, vi: 'Biểu thức lookbehind làm trắng app trên iPhone iOS dưới 16.4 — Node không bắt được (chặn 22/12, bản 2212-03)' },
+  { re: /if\(d\.pl\|\|!x\.phan_loai/, mo: false, vi: 'Áp đề xuất cho dòng bộ phận giải trình lại vẫn giữ phân loại / điều chuyển cũ (sửa 22/12, bản 2212-03)' },
   { tep: 'vercel.json', re: /"crons"/, mo: false, canTruoc: 'X-Content-Type-Options', vi: 'Thiếu header bảo vệ nosniff / X-Frame-Options (sửa 26/11, bản 2611-01)' },
 ];
 function kiemTaiPhat() {
