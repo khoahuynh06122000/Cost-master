@@ -17968,7 +17968,7 @@ function dcNhapKho(v){
   thanhSo.appendChild(ro);thanhSo.appendChild(row2);
   formWrap.appendChild(thanhSo);
   thanhSo.hidden=true;   // chưa chọn mã thì không chiếm chỗ
-  addBtn.onclick=()=>{if(!chosen){toast('Chưa chọn mã hàng — bấm một mã trong danh sách');return;}if(!iQty.value||Number(iQty.value)<=0){toast('Nhập số lượng hợp lệ');return;}
+  addBtn.onclick=async()=>{if(!chosen){toast('Chưa chọn mã hàng — bấm một mã trong danh sách');return;}if(!iQty.value||Number(iQty.value)<=0){toast('Nhập số lượng hợp lệ');return;}
     if(!masterByCode[chosen.code]){errBox('Mã không có trong master data',['Mã <b>'+chosen.code+'</b> không còn trong danh mục tổng — không ghi được.','Tải lại trang rồi chọn lại mã.'],'Mã: '+chosen.code);return;}
     /* Mã lấy từ master data mà kho chưa có: thêm vào DANH MỤC KHO (plant_materials).
        Chỉ mở rộng danh mục của kho, KHÔNG tạo mã mới trong master data. */
@@ -17982,16 +17982,20 @@ function dcNhapKho(v){
        dbIns('plant_materials',_pmRow,()=>outboxThem({loai:'pm',id:'PM|'+_pmRow.plant_code+'|'+_pmRow.code,row:_pmRow}));
        log('Thêm mã vào danh mục kho (nhập kho)',chosen.code+' · '+chosen.name+' → '+plantName(pl));}}
     const rec={id:uid('NK'),plant:plantSel.value,sloc:slocSel.value,code:chosen.code,name:chosen.name,uom:chosen.uom,qty:Number(iQty.value),date:iDate.value,period:_ky,note:iNote.value||'',by:session.name,time:now()};
-    receipts.unshift(rec);learnMaterials([{code:rec.code,name:rec.name,uom:rec.uom}]);
-    /* Máy chủ từ chối thì GỠ dòng khỏi danh sách trên máy — để lại là BP tưởng đã lưu. */
+    /* Chờ máy chủ nhận rồi mới báo "Đã thêm" + xoá ô số (22/12/2026). Máy chủ từ chối thì giữ nguyên mã và số vừa gõ để bấm lại. */
     /* Mất mạng: dòng ở lại danh sách (đánh dấu "chờ gửi"), có mạng app tự gửi — không bắt
        nhập lại (22/10/2026). Máy chủ từ chối thật thì vẫn gỡ dòng như cũ. */
     const _rRow={id:rec.id,plant_code:rec.plant,sloc_code:rec.sloc,code:rec.code,name:rec.name,uom:rec.uom,qty:rec.qty,date:rec.date,period:rec.period,note:rec.note,created_by:rec.by};
-    dbIns('receipts',_rRow,()=>outboxThem({loai:'nhap',id:rec.id,row:_rRow,rec:Object.assign({},rec)}))
-      .then(kq=>{if(kq&&kq.hangdoi){rec._choGui=true;toast(L('Đã lưu trên máy — có mạng app tự đưa lên hệ thống'));renderList();return;}
-        if(kq&&kq.ok===false){receipts=receipts.filter(x=>x!==rec);renderList();}});
-    log('Nhận hàng từ kho tổng',`${chosen.name} · ${rec.qty} ${chosen.uom} · ${whName(rec.plant,rec.sloc)} · kỳ ${periodVN(rec.period)}`);
-    toast(_ky!==perSel.value?L('Đã thêm nhập kho '+chosen.code+' vào kỳ '+periodVN(_ky)):('Đã thêm nhập kho '+chosen.code));iMat.value='';chosen=null;iQty.value='';nkMo={};vePick();updRead();renderList();};
+    const _ma=chosen;addBtn.disabled=true;addBtn.textContent=L('Đang lưu…');let kq;
+    try{kq=await dbIns('receipts',_rRow,()=>outboxThem({loai:'nhap',id:rec.id,row:_rRow,rec:Object.assign({},rec)}));}
+    catch(e){kq={ok:false};errBox('Không lưu được nhập kho lên máy chủ',['Dữ liệu vừa nhập <b>CHƯA</b> lên máy chủ. Số vừa gõ vẫn còn trên màn hình, thử lại.'],String(e&&e.message||e));}
+    finally{addBtn.disabled=false;addBtn.textContent=L('+ Thêm dòng');}
+    if(!kq||(kq.ok===false&&!kq.hangdoi))return;
+    if(kq.hangdoi)rec._choGui=true;
+    receipts.unshift(rec);learnMaterials([{code:rec.code,name:rec.name,uom:rec.uom}]);
+    log('Nhận hàng từ kho tổng',`${rec.name} · ${rec.qty} ${rec.uom} · ${whName(rec.plant,rec.sloc)} · kỳ ${periodVN(rec.period)}`);
+    toast(kq.hangdoi?L('Đã lưu trên máy — có mạng app tự đưa lên hệ thống'):_ky!==perSel.value?L('Đã thêm nhập kho '+rec.code+' vào kỳ '+periodVN(_ky)):L('Đã thêm nhập kho '+rec.code));
+    if(chosen===_ma){iMat.value='';chosen=null;iQty.value='';}nkMo={};vePick();updRead();renderList();};
   // ---- Quét biên bản nhập bằng ảnh (Gemini Vision qua /api/ocr) ----
   function compressImage(file,maxDim=1600,quality=0.8){return new Promise((resolve,reject)=>{const img=new Image();const url=URL.createObjectURL(file);img.onload=()=>{URL.revokeObjectURL(url);let w=img.naturalWidth,h=img.naturalHeight;if(Math.max(w,h)>maxDim){const s=maxDim/Math.max(w,h);w=Math.round(w*s);h=Math.round(h*s);}const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);resolve(cv.toDataURL('image/jpeg',quality));};img.onerror=reject;img.src=url;});}
   function findMat(r){const c=(r.code||'').trim();if(c&&masterByCode[c])return masterByCode[c];

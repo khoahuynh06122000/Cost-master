@@ -330,6 +330,7 @@ const MAU = [
   { re: /function vcDi\(tab,hub,tabDash\)\{/, mo: false, canTruoc: 'document.body.scrollTop=0', vi: 'Mở màn mới trên điện thoại rơi giữa trang — phần cuộn là body, window.scrollTo không ăn (sửa 22/12, bản 2212-01)' },
   { re: /"Tất cả":"Everyone"/, mo: false, vi: 'Bản tiếng Anh dịch nút lọc "Tất cả" thành "Everyone" (sửa 22/12, bản 2212-01)' },
   { re: /type='number'[^\n]{0,60}step='any'|type="number" step="any"/, mo: false, vi: 'Ô số lượng type=number nuốt dấu phẩy: 12,5 thành 125 — dùng oSo() / data-so (sửa 22/12, bản 2212-01)' },
+  { re: /receipts\.unshift\(rec\);learnMaterials[^\n]*\n(?:[^\n]*\n){0,7}\s*dbIns\('receipts'/, mo: false, vi: 'Nhận hàng từ kho tổng báo "Đã thêm" và xoá số trước khi máy chủ nhận (sửa 22/12, bản 2212-01)' },
   { tep: 'vercel.json', re: /"crons"/, mo: false, canTruoc: 'X-Content-Type-Options', vi: 'Thiếu header bảo vệ nosniff / X-Frame-Options (sửa 26/11, bản 2611-01)' },
 ];
 function kiemTaiPhat() {
