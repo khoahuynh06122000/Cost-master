@@ -17485,6 +17485,9 @@ function nkPhanLoai(dong,dsCo,plant,sloc){
    không hiện), nút quét ảnh giữ như cũ, không có khung đối chiếu. Mở cho mọi người: đặt SAP_THU=false. */
 const SAP_THU=false;   /* Khoa 25/11/2026: mở số nhập kho SAP cho mọi người */
 function sapMo(){return !SAP_THU||!!(session&&session.role==='admin');}
+/* Thêm dòng nhập vào danh sách trên máy sau khi máy chủ nhận. Đồng bộ nền có thể đã kéo đúng dòng đó về trong lúc chờ → thay, không thêm
+   lần hai (22/12/2026). */
+function rcThem(rec){receipts=[rec].concat((receipts||[]).filter(x=>x.id!==rec.id));}
 function sapLocThu(){if(!sapMo())receipts=(receipts||[]).filter(r=>!r.sapCt);}
 /* Agent SAP đẩy số nhập của MỌI kho trên app lúc 17h hằng ngày (23/11/2026) → khi mở SAP thì kho nào cũng ở chế độ đối chiếu,
    kể cả hôm kho chưa có dòng SAP nào (trước đây xét 45 ngày gần nhất → BP quét trước 17h ở kho mới về hàng lần đầu bị cộng 2 lần). */
@@ -17568,7 +17571,7 @@ async function dcnGhiNhap(it,xong){
   const row={id:rec.id,plant_code:p,sloc_code:s,code:rec.code,name:rec.name,uom:rec.uom,qty:rec.qty,date:d,period:ky,note:rec.note,created_by:rec.by};
   const kq=await dbIns('receipts',row);
   if(!kq||kq.ok===false)return;
-  receipts.unshift(rec);
+  rcThem(rec);
   log('Ghi nhập kho ngoài SAP (đối chiếu)',it.code+' · '+rec.qty+' · '+whName(p,s));
   await dcnDoiTT(Object.assign({},it),'xong',null);
   toast(L('Đã ghi vào nhập kho'));xong&&xong();
@@ -18020,7 +18023,7 @@ function dcNhapKho(v){
     finally{addBtn.disabled=false;addBtn.textContent=L('+ Thêm dòng');}
     if(!kq||(kq.ok===false&&!kq.hangdoi))return;
     if(kq.hangdoi)rec._choGui=true;
-    receipts.unshift(rec);learnMaterials([{code:rec.code,name:rec.name,uom:rec.uom}]);
+    rcThem(rec);learnMaterials([{code:rec.code,name:rec.name,uom:rec.uom}]);
     log('Nhận hàng từ kho tổng',`${rec.name} · ${rec.qty} ${rec.uom} · ${whName(rec.plant,rec.sloc)} · kỳ ${periodVN(rec.period)}`);
     toast(kq.hangdoi?L('Đã lưu trên máy — có mạng app tự đưa lên hệ thống'):_ky!==perSel.value?L('Đã thêm nhập kho '+rec.code+' vào kỳ '+periodVN(_ky)):L('Đã thêm nhập kho '+rec.code));
     if(chosen===_ma){iMat.value='';chosen=null;iQty.value='';}nkMo={};vePick();updRead();renderList();};
@@ -18167,14 +18170,14 @@ function dcNhapKho(v){
             if(err&&String(err.code)!=='23505'&&laLoiMang(err)){datMang(false);_cho=true;err=null;}}}
         /* Mất mạng: cất vào máy, có mạng tự gửi — mã dòng suy từ nội dung nên nạp lại file vẫn
            nhận ra "đã có", không nhân đôi (22/10/2026). */
-        if(_cho){outboxThem({loai:'nhap',id:rec.id,row:_rRow,rec:Object.assign({},rec)});receipts.unshift(Object.assign(rec,{_choGui:true}));
+        if(_cho){outboxThem({loai:'nhap',id:rec.id,row:_rRow,rec:Object.assign({},rec)});rcThem(Object.assign(rec,{_choGui:true}));
           if(d.maLa)maLaCho.push(d.code);cho++;continue;}
         if(err){if(String(err.code)==='23505'){
             /* Máy khác vừa nạp đúng dòng này. Cùng số -> đã có; KHÁC số thì nói ra, đừng gộp vào "đã có" (26/10/2026). */
             let _kh=false;try{const q=await sb.from('receipts').select('qty').eq('id',rec.id).limit(1);const ex=q&&q.data&&q.data[0];_kh=!!ex&&Number(ex.qty)!==Number(rec.qty);}catch(e){}
             if(_kh)lechMC.push(rec.code);else trung++;continue;}
           console.error('receipts',err);truot++;continue;}
-        receipts.unshift(rec);if(d.maLa)maLa.push(d.code);else learnMaterials([{code:rec.code,name:rec.name,uom:rec.uom}]);moi++;}
+        rcThem(rec);if(d.maLa)maLa.push(d.code);else learnMaterials([{code:rec.code,name:rec.name,uom:rec.uom}]);moi++;}
       if(thay)for(const d of pl.lech){
         const _p={qty:d.qty};if(d.ngayCu){_p.date=d.date;_p.period=d.period;}if(d.noteMoi!=null)_p.note=d.noteMoi;
         const _dat=()=>{const c=receipts.find(x=>x.id===d.id);if(c)Object.assign(c,_p);};
@@ -18415,9 +18418,9 @@ function dcNhapKho(v){
           note:((iNote.value||'')+' [quét ảnh]'+(m?'':' [mã chờ khai báo]'+tenDeXuatTag(r.ocrName))).trim(),by:session.name,time:now()};
         const _rRow={id:rec.id,plant_code:rec.plant,sloc_code:rec.sloc,code:rec.code,name:rec.name,uom:rec.uom,qty:rec.qty,date:rec.date,period:rec.period,note:rec.note,created_by:rec.by};
         const kq=await dbIns('receipts',_rRow,()=>outboxThem({loai:'nhap',id:rec.id,row:_rRow,rec:Object.assign({},rec)}));
-        if(kq&&kq.hangdoi){receipts.unshift(Object.assign(rec,{_choGui:true}));if(!m)maLaCho.push(rec.code);cho++;continue;}
+        if(kq&&kq.hangdoi){rcThem(Object.assign(rec,{_choGui:true}));if(!m)maLaCho.push(rec.code);cho++;continue;}
         if(kq&&kq.ok===false){truot++;conLai.push({code:rec.code,name:m?m.name:(r.ocrName||rec.code),uom:rec.uom,qty:r.qty,ngay:rec.date.split('-').reverse().join('/')});continue;}
-        receipts.unshift(rec);if(m)learnMaterials([{code:rec.code,name:rec.name,uom:rec.uom}]);else maLaLuu.push(rec.code);luu++;}
+        rcThem(rec);if(m)learnMaterials([{code:rec.code,name:rec.name,uom:rec.uom}]);else maLaLuu.push(rec.code);luu++;}
       if(luu)log('Nhập kho từ ảnh',luu+' dòng · '+whName(plantSel.value,slocSel.value)+' · kỳ '+periodVN(_ky));
       if(cho)log('Nhập kho từ ảnh khi mất mạng',cho+' dòng · '+whName(plantSel.value,slocSel.value)+' — chờ gửi');
       if(maLaCho.length){const _ds=[...new Set(maLaCho)];

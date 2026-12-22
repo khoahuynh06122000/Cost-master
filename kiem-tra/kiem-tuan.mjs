@@ -330,7 +330,7 @@ const MAU = [
   { re: /function vcDi\(tab,hub,tabDash\)\{/, mo: false, canTruoc: 'b.scrollTop=0', vi: 'Mở màn mới trên điện thoại rơi giữa trang — phần cuộn là body, window.scrollTo không ăn (sửa 22/12, bản 2212-01)' },
   { re: /"Tất cả":"Everyone"/, mo: false, vi: 'Bản tiếng Anh dịch nút lọc "Tất cả" thành "Everyone" (sửa 22/12, bản 2212-01)' },
   { re: /type='number'[^\n]{0,60}step='any'|type="number" step="any"/, mo: false, vi: 'Ô số lượng type=number nuốt dấu phẩy: 12,5 thành 125 — dùng oSo() / data-so (sửa 22/12, bản 2212-01)' },
-  { re: /receipts\.unshift\(rec\);learnMaterials[^\n]*\n(?:[^\n]*\n){0,7}\s*dbIns\('receipts'/, mo: false, vi: 'Nhận hàng từ kho tổng báo "Đã thêm" và xoá số trước khi máy chủ nhận (sửa 22/12, bản 2212-01)' },
+  { re: /(?:receipts\.unshift|rcThem)\(rec\);learnMaterials[^\n]*\n(?:[^\n]*\n){0,7}\s*dbIns\('receipts'/, mo: false, vi: 'Nhận hàng từ kho tổng báo "Đã thêm" và xoá số trước khi máy chủ nhận (sửa 22/12, bản 2212-01)' },
   { re: /\.type='number'|<input[^>\n]*type=\"number\"/, mo: false, vi: 'Ô số type=number làm mất số gõ kiểu 12.500.000 — ô tiền dùng oTien(), ô số lượng dùng oSo() (sửa 22/12, bản 2212-02)' },
   { re: /async function ttTai\(\)\{/, mo: false, canTruoc: 'if(!_tt.sua)', vi: 'Thẻ trích trước tải lại từ agent đè mất số vé đang gõ (sửa 22/12, bản 2212-02)' },
   { re: /errBox\([^\n]{0,60}\[\([a-z.]*(?:&&[a-z_.]*)?loi\)\|\||errBox\([^\n]{0,200}dd\.slice\(0,6\)\.map\(d=>d\.ten/, mo: false, vi: 'Hộp báo nhét thẳng tên hàng / câu lỗi của agent vào HTML — tên có dấu < làm vỡ hộp, phải escHtml (sửa 22/12, bản 2212-02)' },
@@ -341,6 +341,7 @@ const MAU = [
   { re: /doiGT\('cot',se\.value\);F\.veTong\(\)/, mo: false, vi: 'Ô số đúng của cột Điều chuyển không gõ được số âm trên iPhone (sửa 22/12, bản 2212-02)' },
   { re: /window\.scrollTo=function\(\)\{/, mo: false, canTruoc: 'if(a.top===0)b.scrollTo(a)', vi: 'Nút Lên đầu trang bấm không chạy — phần cuộn là body (sửa 22/12, bản 2212-02)' },
   { re: /c\.onclick=\(\)=>\{ta\.value=g;/, mo: false, vi: 'Nút gợi ý phương án xoá mất chữ bộ phận đang gõ (sửa 22/12, bản 2212-02)' },
+  { re: /receipts\.unshift\((?:rec\)|Object\.assign\(rec,)/, mo: false, vi: 'Dòng nhập kho hiện hai lần khi đồng bộ nền về trước — thêm qua rcThem() (sửa 22/12, bản 2212-02)' },
   { tep: 'vercel.json', re: /"crons"/, mo: false, canTruoc: 'X-Content-Type-Options', vi: 'Thiếu header bảo vệ nosniff / X-Frame-Options (sửa 26/11, bản 2611-01)' },
 ];
 function kiemTaiPhat() {
