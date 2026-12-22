@@ -332,6 +332,7 @@ const MAU = [
   { re: /type='number'[^\n]{0,60}step='any'|type="number" step="any"/, mo: false, vi: 'Ô số lượng type=number nuốt dấu phẩy: 12,5 thành 125 — dùng oSo() / data-so (sửa 22/12, bản 2212-01)' },
   { re: /receipts\.unshift\(rec\);learnMaterials[^\n]*\n(?:[^\n]*\n){0,7}\s*dbIns\('receipts'/, mo: false, vi: 'Nhận hàng từ kho tổng báo "Đã thêm" và xoá số trước khi máy chủ nhận (sửa 22/12, bản 2212-01)' },
   { re: /\.type='number'|<input[^>\n]*type=\"number\"/, mo: false, vi: 'Ô số type=number làm mất số gõ kiểu 12.500.000 — ô tiền dùng oTien(), ô số lượng dùng oSo() (sửa 22/12, bản 2212-02)' },
+  { re: /async function ttTai\(\)\{/, mo: false, canTruoc: 'if(!_tt.sua)', vi: 'Thẻ trích trước tải lại từ agent đè mất số vé đang gõ (sửa 22/12, bản 2212-02)' },
   { tep: 'vercel.json', re: /"crons"/, mo: false, canTruoc: 'X-Content-Type-Options', vi: 'Thiếu header bảo vệ nosniff / X-Frame-Options (sửa 26/11, bản 2611-01)' },
 ];
 function kiemTaiPhat() {

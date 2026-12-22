@@ -3606,6 +3606,7 @@ function ghiChuMang(dong2){
    chọn, ô tìm, màn xem trước ảnh / Excel. Chỉ hiện/ẩn dòng báo mạng trên màn đếm (22/10/2026). */
 function dangNhapDo(){
   let o=false;try{o=!!ocrPreviewOpen;}catch(e){}
+  if(/^tt_/.test((document.activeElement||{}).id||''))return true;   // đang gõ số vé / doanh thu trích trước
   if(o||!!document.getElementById('countCard')||!!document.querySelector('#kkUpPrev table')||!!document.querySelector('#nkXPrev table'))return true;
   /* Đã chọn mã nhập kho đang gõ số · đang gõ số xin/hủy/chuyển · đang sửa số duyệt (22/10/2026) */
   if(document.querySelector('#view .nk-bar:not([hidden])'))return true;
@@ -9087,15 +9088,16 @@ function renderCuoiThang(v){
 const TT_VE=[['AT04600202','Bếp Beer Plaza'],['AT04603102','Bếp Bốn Mùa'],['AT04600302','Bếp Bharata']];
 const TT_NGOAI=[['AT04601901','Bar Debay — doanh thu ngoài (đã bỏ VAT)']];
 const TT_TK=[['6322710100','Đồ ăn chính'],['6322710200','Đồ ăn phụ'],['6322710300','Đồ uống chính'],['6322710400','Đồ uống phụ'],['6321626200','Khác']];
-let _tt={thang:null,d:null,tai:0,loi:'',ve:{},ngoai:{},hen:null,dangGui:false};
+let _tt={thang:null,d:null,tai:0,loi:'',ve:{},ngoai:{},hen:null,dangGui:false,sua:false,file:null};   // sua: đang có số chưa gửi — tải lại từ agent không được đè
 function ttConMan(){return activeTab==='cuoithang'&&hubOpen&&hubOpen['cuoithang']==='trichtruoc'&&!document.hidden;}
 function ttThangMacDinh(){const d=new Date();if(d.getDate()<26)d.setDate(0);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
 function ttSo(n){return (Math.round(Number(n)||0)).toLocaleString('vi-VN');}
 async function ttTai(){
-  const tk=await _tkAdmin();
-  let r;try{r=await sapAgGoi('/trich-truoc?thang='+encodeURIComponent(_tt.thang),{headers:{'Authorization':'Bearer '+tk},cho:20000});}catch(e){r={st:0,j:{}};}
+  const th=_tt.thang,tk=await _tkAdmin();
+  let r;try{r=await sapAgGoi('/trich-truoc?thang='+encodeURIComponent(th),{headers:{'Authorization':'Bearer '+tk},cho:20000});}catch(e){r={st:0,j:{}};}
+  if(th!==_tt.thang)return;   // đã đổi sang tháng khác trong lúc chờ
   _tt.tai=Date.now();
-  if(r.st===200){_tt.d=r.j;_tt.loi='';const n=r.j.nhap||{};_tt.ve=Object.assign({},n.ve||{});_tt.ngoai=Object.assign({},n.ngoai||{});}
+  if(r.st===200){_tt.d=r.j;_tt.loi='';const n=r.j.nhap||{};if(!_tt.sua){_tt.ve=Object.assign({},n.ve||{});_tt.ngoai=Object.assign({},n.ngoai||{});}}
   else{_tt.d=false;_tt.loi=r.st===404?L('Agent trên máy là bản cũ, chưa có lệnh trích trước — khởi động lại task "KiemKe - Agent day SAP" rồi bấm Tải lại.'):r.st?((r.j&&r.j.loi)||L('Agent trả lỗi')+' '+r.st):'';}
 }
 function ttThe(v){
@@ -9108,7 +9110,8 @@ function ttThe(v){
   const sel=el('select','input');sel.id='ttThang';sel.style.maxWidth='220px';
   for(let i=0;i<6;i++){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);const t=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
     const o=el('option');o.value=t;o.textContent=L('Tháng')+' '+t.slice(5)+'/'+t.slice(0,4);if(t===_tt.thang)o.selected=true;sel.appendChild(o);}
-  sel.onchange=()=>{_tt.thang=sel.value;_tt.d=null;_tt.tai=0;renderView();};row.appendChild(sel);
+  sel.onchange=()=>{if(_tt.sua&&!confirm(L('Số vừa nhập cho tháng này chưa gửi — đổi tháng sẽ bỏ các số đó. Vẫn đổi?'))){sel.value=_tt.thang;return;}
+    _tt.thang=sel.value;_tt.sua=false;_tt.file=null;_tt.d=null;_tt.tai=0;renderView();};row.appendChild(sel);
   const rf=el('button','btn btn-ghost btn-sm','↻ '+L('Tải lại'));rf.type='button';rf.onclick=()=>{_tt.tai=0;_tt.d=null;renderView();};row.appendChild(rf);
   b.appendChild(row);
   if(_tt.d===null||Date.now()-_tt.tai>60000){
@@ -9128,16 +9131,17 @@ function ttThe(v){
     const t=el('span');t.textContent=L(nhan)+' ('+dv+')';w.appendChild(t);
     const i=oTien(el('input','input'));i.id='tt_'+cc;i.value=bo[cc]!=null?Math.round(bo[cc]):'';
     const doc=el('span','cell-sub tnum');const veDoc=()=>{doc.textContent=Number(i.value)>=1000?'= '+ttSo(i.value)+' '+dv:'';};veDoc();
-    i.oninput=()=>{const x=Number(i.value);if(x>0)bo[cc]=x;else delete bo[cc];veDoc();};w.append(i,doc);f.appendChild(w);};
+    i.oninput=()=>{_tt.sua=true;const x=Number(i.value);if(x>0)bo[cc]=x;else delete bo[cc];veDoc();};w.append(i,doc);f.appendChild(w);};
   TT_VE.forEach(([cc,t])=>o(cc,t,_tt.ve,L('số vé')));
   TT_NGOAI.forEach(([cc,t])=>o(cc,t,_tt.ngoai,'đ'));
   b.appendChild(f);
   const gw=el('div');gw.style.cssText='margin-top:12px;display:flex;flex-direction:column;gap:4px;font-size:13px';
   const gl=el('span');gl.textContent=L('File giá bình quân SAP (Giá T…xls) — để trống thì agent dùng file đã có')+': '+((n.gia&&(n.gia+' · '+fmt(n.gia_luc)))||(d.gia||[]).join(', ')||L('chưa có'));gw.appendChild(gl);
-  const gi=el('input','input');gi.type='file';gi.id='ttGia';gi.accept='.xls,.xlsx';gw.appendChild(gi);b.appendChild(gw);
+  const gi=el('input','input');gi.type='file';gi.id='ttGia';gi.accept='.xls,.xlsx';gw.appendChild(gi);
+  const gt=el('span','cell-sub');const veFile=()=>{gt.textContent=_tt.file?'📄 '+L('File giá mới')+': '+_tt.file.name:'';};veFile();gi.onchange=()=>{_tt.file=(gi.files&&gi.files[0])||null;veFile();};gw.appendChild(gt);b.appendChild(gw);
   const bar=el('div','form-row');bar.style.cssText='flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center';
   const go=el('button','btn btn-primary btn-sm','▶ '+L('Chạy trích trước'));go.type='button';go.disabled=!!d.dang||_tt.dangGui;
-  go.onclick=()=>ttChay(gi,go);bar.appendChild(go);
+  go.onclick=()=>ttChay(go);bar.appendChild(go);
   if(n.luc){const s2=el('span','cell-sub');s2.textContent=L('Lần nhập gần nhất')+': '+(n.nguoi||'')+' · '+fmt(n.luc);bar.appendChild(s2);}
   b.appendChild(bar);
   if(d.dang){const x=el('div','note');x.innerHTML='<div></div>';x.firstChild.textContent='⏳ '+L('Agent đang tính trích trước — khoảng 1–2 phút, xong tự hiện kết quả.');b.appendChild(x);
@@ -9147,24 +9151,25 @@ function ttThe(v){
   if(!kq){b.appendChild(el('div','list-hint',L('Tháng này chưa có kết quả trích trước — nhập số vé rồi bấm Chạy.')));return;}
   ttKetQua(b,d,kq,n);
 }
-async function ttChay(gi,btn){
+async function ttChay(btn){
   const ve=Object.entries(_tt.ve).map(([cc,x])=>((TT_VE.find(t=>t[0]===cc)||[cc,cc])[1])+': '+ttSo(x)+' '+L('vé'));
   Object.entries(_tt.ngoai).forEach(([cc,x])=>ve.push(L((TT_NGOAI.find(t=>t[0]===cc)||[cc,cc])[1])+': '+ttSo(x)+' đ'));
   const thieu=TT_VE.filter(([cc])=>!_tt.ve[cc]).map(t=>t[1]);
   const msg=L('Chạy trích trước tháng')+' '+_tt.thang.slice(5)+'/'+_tt.thang.slice(0,4)+'?\n'+(ve.length?ve.join('\n'):L('Chưa nhập số vé buffet'))
     +(thieu.length?'\n\n⚠ '+L('Chưa nhập vé')+': '+thieu.join(', ')+' — '+L('bếp đó sẽ không có chi phí buffet.'):'')
-    +(gi.files&&gi.files[0]?'\n'+L('File giá mới')+': '+gi.files[0].name:'');
+    +(_tt.file?'\n'+L('File giá mới')+': '+_tt.file.name:'');
   if(!confirm(msg))return;
   btn.disabled=true;_tt.dangGui=true;
   try{
     const body={thang:_tt.thang,ve:_tt.ve,ngoai:_tt.ngoai};
-    const fl=gi.files&&gi.files[0];
-    if(fl){if(fl.size>15e6){errBox(L('File giá quá lớn'),[L('Chọn đúng file Giá xuất từ SAP (thường dưới 10 MB).')]);return;}
+    const fl=_tt.file;
+    if(fl){if(fl.size>15e6){_tt.file=null;errBox(L('File giá quá lớn'),[L('Chọn đúng file Giá xuất từ SAP (thường dưới 10 MB).')]);return;}
       body.gia_ten=fl.name;body.gia_b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>no(r.error);r.readAsDataURL(fl);});}
     const tk=await _tkAdmin();
     let r;try{r=await sapAgGoi('/trich-truoc',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tk},body:JSON.stringify(body),cho:60000});}catch(e){r={st:0,j:{}};}
     if(r.st!==200){errBox(L('Chưa ra lệnh trích trước được'),[(r.j&&r.j.loi)||L('Không gọi được agent trên máy này — mở app trên PC có agent rồi thử lại.')]);return;}
     log('Ra lệnh trích trước','tháng '+_tt.thang+' · vé '+JSON.stringify(_tt.ve)+(fl?' · file giá '+fl.name:''));
+    _tt.sua=false;_tt.file=null;
     toast(L('Agent đã nhận lệnh — đang tính trích trước'));
     ttTheoDoi();
   }catch(e){errBox(L('Lỗi khi gửi lệnh trích trước'),[L('Đọc file giá hoặc gửi lệnh bị lỗi — chọn lại file rồi thử lại.')],String(e&&e.message||e));}
