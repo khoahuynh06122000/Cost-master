@@ -327,6 +327,7 @@ const MAU = [
   { tep: 'api/push-send.js', re: /Array\.isArray\(b\.subs\)/, mo: false, canTruoc: "vai !== 'admin'", vi: 'Cổng thông báo đẩy cho mọi tài khoản gửi danh sách máy tuỳ ý — bắn thông báo giả tới cả công ty (sửa 18/12, bản 1812-04)' },
   { re: /async function pushToWh[\s\S]{0,800}?from\('push_subs'\)/, mo: false, vi: 'App tự đọc push_subs rồi gửi danh sách máy — phải để máy chủ tra theo kho (sửa 18/12, bản 1812-04)' },
   { re: /if\(it\.loai==='sua'\)\{/, mo: false, canTruoc: 'it.nGoc!=null&&it.goc', vi: 'Bản bổ sung chờ gửi (mất mạng) ghi đè phần bổ sung máy khác vừa lưu (sửa 18/12, bản 1812-04)' },
+  { re: /function vcDi\(tab,hub,tabDash\)\{/, mo: false, canTruoc: 'document.body.scrollTop=0', vi: 'Mở màn mới trên điện thoại rơi giữa trang — phần cuộn là body, window.scrollTo không ăn (sửa 22/12, bản 2212-01)' },
   { tep: 'vercel.json', re: /"crons"/, mo: false, canTruoc: 'X-Content-Type-Options', vi: 'Thiếu header bảo vệ nosniff / X-Frame-Options (sửa 26/11, bản 2611-01)' },
 ];
 function kiemTaiPhat() {

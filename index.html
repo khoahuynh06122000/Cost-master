@@ -8070,6 +8070,9 @@ const VC_IC={
   cl:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
   ma:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg>',
   ca:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'};
+/* html và body cùng đặt height:100% + overflow-x:hidden nên phần cuộn là BODY, window.scrollTo(0,0) không ăn → mở màn mới bị rơi
+   giữa trang. Gom về một chỗ: lệnh về đầu trang phải kéo cả body (22/12/2026). */
+(function(){const goc=window.scrollTo.bind(window);window.scrollTo=function(){goc.apply(null,arguments);if(arguments[0]===0&&arguments[1]===0&&document.body)document.body.scrollTop=0;};})();
 function vcDi(tab,hub,tabDash){const tabs=(ROLES[session.role]||{}).tabs||[];if(tabs.indexOf(tab)<0)return;
   activeTab=tab;hubOpen=hubOpen||{};if(hub){hubOpen[tab]=hub;if(tabDash)hubOpen[tabDash]=hub;}clMo=null;renderNav();renderView();window.scrollTo(0,0);}
 function vcConGio(ms){const h=Math.round(ms/3600e3);if(ms<=0)return 'quá hạn';return h<1?'dưới 1 giờ':(h<48?'còn '+h+' giờ':'còn '+Math.round(h/24)+' ngày');}
@@ -12413,7 +12416,7 @@ function clMan(v,id){
   const k=clKho.find(x=>x.id===id);
   const top=el('div','form-row');top.style.cssText='margin:6px 0 12px;flex-wrap:wrap';
   const back=el('button','btn btn-ghost btn-sm');back.type='button';back.textContent='← '+(isViewer()?L('Danh sách kho'):L('Về Kiểm kê'));
-  back.onclick=()=>{clMo=null;renderView();};top.appendChild(back);v.appendChild(top);
+  back.onclick=()=>{clMo=null;renderView();window.scrollTo(0,0);};top.appendChild(back);v.appendChild(top);
   if(!k){v.appendChild(el('div','note','<div>'+escHtml(L('Không tìm thấy bảng chênh lệch này — có thể đã được thay bằng bản mới. Tải lại app.'))+'</div>'));return;}
   const hd=el('div','card cl-hd');const hb=el('div','card-b');hd.appendChild(hb);v.appendChild(hd);
   const h1=el('div','cl-h1');h1.textContent=whName(k.plant,k.sloc);hb.appendChild(h1);
