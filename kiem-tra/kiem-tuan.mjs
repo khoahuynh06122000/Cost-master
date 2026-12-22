@@ -338,6 +338,7 @@ const MAU = [
   { re: /chua=can\.filter\(d=>!d\.nhan\)/, mo: false, vi: 'Dòng trả bộ phận đã giải trình lại vẫn tính là đã kết luận — chốt được với nhãn cũ (sửa 22/12, bản 2212-02)' },
   { re: /filter\(x=>x\.k==='dc_di'&&/, mo: false, vi: 'Điều chuyển theo giải trình của dòng dư lấy sai ngày (đọc nhầm mã kho thành ngày) (sửa 22/12, bản 2212-02)' },
   { re: /p\.tt==='Đã duyệt'&&!p\.huy\)\.slice\(0,12\)/, mo: false, vi: 'Gợi ý phiếu chuyển chỉ xét 12 phiếu — phiếu đã vào sổ bị gợi là sổ chưa có (sửa 22/12, bản 2212-02)' },
+  { re: /doiGT\('cot',se\.value\);F\.veTong\(\)/, mo: false, vi: 'Ô số đúng của cột Điều chuyển không gõ được số âm trên iPhone (sửa 22/12, bản 2212-02)' },
   { tep: 'vercel.json', re: /"crons"/, mo: false, canTruoc: 'X-Content-Type-Options', vi: 'Thiếu header bảo vệ nosniff / X-Frame-Options (sửa 26/11, bản 2611-01)' },
 ];
 function kiemTaiPhat() {

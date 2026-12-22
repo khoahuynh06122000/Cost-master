@@ -12550,7 +12550,7 @@ const GT_NGUON='Kho tổng / nhà cung cấp';
 function gtDvt(d){return GT_DVT[String(d.dvt||'').toUpperCase()]||String(d.dvt||'').toLowerCase();}
 function gtLy(k){return GT_LY.find(x=>x.k===k)||null;}
 function gtSach(s){return String(s==null?'':s).replace(/[\r\n·]+/g,' ').replace(/\s+/g,' ').trim();}
-function gtSo(s){const t=String(s==null?'':s).trim().replace(/\s/g,'');if(!t)return NaN;return Number(t.replace(',','.'));}
+function gtSo(s){const t=String(s==null?'':s).trim().replace(/\s/g,'').replace(/^[−–]/,'-');if(!t)return NaN;return Number(t.replace(',','.'));}
 function gtNgayVN(iso){const a=String(iso||'').split('-');return a.length===3?a[2]+'/'+a[1]+'/'+a[0]:'';}
 /* Phần lệch một lý do giải thích được (dương = đúng chiều; âm = làm lệch thêm) */
 function gtPhan(d,x){
@@ -12797,9 +12797,12 @@ function gtKhoi(k,d,o,x,i,N,F){
     if(e[m]){inp.classList.add('sai');inp.setAttribute('aria-invalid','true');const z=el('em','gt-loi');z.textContent=e[m];l.appendChild(z);}g.appendChild(l);return inp;};
   const op=(se,v,t)=>{const p=el('option');p.value=v;p.textContent=t;se.appendChild(p);};
   const doiGT=(f,v)=>{x[f]=v;F.giu();};
-  if(x.k==='so_sai'){const se=el('select','input');op(se,'',L('— Chọn số —'));GT_COT.forEach(c=>{if(d[c.f]!=null&&d[c.f]!=='')op(se,c.f,L(c.t)+' ('+L('sổ ghi')+' '+fmtSL(d[c.f])+')');});se.value=x.cot||'';se.onchange=()=>{doiGT('cot',se.value);F.veTong();};o1('cot','Số nào chưa đúng',se);}
-  const sl=el('input','input');sl.type='text';sl.inputMode='decimal';sl.autocomplete='off';sl.value=x.sl==null?'':String(x.sl).replace('.',',');sl.oninput=()=>{doiGT('sl',sl.value);F.veTong();};
-  const os=o1('sl',(x.k==='so_sai'?'Số đúng là':'Số lượng'),sl);os.previousSibling.textContent=L(x.k==='so_sai'?'Số đúng là':'Số lượng')+' ('+dv+')';
+  /* Cột Điều chuyển trên sổ âm = chuyển đi. Bàn phím số của iPhone không có dấu trừ → cột này mở bàn phím chữ và nhắc ghi dấu (22/12/2026) */
+  const nd=el('small','gt-nk'),dau=()=>{const dc=x.k==='so_sai'&&x.cot==='dc',s=gtSo(x.sl);sl.inputMode=dc?'text':'decimal';
+    nd.textContent=!dc?'':(Number(d.dc)<0&&s>0?L('Sổ đang ghi chuyển đi. Nếu vẫn là chuyển đi thì thêm dấu trừ')+': -'+String(x.sl).trim():L('Chuyển đi ghi dấu trừ, ví dụ -10'));};
+  if(x.k==='so_sai'){const se=el('select','input');op(se,'',L('— Chọn số —'));GT_COT.forEach(c=>{if(d[c.f]!=null&&d[c.f]!=='')op(se,c.f,L(c.t)+' ('+L('sổ ghi')+' '+fmtSL(d[c.f])+')');});se.value=x.cot||'';se.onchange=()=>{doiGT('cot',se.value);dau();F.veTong();};o1('cot','Số nào chưa đúng',se);}
+  const sl=el('input','input');sl.type='text';sl.inputMode='decimal';sl.autocomplete='off';sl.value=x.sl==null?'':String(x.sl).replace('.',',');sl.oninput=()=>{doiGT('sl',sl.value);dau();F.veTong();};
+  const os=o1('sl',(x.k==='so_sai'?'Số đúng là':'Số lượng'),sl);os.previousSibling.textContent=L(x.k==='so_sai'?'Số đúng là':'Số lượng')+' ('+dv+')';os.parentElement.appendChild(nd);dau();
   if(y.o.includes('ngay')){const n=el('input','input');n.type='date';const ky=kyKhoang(k.period);n.max=_isoNgay(new Date());n.value=x.ngay||'';
     const nk=el('small','gt-nk');const xet=()=>{nk.textContent=x.ngay&&ky&&(x.ngay<_isoNgay(ky.tu)||x.ngay>_isoNgay(ky.den))?(L('Ngày này ngoài kỳ')+' '+kyKhoangVN(k.period)):'';};
     n.onchange=()=>{doiGT('ngay',n.value);xet();};o1('ngay',y.ngayTuy?'Ngày (nếu nhớ)':'Ngày',n);n.parentElement.appendChild(nk);xet();}
