@@ -12956,11 +12956,11 @@ function clDoanDC(k,d,o){
   const gt=String(d.gt||'')+' '+String(d.bs||''),g=' '+_kdau(gt).replace(/[^a-z0-9]+/g,' ')+' ';
   const kp=k.plant+'|'+k.sloc,bep=/ bep /.test(g);
   /* Câu ghép từ màn chọn lý do: lấy đúng kho / ngày / số lượng, khỏi đoán (22/12/2026) */
-  const co=(gtTach(d.gt)||[]).filter(x=>x.k==='dc_di'&&/\((\d+)-(\d+)\)$/.test(x.kho||''));
-  if(co.length){const tv0=d.laNhom?(o.ds||[]).filter(x=>x.nhom===d.nhom&&!x.laNhom).sort((a,b)=>a.cl-b.cl):[];
-    return co.map(x=>{const m=x.kho.match(/\((\d+)-(\d+)\)$/);return {code:d.laNhom?(tv0[0]?tv0[0].code:''):d.code,ngay:x.ngay||'',tu:kp,den:m[1]+'|'+m[2],sl:gtSo(x.sl)||0,may:true};});}
+  const cau=gtTach(d.gt)||[],co=cau.filter(x=>['dc_di','chua_nhan','nhap','chua_giao'].includes(x.k)&&/\((\d+)-(\d+)\)$/.test(x.kho||''));
+  if(co.length){const tv0=d.laNhom?(o.ds||[]).filter(x=>x.nhom===d.nhom&&!x.laNhom).sort((a,b)=>d.cl<0?a.cl-b.cl:b.cl-a.cl):[];
+    return co.map(x=>{const m=x.kho.match(/\((\d+)-(\d+)\)$/),kia=m[1]+'|'+m[2],di=gtLy(x.k).h<0;return {code:d.laNhom?(tv0[0]?tv0[0].code:''):d.code,ngay:x.ngay||'',tu:di?kp:kia,den:di?kia:kp,sl:gtSo(x.sl)||0,may:true};});}
   let best=null;   // kho đối tác: khớp chữ tắt (viết hoa) hoặc tên kho bỏ chữ chung
-  DATA.warehouses.forEach(w=>{const key=w.plant+'|'+w.sloc;if(key===kp)return;
+  if(!cau.some(x=>x.kho))DATA.warehouses.forEach(w=>{const key=w.plant+'|'+w.sloc;if(key===kp)return;   // đã chọn "Kho tổng / nhà cung cấp" thì không đoán ra kho nào
     const cand=[];const tat=KHO_TAT[key];
     if(tat&&new RegExp('(^|[^A-Za-z0-9])'+tat+'([^A-Za-z0-9]|$)').test(gt))cand.push(tat.length+20);
     const tu=[...new Set(_kdau(w.sloc_name||'').replace(/[^a-z0-9]+/g,' ').split(' ').filter(x=>x.length>=2&&!_DC_BO.has(x)))];
@@ -12971,6 +12971,7 @@ function clDoanDC(k,d,o){
   const m=gt.match(/(\d{1,2})\s*[\/\.\-]\s*(\d{1,2})(?:\s*[\/\.\-]\s*(\d{2,4}))?/);
   if(m){const dd=+m[1],mm=+m[2];if(dd>=1&&dd<=31&&mm>=1&&mm<=12){let yy=m[3]?(+m[3]<100?2000+(+m[3]):+m[3]):Number(per.slice(0,4));
     if(!m[3]&&mm>Number(per.slice(5,7)))yy-=1;ngay=yy+'-'+String(mm).padStart(2,'0')+'-'+String(dd).padStart(2,'0');}}
+  const cn=cau.find(x=>x.ngay);if(cn)ngay=cn.ngay;   // câu chọn lý do có ô ngày riêng — chữ "(2240-2000)" không phải ngày
   if(!ngay&&ky)ngay=_isoNgay(ky.den);
   const tv=d.laNhom?(o.ds||[]).filter(x=>x.nhom===d.nhom&&!x.laNhom):[];
   let code=d.code;if(d.laNhom){const c=tv.slice().sort((a,b)=>(d.cl<0?a.cl-b.cl:b.cl-a.cl))[0];code=c?c.code:'';}

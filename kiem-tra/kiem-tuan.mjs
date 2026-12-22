@@ -336,6 +336,7 @@ const MAU = [
   { re: /errBox\([^\n]{0,60}\[\([a-z.]*(?:&&[a-z_.]*)?loi\)\|\||errBox\([^\n]{0,200}dd\.slice\(0,6\)\.map\(d=>d\.ten/, mo: false, vi: 'Hộp báo nhét thẳng tên hàng / câu lỗi của agent vào HTML — tên có dấu < làm vỡ hộp, phải escHtml (sửa 22/12, bản 2212-02)' },
   { re: /const LOI_KHONG_GHI=(?![^\n]*Còn dòng ghi dở)/, mo: false, vi: 'Hộp nhắc đúng luật (còn dòng ghi dở, chưa nạp file 0đ…) bị ghi thành lỗi app (sửa 22/12, bản 2212-02)' },
   { re: /chua=can\.filter\(d=>!d\.nhan\)/, mo: false, vi: 'Dòng trả bộ phận đã giải trình lại vẫn tính là đã kết luận — chốt được với nhãn cũ (sửa 22/12, bản 2212-02)' },
+  { re: /filter\(x=>x\.k==='dc_di'&&/, mo: false, vi: 'Điều chuyển theo giải trình của dòng dư lấy sai ngày (đọc nhầm mã kho thành ngày) (sửa 22/12, bản 2212-02)' },
   { tep: 'vercel.json', re: /"crons"/, mo: false, canTruoc: 'X-Content-Type-Options', vi: 'Thiếu header bảo vệ nosniff / X-Frame-Options (sửa 26/11, bản 2611-01)' },
 ];
 function kiemTaiPhat() {
