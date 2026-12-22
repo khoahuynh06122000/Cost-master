@@ -369,10 +369,36 @@ function kiemNhanGiaiTrinh() {
   else if (lech.length) ghi('Lỗi đã biết', 'do', 'Nhãn lý do giải trình lệch giữa app (GT_LY) và agent (NHAN_CAU): ' + lech.join(', '));
 }
 
+/* Bộ xét giải trình tức thì (clXet, 22/12/2026) chạy thật trên các ca mẫu — đổi luật là phải đổi có chủ ý ở đây.
+   Đã so khớp 13.384 ca với agent de_xuat.py trước khi thay. */
+function kiemXetGiaiTrinh() {
+  const src = HTML.replace(/\r\n/g, '\n'), tu = src.indexOf('/* ===== XÉT GIẢI TRÌNH TỨC THÌ'), den = src.indexOf('/* ===== HẾT XÉT GIẢI TRÌNH');
+  const lay = a => { const i = src.indexOf('\n' + a); if (i < 0) throw new Error('không thấy ' + a); const m = src.slice(i + 1).match(/^[\s\S]*?\n(?=(?:async )?(?:function|const|let|var|\/\*))/); return m[0]; };
+  if (tu < 0 || den < 0) return ghi('Lỗi đã biết', 'do', 'Không thấy bộ xét giải trình tức thì (clXet) trong index.html');
+  let sai = [];
+  try {
+    const X = vm.createContext({});
+    vm.runInContext("const L=s=>s,DATA={warehouses:[]},_bangLoi=[];let closings=[],submissions=[],receipts=[],trReqs=[];\n" + ['function whName(', 'function periodVN(', 'function kySau(', 'function kyTruoc(', 'function fmtSL(', 'function _kdau(', 'const GT_LY=', 'const GT_COT=', 'const GT_DVT=', 'function gtDvt(', 'function gtLy(', 'function gtSach(', 'function gtSo(', 'function gtNgayVN(', 'function gtPhan(', 'function gtTong(', 'function gtCon(', 'function gtDu(', 'function gtTach('].map(lay).join('\n') + src.slice(tu, den)
+      + `;globalThis.xet=(gt,cl,ten,dvt,ky,them)=>{trReqs=them&&them.req||[];const k={plant:'1',sloc:'2',period:ky||'2026-12'},d={id:'a',code:'99',nhom:'',ten:ten||'Bột mì',dvt:dvt||'KG',cl,gt,td:5,nhap:0,dc:0,h0:0,xb:20};
+        const bc=xBangChung(k);if(them&&them.thieu)bc.thieu=['receipts'];return [clXet(k,d,[d,{code:'77',cl:3,ten:'X'}],bc).nhan,gtKQ(k,d,{ds:[d,{code:'77',cl:3,ten:'X'}],ct:them&&them.ct?[{dong_id:'a'}]:[]},bc).lop];};`, X);
+    const CN = 'Chấp nhận', CT = 'Chấp nhận khi có chứng từ', TRA = 'Trả BP – giải trình lại', DC = 'Đã chuyển cho kho khác: 3 kg · kho: Y (3-4) · ngày: 01/12/2026';
+    const req = [{ id: 'DC-1', status: 'Đã duyệt', period: '2026-12', fromPlant: '1', fromSloc: '2', toPlant: '3', toSloc: '4', items: { 99: { qtyReq: 3, qtyOk: 3 } } }];
+    [[['', -3], TRA, 'no'], [['', 0.001], CN, 'ok'], [[DC, -3], CT, 'ct'], [[DC, -3, 0, 0, 0, { ct: 1 }], CT, 'ok'], [[DC + ' · phiếu: DC-1', -3, 0, 0, 0, { req }], CN, 'ok'],
+      [['Xả vòi bia: 3 lít', -3, 'Bia tươi', 'LIT'], CN, 'ok'], [['Xả vòi bia: 9 lít', -3, 'Bia tươi', 'LIT'], CN, 'ct'], [['Đã bán nhưng chưa có số bán: 1 kg · ghi: POS lỗi', -3], TRA, 'no'],
+      [['Dùng ít hơn định lượng: 3 kg · ghi: khách ít dùng', 3], CN, 'ok'], [['Dùng ít hơn định lượng: 3 cái · ghi: khách ít dùng', 3, 'Nước suối', 'CHA'], null, ''],
+      [['Nhầm với mã hàng khác: 3 kg · mã: 77 X', -3], CN, 'ok'], [['Nhầm với mã hàng khác: 3 kg · mã: 77 X', 3], null, 'ct'],
+      [['Số trên sổ chưa đúng: Tồn đầu đúng là 2 kg (sổ ghi 5)', -3], 'KT xử lý', ''],
+      [['Kiểm kê đếm sót hoặc ghi nhầm: 3 kg · ghi: sót kho lạnh', -3], 'Không chấp nhận – đền hàng', 'no'], [['Kiểm kê đếm sót hoặc ghi nhầm: 3 kg · ghi: sót kho lạnh', -3, 0, 0, '2026-11'], CN, 'ok'],
+      [['k nhập, kt lại', -3], 'KT xử lý', ''], [['Xả vòi bia: 3 lít', -3, 'Bia tươi', 'LIT', 0, { thieu: 1 }], CN, '']]
+      .forEach(([a, nhan, lop]) => { const r = X.xet(...a); if (r[0] !== nhan || r[1] !== lop) sai.push('"' + String(a[0]).slice(0, 40) + '" ' + a[1] + ' → ' + r.join(' / ') + ' (đúng: ' + nhan + ' / ' + lop + ')'); });
+  } catch (e) { sai = ['không chạy được: ' + e.message]; }
+  if (sai.length) ghi('Lỗi đã biết', 'do', 'Bộ xét giải trình tức thì ra kết quả khác luật: ' + sai.join('; '));
+}
+
 // ------------------------------------------------------------------ chạy
 const NHAN = { ok: '✅', vang: '🟡', do: '🔴' };
 // Mỗi hạng mục chạy riêng: một hạng mục hỏng không được làm mất kết quả các hạng mục khác.
-const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
+const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
   .concat(OFFLINE ? [] : [['Máy chủ', kiemMayChu], ['CSDL', kiemCsdl], ['Số liệu', kiemSoLieu]]);
 for (const [ten, f] of VIEC) {
   try { await f(); }

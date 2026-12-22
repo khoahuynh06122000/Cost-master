@@ -2031,6 +2031,7 @@
 .gt-nut{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .gt-tv{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line);font-size:12.5px}.gt-tv b{white-space:nowrap}.gt-pos{max-height:220px;overflow:auto;margin-top:6px}
 .gt-bar{display:flex;gap:10px;justify-content:flex-end}
+.gt-kq{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.45;background:var(--surface-2);border:1px solid var(--line);overflow-wrap:anywhere}.gt-kq b{font-size:14px}.gt-kq span{color:var(--ink)}.gt-kq.ok{background:var(--green-bg);color:var(--ok-ink);border-color:transparent}.gt-kq.ct{background:var(--t-amber);color:var(--accent-ink);border-color:transparent}.gt-kq.no{background:var(--t-red);color:var(--red);border-color:transparent}.gt-kqo:empty{display:none}.gt-thieu{font-weight:700;padding-bottom:4px}
 .gt-xong{white-space:pre-line}
 @media(max-width:560px){.gt-luoi{grid-template-columns:1fr 1fr}.gt-ld{padding:9px 10px}.gt-ld small{display:none}.gt-ld b{font-size:13px}.gt-nut .btn-primary{flex:1 1 100%;min-height:48px}.gt-bar .btn{flex:1 1 auto;min-height:48px}.gt-so>*{flex-basis:88px}}
 /* Xử lý lệch: 4 ô số bấm để lọc, chọn nhà mới ra dòng (22/12/2026) */
@@ -3063,7 +3064,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='2212-02';
+const APP_VER='2212-03';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -3289,7 +3290,7 @@ Object.assign(TXT.en,{"Số vừa nhập cho tháng này chưa gửi — đổi 
 Object.assign(TXT.en,{"Soạn":"Compose","Soạn thông báo":"Compose notice","Hủy":"Cancel"});
 Object.assign(TXT.en,{"Đang đọc ảnh":"Reading photo","Ảnh":"Photo","chưa đọc được — bảng dưới THIẾU các dòng của ảnh đó. Quét lại riêng ảnh đó (hoặc nạp Excel / gõ tay phần thiếu).":"could not be read — the table below is MISSING its lines. Rescan that photo alone (or load Excel / type the missing lines).","Máy đọc ảnh quá lâu — phiếu quá dài. Chụp mỗi tờ một ảnh, chụp gần và thẳng (bỏ phần trống), rồi quét lại; vẫn lỗi thì nạp file Excel.":"Reading took too long — the slip is too long. One photo per page, close and straight (no empty space), then rescan; if it still fails, load Excel."});
 /* Giải trình từng dòng của bộ phận + xử lý lệch lọc theo nhà (22/12/2026) */
-if(TXT.en)for(const [k,v] of Object.entries({"Chọn lý do":"Pick a reason","Phiếu cũ hơn":"Older slips","Dư":"Over","Chưa xong":"Open","Chưa giải trình":"Not explained","Gửi kế toán":"Send to accounting","dòng":"lines","Giải trình chênh lệch":"Explain variances","← Về Kiểm kê":"← Back to count","hạn giải trình":"due","đổ lúc":"loaded","Chờ bộ phận giải trình":"Waiting for outlet","Xuất bán":"Sales","Chọn số nào chưa đúng":"Pick which figure is wrong","Nhập số đúng":"Enter the correct figure","Số này đang bằng số trên sổ — nhập số đúng":"This equals the book figure. Enter the correct one","Sửa theo số này thì lệch nhiều hơn — kiểm tra lại":"This would make the gap bigger. Check again","Nhập số lượng lớn hơn 0":"Enter a quantity above 0","Chọn kho":"Pick a store","Chọn mã bị nhầm":"Pick the mixed-up item","Chọn ngày":"Pick a date","Ghi rõ hơn: hàng đi đâu, ngày nào, bao nhiêu":"Be specific: where it went, when, how much","Ghi thêm mấy chữ cho rõ":"Add a few more words","dòng đã xong":"lines done","còn":"left:","Xong hết, bấm Gửi kế toán":"All done. Tap Send to accounting","Bấm từng dòng, chọn lý do, điền chỗ trống rồi lưu. App tự ghép câu giải trình.":"Tap a line, pick a reason, fill the blanks and save. The app writes the explanation for you.","Chênh lệch tính thế nào?":"How is the variance worked out?","Tồn sổ = Tồn đầu + Nhập + Điều chuyển − Hàng 0đ − Xuất bán. Chênh lệch = Kiểm kê − Tồn sổ. Kiểm kê ít hơn sổ là thiếu, nhiều hơn là dư.":"Book stock = Opening + Received + Transfers − Free items − Sales. Variance = Count − Book. Count below book is short, above is over.","Đã giải trình hết các dòng.":"All lines are explained.","Dòng chưa xong tiếp theo":"Next open line","mã cùng loại":"similar items","Kế toán trả lại, cần ghi thêm":"Returned by accounting, add more","Đang ghi dở":"Draft","Đã giải trình":"Explained","Kế toán đã nhận":"Accepted by accounting","Kế toán cần giải trình lại dòng này.":"Accounting needs a new explanation for this line.","Kế toán ghi":"Accounting note","Số này sai? Bấm để báo số đúng":"Wrong figure? Tap to correct it","Sổ còn":"Book stock","Xem từng mã trong nhóm":"See each item in the group","sổ":"book","đếm":"count","Phiếu trên app có thể là lý do — đúng thì bấm để điền sẵn":"App slips that may explain this. Tap the right one to fill it in","sổ chưa có phiếu này":"not in the books yet","sổ đã trừ, hàng còn ở kho?":"already deducted, goods still here?","sổ đã nhập, hàng chưa về?":"already booked in, goods not here?","Chuyển đi":"Sent","Nhận về":"Received","Đã đủ số lượng":"Fully explained:","Mới giải thích":"Explained so far","Còn":"Remaining","chưa rõ":"unexplained","Đang ghi nhiều hơn số lệch":"Over the variance by","Thêm lý do cho phần còn lại":"Add a reason for the rest","Kế toán sẽ hỏi lại phần này.":"Accounting will ask about it.","Vẫn lưu dòng này?":"Save this line anyway?","Chưa có gì mới":"Nothing new yet","Kế toán vừa trả lại dòng này nhưng nội dung vẫn như cũ. Ghi thêm phần kế toán hỏi hoặc kèm chứng từ rồi lưu.":"Accounting returned this line but nothing has changed. Answer what they asked or attach proof, then save.","Chứng từ nên kèm":"Proof to attach","Chứng từ (nếu có)":"Proof (if any)","Lưu dòng này":"Save this line","Đã lưu giải trình":"Explanation saved","Xoá giải trình":"Delete explanation","Xoá giải trình của dòng này?":"Delete the explanation for this line?","là do đâu?":"is due to what?","Vì sao thiếu":"Why short by","Vì sao dư":"Why over by","Giống dòng vừa ghi":"Same as last line","Nhầm với mã":"Mixed up with","dòng kia đã ghi nhầm với mã này":"the other line says it was mixed up with this one","Thôi":"Cancel","Bỏ lý do này":"Remove","Đổi lý do":"Change reason","— Chọn số —":"— Pick a figure —","sổ ghi":"book","Ngày này ngoài kỳ":"Outside the period","— Chọn kho —":"— Pick a store —","Kho hay chuyển với mình":"Frequent stores","Tất cả kho":"All stores","— Chọn mã —":"— Pick an item —","thiếu":"short","dư":"over","Mã khác không có trong bảng":"An item not in this list","Mã phiếu trên app hoặc số phiếu giấy":"App slip code or paper slip no.","Xem số bán POS kỳ này":"See POS sales this period","món":"dishes","Tìm món…":"Find a dish…","📎 Chụp ảnh / chọn file":"📎 Take photo / choose file","Số lượng":"Quantity","Số đúng là":"Correct figure","Số nào chưa đúng":"Which figure is wrong","Ngày":"Date","Ngày (nếu nhớ)":"Date (if known)","Nhầm với mã nào":"Mixed up with which item","Số phiếu (nếu có)":"Slip no. (if any)","Kho tổng / nhà cung cấp":"Main store / supplier","Đang dùng mã nào thay (nếu có)":"Which item replaces it (if any)","Đã chuyển cho kho khác":"Sent to another store","Cho mượn, giao bếp, giao điểm bán khác":"Lent, given to kitchen or another outlet","Chuyển cho kho nào":"Sent to which store","Phiếu điều chuyển. Chưa có thì lập phiếu trên app rồi ghi mã vào ô Số phiếu.":"Transfer slip. If none, create one in the app and put its code in Slip no.","Dùng cho tiệc, tiếp khách, chi phí":"Used for events, guests or expenses","Sự kiện, hội nghị, cúng, dùng nội bộ":"Events, meetings, offerings, internal use","Tiệc / sự kiện gì, ai duyệt":"Which event, who approved","Bảng kê xuất tiệc, mail hoặc tờ trình đã duyệt.":"Event issue list, approved mail or request.","Đã bán nhưng chưa có số bán":"Sold but not in sales data","Bấm nhầm món, POS chưa ghi":"Wrong dish keyed, not in POS","Bán món gì, vì sao POS chưa ghi":"Which dish, why POS missed it","Ảnh bill hoặc báo cáo bán của ngày đó.":"Photo of the bill or that day's sales report.","Phát cho khách, không tính tiền":"Given free to guests","Ly mang về, hàng 0đ, tặng kèm":"Take-away cups, free items, gifts","Phát kèm món gì, dịp nào":"Given with what, on what occasion","Hỏng, vỡ, hết hạn, hao hụt":"Spoiled, broken, expired, wastage","Hư khi sơ chế, đổ vỡ, quá hạn":"Prep loss, breakage, out of date","Hỏng vì sao":"Why it was lost","Phiếu hủy trên app hoặc biên bản hủy có ký.":"App write-off slip or signed write-off record.","Xả vòi bia":"Beer line flushing","Xả đầu ca, thay keg, vệ sinh đường ống":"Shift start, keg change, line cleaning","Có phiếu nhập nhưng chưa nhận hàng":"Booked in but not received","Sổ đã ghi nhập, hàng chưa về kho":"Books show it, goods never arrived","Phiếu ghi nhận từ đâu":"Slip says it came from","Xác nhận của bên giao là không giao số này.":"Sender's confirmation that it was not delivered.","Đã nhận hàng nhưng sổ chưa ghi nhập":"Received but not booked in","Hàng về trước, phiếu lên sau":"Goods first, paperwork later","Nhận từ đâu":"Received from","Ảnh phiếu giao / phiếu nhập thấy rõ số lượng.":"Photo of the delivery slip showing the quantity.","Dùng ít hơn định lượng":"Used less than the recipe","Khách không dùng, pha bớt, bán ít hơn sổ":"Guests skipped it, smaller mix, fewer sold","Dùng ít hơn ở món nào, vì sao":"Which dish used less, and why","Có phiếu chuyển đi nhưng hàng còn ở kho":"Booked out but still here","Sổ đã trừ, hàng chưa giao":"Books deducted it, not handed over","Phiếu ghi chuyển cho kho nào":"Slip says sent to","Xác nhận của bên nhận là chưa nhận số này.":"Receiver's confirmation that it was not received.","Mã này không còn dùng":"Item no longer used","Hàng cũ, đã đổi sang mã khác":"Old stock, replaced by another item","Đang dùng mã nào thay":"Which item replaces it","Nhầm với mã hàng khác":"Mixed up with another item","Đếm hoặc bấm bán lộn hai mã gần giống":"Two similar items counted or keyed wrongly","Số trên sổ chưa đúng":"A book figure is wrong","Tồn đầu, nhập, điều chuyển hoặc số bán":"Opening, received, transfer or sales","Vì sao biết số này sai (biên bản, phiếu…)":"How you know (record, slip…)","Kiểm kê đếm sót hoặc ghi nhầm":"Count missed or mistyped","Số đếm chưa đúng thực tế":"The count is not right","Sót ở đâu, số đúng là bao nhiêu":"Where it was missed, correct count","Từ kỳ 12/2026 kế toán không nhận sửa số kiểm kê: thiếu thì đền hàng, dư thì trả lại giải trình.":"From period 12/2026 accounting no longer accepts count corrections: shortages are charged, overages are returned.","Lý do khác":"Other reason","Không có trong các lý do trên":"Not listed above","Hàng đi đâu hoặc từ đâu ra, ngày nào":"Where it went or came from, and when","Hàng 0đ":"Free items","Còn dòng ghi dở":"Unsaved lines","Các dòng này đã điền nhưng chưa bấm Lưu:":"These lines are filled in but not saved:","dòng chưa kèm chứng từ — kế toán có thể yêu cầu bổ sung.":"lines have no proof attached. Accounting may ask for it.","Trả lời kế toán: đã làm gì, số phiếu nào, ngày nào":"Reply to accounting: what was done, slip no., date","Cần có mạng để lưu giải trình. Chữ đã điền vẫn còn — có mạng thì bấm Lưu lại.":"You need a connection to save. What you typed is kept. Tap Save again when online.","nhà":"outlets","Bấm một nhà để xem dòng.":"Tap an outlet to see its lines.","Tìm nhà hàng…":"Find an outlet…","Không có nhà nào khớp.":"No outlet matches.","Không có dòng nào ở ô":"No lines under","Kho khác của bạn còn lệch":"Your other stores with variances","Bổ sung phiếu điều chuyển":"Add transfer slip","Bổ sung bảng kê tiệc / chi phí":"Add event / expense list","Lập phiếu hủy":"Create write-off slip","Bổ sung phiếu nhập":"Add receiving slip","Trả lại hàng cho kho":"Return goods to store","Ghi tăng tồn":"Book stock increase"}))if(!(k in TXT.en))TXT.en[k]=v;
+if(TXT.en)for(const [k,v] of Object.entries({"Chọn lý do":"Pick a reason","Phiếu cũ hơn":"Older slips","Dư":"Over","Chưa xong":"Open","Chưa giải trình":"Not explained","Gửi kế toán":"Send to accounting","dòng":"lines","Giải trình chênh lệch":"Explain variances","← Về Kiểm kê":"← Back to count","hạn giải trình":"due","đổ lúc":"loaded","Chờ bộ phận giải trình":"Waiting for outlet","Xuất bán":"Sales","Chọn số nào chưa đúng":"Pick which figure is wrong","Nhập số đúng":"Enter the correct figure","Số này đang bằng số trên sổ — nhập số đúng":"This equals the book figure. Enter the correct one","Sửa theo số này thì lệch nhiều hơn — kiểm tra lại":"This would make the gap bigger. Check again","Nhập số lượng lớn hơn 0":"Enter a quantity above 0","Chọn kho":"Pick a store","Chọn mã bị nhầm":"Pick the mixed-up item","Chọn ngày":"Pick a date","Ghi rõ hơn: hàng đi đâu, ngày nào, bao nhiêu":"Be specific: where it went, when, how much","Ghi thêm mấy chữ cho rõ":"Add a few more words","dòng đã xong":"lines done","còn":"left:","Xong hết, bấm Gửi kế toán":"All done. Tap Send to accounting","Bấm từng dòng, chọn lý do, điền chỗ trống rồi lưu. App tự ghép câu giải trình.":"Tap a line, pick a reason, fill the blanks and save. The app writes the explanation for you.","Chênh lệch tính thế nào?":"How is the variance worked out?","Tồn sổ = Tồn đầu + Nhập + Điều chuyển − Hàng 0đ − Xuất bán. Chênh lệch = Kiểm kê − Tồn sổ. Kiểm kê ít hơn sổ là thiếu, nhiều hơn là dư.":"Book stock = Opening + Received + Transfers − Free items − Sales. Variance = Count − Book. Count below book is short, above is over.","Đã giải trình hết các dòng.":"All lines are explained.","Dòng chưa xong tiếp theo":"Next open line","mã cùng loại":"similar items","Kế toán trả lại, cần ghi thêm":"Returned by accounting, add more","Đang ghi dở":"Draft","Đã giải trình":"Explained","Kế toán đã nhận":"Accepted by accounting","Kế toán cần giải trình lại dòng này.":"Accounting needs a new explanation for this line.","Kế toán ghi":"Accounting note","Số này sai? Bấm để báo số đúng":"Wrong figure? Tap to correct it","Sổ còn":"Book stock","Xem từng mã trong nhóm":"See each item in the group","sổ":"book","đếm":"count","Phiếu trên app có thể là lý do — đúng thì bấm để điền sẵn":"App slips that may explain this. Tap the right one to fill it in","sổ chưa có phiếu này":"not in the books yet","sổ đã trừ, hàng còn ở kho?":"already deducted, goods still here?","sổ đã nhập, hàng chưa về?":"already booked in, goods not here?","Chuyển đi":"Sent","Nhận về":"Received","Đã đủ số lượng":"Fully explained:","Mới giải thích":"Explained so far","Còn":"Remaining","chưa rõ":"unexplained","Đang ghi nhiều hơn số lệch":"Over the variance by","Thêm lý do cho phần còn lại":"Add a reason for the rest","Kế toán sẽ hỏi lại phần này.":"Accounting will ask about it.","Vẫn lưu dòng này?":"Save this line anyway?","Chưa có gì mới":"Nothing new yet","Kế toán vừa trả lại dòng này nhưng nội dung vẫn như cũ. Ghi thêm phần kế toán hỏi hoặc kèm chứng từ rồi lưu.":"Accounting returned this line but nothing has changed. Answer what they asked or attach proof, then save.","Chứng từ nên kèm":"Proof to attach","Chứng từ (nếu có)":"Proof (if any)","Lưu dòng này":"Save this line","Đã lưu giải trình":"Explanation saved","Xoá giải trình":"Delete explanation","Xoá giải trình của dòng này?":"Delete the explanation for this line?","là do đâu?":"is due to what?","Vì sao thiếu":"Why short by","Vì sao dư":"Why over by","Giống dòng vừa ghi":"Same as last line","Nhầm với mã":"Mixed up with","dòng kia đã ghi nhầm với mã này":"the other line says it was mixed up with this one","Thôi":"Cancel","Bỏ lý do này":"Remove","Đổi lý do":"Change reason","— Chọn số —":"— Pick a figure —","sổ ghi":"book","Ngày này ngoài kỳ":"Outside the period","— Chọn kho —":"— Pick a store —","Kho hay chuyển với mình":"Frequent stores","Tất cả kho":"All stores","— Chọn mã —":"— Pick an item —","thiếu":"short","dư":"over","Mã khác không có trong bảng":"An item not in this list","Mã phiếu trên app hoặc số phiếu giấy":"App slip code or paper slip no.","Xem số bán POS kỳ này":"See POS sales this period","món":"dishes","Tìm món…":"Find a dish…","📎 Chụp ảnh / chọn file":"📎 Take photo / choose file","Số lượng":"Quantity","Số đúng là":"Correct figure","Số nào chưa đúng":"Which figure is wrong","Ngày":"Date","Ngày (nếu nhớ)":"Date (if known)","Nhầm với mã nào":"Mixed up with which item","Số phiếu (nếu có)":"Slip no. (if any)","Kho tổng / nhà cung cấp":"Main store / supplier","Đang dùng mã nào thay (nếu có)":"Which item replaces it (if any)","Đã chuyển cho kho khác":"Sent to another store","Cho mượn, giao bếp, giao điểm bán khác":"Lent, given to kitchen or another outlet","Chuyển cho kho nào":"Sent to which store","Phiếu điều chuyển. Chưa có thì lập phiếu trên app rồi ghi mã vào ô Số phiếu.":"Transfer slip. If none, create one in the app and put its code in Slip no.","Dùng cho tiệc, tiếp khách, chi phí":"Used for events, guests or expenses","Sự kiện, hội nghị, cúng, dùng nội bộ":"Events, meetings, offerings, internal use","Tiệc / sự kiện gì, ai duyệt":"Which event, who approved","Bảng kê xuất tiệc, mail hoặc tờ trình đã duyệt.":"Event issue list, approved mail or request.","Đã bán nhưng chưa có số bán":"Sold but not in sales data","Bấm nhầm món, POS chưa ghi":"Wrong dish keyed, not in POS","Bán món gì, vì sao POS chưa ghi":"Which dish, why POS missed it","Ảnh bill hoặc báo cáo bán của ngày đó.":"Photo of the bill or that day's sales report.","Phát cho khách, không tính tiền":"Given free to guests","Ly mang về, hàng 0đ, tặng kèm":"Take-away cups, free items, gifts","Phát kèm món gì, dịp nào":"Given with what, on what occasion","Hỏng, vỡ, hết hạn, hao hụt":"Spoiled, broken, expired, wastage","Hư khi sơ chế, đổ vỡ, quá hạn":"Prep loss, breakage, out of date","Hỏng vì sao":"Why it was lost","Phiếu hủy trên app hoặc biên bản hủy có ký.":"App write-off slip or signed write-off record.","Xả vòi bia":"Beer line flushing","Xả đầu ca, thay keg, vệ sinh đường ống":"Shift start, keg change, line cleaning","Có phiếu nhập nhưng chưa nhận hàng":"Booked in but not received","Sổ đã ghi nhập, hàng chưa về kho":"Books show it, goods never arrived","Phiếu ghi nhận từ đâu":"Slip says it came from","Xác nhận của bên giao là không giao số này.":"Sender's confirmation that it was not delivered.","Đã nhận hàng nhưng sổ chưa ghi nhập":"Received but not booked in","Hàng về trước, phiếu lên sau":"Goods first, paperwork later","Nhận từ đâu":"Received from","Ảnh phiếu giao / phiếu nhập thấy rõ số lượng.":"Photo of the delivery slip showing the quantity.","Dùng ít hơn định lượng":"Used less than the recipe","Khách không dùng, pha bớt, bán ít hơn sổ":"Guests skipped it, smaller mix, fewer sold","Dùng ít hơn ở món nào, vì sao":"Which dish used less, and why","Có phiếu chuyển đi nhưng hàng còn ở kho":"Booked out but still here","Sổ đã trừ, hàng chưa giao":"Books deducted it, not handed over","Phiếu ghi chuyển cho kho nào":"Slip says sent to","Xác nhận của bên nhận là chưa nhận số này.":"Receiver's confirmation that it was not received.","Mã này không còn dùng":"Item no longer used","Hàng cũ, đã đổi sang mã khác":"Old stock, replaced by another item","Đang dùng mã nào thay":"Which item replaces it","Nhầm với mã hàng khác":"Mixed up with another item","Đếm hoặc bấm bán lộn hai mã gần giống":"Two similar items counted or keyed wrongly","Số trên sổ chưa đúng":"A book figure is wrong","Tồn đầu, nhập, điều chuyển hoặc số bán":"Opening, received, transfer or sales","Vì sao biết số này sai (biên bản, phiếu…)":"How you know (record, slip…)","Kiểm kê đếm sót hoặc ghi nhầm":"Count missed or mistyped","Số đếm chưa đúng thực tế":"The count is not right","Sót ở đâu, số đúng là bao nhiêu":"Where it was missed, correct count","Từ kỳ 12/2026 kế toán không nhận sửa số kiểm kê: thiếu thì đền hàng, dư thì trả lại giải trình.":"From period 12/2026 accounting no longer accepts count corrections: shortages are charged, overages are returned.","Lý do khác":"Other reason","Không có trong các lý do trên":"Not listed above","Hàng đi đâu hoặc từ đâu ra, ngày nào":"Where it went or came from, and when","Hàng 0đ":"Free items","Còn dòng ghi dở":"Unsaved lines","Các dòng này đã điền nhưng chưa bấm Lưu:":"These lines are filled in but not saved:","dòng chưa kèm chứng từ — kế toán có thể yêu cầu bổ sung.":"lines have no proof attached. Accounting may ask for it.","Trả lời kế toán: đã làm gì, số phiếu nào, ngày nào":"Reply to accounting: what was done, slip no., date","Cần có mạng để lưu giải trình. Chữ đã điền vẫn còn — có mạng thì bấm Lưu lại.":"You need a connection to save. What you typed is kept. Tap Save again when online.","nhà":"outlets","Bấm một nhà để xem dòng.":"Tap an outlet to see its lines.","Tìm nhà hàng…":"Find an outlet…","Không có nhà nào khớp.":"No outlet matches.","Không có dòng nào ở ô":"No lines under","Kho khác của bạn còn lệch":"Your other stores with variances","Bổ sung phiếu điều chuyển":"Add transfer slip","Bổ sung bảng kê tiệc / chi phí":"Add event / expense list","Lập phiếu hủy":"Create write-off slip","Bổ sung phiếu nhập":"Add receiving slip","Trả lại hàng cho kho":"Return goods to store","Ghi tăng tồn":"Book stock increase","App đề xuất":"App suggests","Áp đề xuất của app cho":"Apply the app's suggestions to","Lưu ý":"Note","Máy chưa tải đủ dữ liệu đối chiếu nên chưa áp hàng loạt được. Tải lại app rồi mở lại kho này.":"Some reference data has not loaded, so bulk apply is off. Reload the app and open this store again.","Chưa xét được":"Not checked yet","Máy chưa tải đủ dữ liệu đối chiếu. Giải trình vẫn lưu bình thường.":"Some reference data has not loaded. You can still save.","✓ Đủ thông tin":"✓ Complete","Kế toán xác nhận là xong.":"Accounting just needs to confirm.","✓ Đã kèm chứng từ":"✓ Proof attached","Kế toán mở xem rồi xác nhận.":"Accounting will review it and confirm.","Cần chứng từ":"Proof needed","Kế toán soát lại số này":"Accounting will recheck this figure","Bộ phận không cần làm thêm.":"Nothing more for you to do.","Chưa đủ, sẽ bị trả lại":"Incomplete, will be returned","Không được nhận, phải đền hàng":"Not accepted, goods must be repaid","Từ kỳ 12/2026 kế toán không nhận sửa số kiểm kê.":"From period 12/2026 accounting does not accept count corrections.","Chưa khớp":"Does not match","Số lượng chưa khớp":"Quantity does not match","Mã đã chọn không lệch ngược chiều đủ số để bù. Kiểm tra lại mã.":"The item you picked has no opposite variance large enough. Check the item.","Chưa rõ, kế toán có thể hỏi lại":"Unclear, accounting may ask again","Ghi rõ hàng đi đâu, ngày nào, bao nhiêu, hoặc chọn lý do có sẵn.":"State where it went, when and how much, or pick a listed reason.","Kế toán đọc rồi quyết":"Accounting will read and decide","dòng đã ghi nhưng chưa đạt — gửi bây giờ sẽ bị trả lại.":"lines are filled in but incomplete. They will be returned if sent now."}))if(!(k in TXT.en))TXT.en[k]=v;
 const TXT_RE=[
   {re:new RegExp("^Tháng (\\d{2}/\\d{4}) \\(hiện tại\\)$"),en:"Month $1 (current)"},
   {re:new RegExp("^Tháng (\\d{2}/\\d{4})$"),en:"Month $1"},
@@ -5669,6 +5670,8 @@ function syncSig(){try{return [submissions,transfers,receipts,closings,spotCheck
    nhập kho / sổ ĐC trên máy bị cộng đôi). Vẫn lọc trùng theo khóa cho chắc (rà soát 26/10/2026). */
 /* Đọc ĐỦ mọi trang cho truy vấn CÓ LỌC (sửa 18/12/2026). PostgREST trả tối đa 1.000 dòng mỗi lần — .range(0,4999)
    KHÔNG lấy được 5.000 dòng, phần dư mất âm thầm. mk() dựng truy vấn mới mỗi trang; bảng phải có cột id để sắp ổn định. */
+/* Bảng đối chiếu giải trình CHƯA tải được ở lượt tải đủ gần nhất — xét mà thiếu bảng thì phải nói ra, không kết luận "chưa có phiếu" */
+const _X_BANG=['transfer_requests','receipts','closing_stock','submissions'];let _bangLoi=_X_BANG.slice();
 async function layDuTrang(mk,khoa){
   const out=[];
   for(let from=0;;from+=1000){
@@ -5958,7 +5961,7 @@ async function dbLoadAll(){
        chập chờn là danh sách phiếu / nhập kho / tồn đầu kỳ trên máy về rỗng tới lần đồng bộ sau,
        lúc đó BP dễ lập phiếu thứ hai, nhập đúp. */
     const _loiTai=[];
-    const tot=(x,ten)=>{if(x&&!x.error)return true;_loiTai.push({ten,e:x&&x.error});return false;};
+    const _taiOK=new Set(),tot=(x,ten)=>{if(x&&!x.error){_taiOK.add(ten);return true;}_loiTai.push({ten,e:x&&x.error});return false;};
     // merge mã vật tư mới (do import tồn đầu kỳ thêm) vào danh mục tổng để bền qua các phiên
     ((mt&&mt.data)||[]).forEach(r=>{if(!r||r.code==null)return;const code=String(r.code).trim();if(!code)return;const nm=r.name!=null?String(r.name).trim():'';const um=r.uom!=null?String(r.uom).trim():'';const en=r.name_en!=null?String(r.name_en).trim():'';const ex=masterByCode[code];if(!ex){const m={code,name:nm||code,uom:um};if(en)m.nameEn=en;masterByCode[code]=m;DATA.materials.push(m);}else{/* MÁY CHỦ LÀ CHUẨN (30/10/2026): trước đây chỉ lấy tên máy chủ khi tên nhúng sẵn trống / '?' / trùng mã — kế toán sửa tên hay ĐVT ở Danh mục VT thì máy khác vẫn hiện tên cũ mãi. Tên máy chủ thật (không trống, không '?', không trùng mã) thì luôn thắng; ĐVT máy chủ có thì thắng. */const tenThat=nm&&nm!=='?'&&nm!==code;if(tenThat&&ex.name!==nm){ex.name=nm;_vnCache.delete(code);}else if(!tenThat&&nm&&(!ex.name||ex.name==='?')){ex.name=nm;}if(um&&ex.uom!==um)ex.uom=um;if(en&&ex.nameEn!==en){ex.nameEn=en;_vnCache.delete(code);}}});
     if(su.data&&su.data.length)zoneColOK=Object.prototype.hasOwnProperty.call(su.data[0],'zones');
@@ -6024,6 +6027,7 @@ async function dbLoadAll(){
     /* Lọc theo kho TRƯỚC khi đổi trạng thái mạng — datMang có thể vẽ lại màn, vẽ trước khi lọc thì kế toán
        định lượng thoáng thấy dữ liệu kho không được giao (24/10/2026). */
     locTheoKho();
+    _bangLoi=_X_BANG.filter(t=>!_taiOK.has(t));
     if(_loiTai.length)console.warn('dbLoadAll: giữ dữ liệu cũ của',_loiTai.map(x=>x.ten).join(', '));
     /* Chỉ lỗi MẠNG mới là mất mạng. Bảng thiếu / bị chặn quyền mà vẫn tải được bảng khác là CÓ mạng — trước
        đây một lỗi như vậy làm app không bao giờ tự bỏ "Mất mạng" khi sóng có lại. */
@@ -12415,6 +12419,8 @@ function clVe(host,k,o){
   if(clBP(k)&&k.tt==='cho_gt'){gtVe(host,k,o);return;}   // bộ phận đang giải trình → màn từng dòng, chọn lý do
   const ds=o.ds,can=clCanGT(ds),bp=clBP(k),td=clTD(k);
   const canBS=bp&&!td?can.filter(d=>gtBiTra(d)&&d.ct!=='da_gui'&&d.ct!=='da_xac_nhan'):[];
+  const bc=(td||bp||clLaKT(k))?xBangChung(k):null;
+  if(clLaKT(k))can.forEach(d=>{d.dx=clXetKT(k,d,o,bc);});   // đề xuất tính ngay tại đây, không chờ agent ghi vào cột de_xuat
   const nGT=can.filter(d=>d.gt).length;
   const tom=el('div','cl-tom');
   const nThieu=can.filter(d=>d.cl<0).length,nDu=can.filter(d=>d.cl>0).length;
@@ -12456,7 +12462,7 @@ function clVe(host,k,o){
       if(_clLoc==='canbs'&&!canBS.includes(d))return;
       if(_clLoc==='chuakl'&&!clChuaKL(d)&&!(CL_NHAN_BS.includes(d.nhan)&&d.ct==='da_gui'))return;
       if(qn.length&&!vnAll(vnNorm([d.code,d.ten,d.nhom].concat(tv.map(x=>x.code+' '+x.ten)).join(' ')),qn))return;
-      n++;ls.appendChild(clDong(k,d,tv,ctCua,o,td));
+      n++;ls.appendChild(clDong(k,d,tv,ctCua,o,td,bc));
     });
     if(!n)ls.appendChild(el('div','list-hint',_clLoc==='chua'?L('Đã giải trình hết các dòng.'):_clLoc==='chuakl'?L('Đã kết luận hết các dòng.'):L('Không có dòng nào khớp.')));
     try{dichMan(ls);}catch(e){}
@@ -12480,7 +12486,7 @@ function clVe(host,k,o){
    Kỳ 11 bộ phận gõ tự do nên hay viết "dư", "chưa có số xuất", "k nhập, kt lại" — thiếu số lượng / ngày / kho / phiếu nên kế
    toán phải hỏi lại. Màn này hỏi đúng thứ cần cho từng lý do rồi TỰ GHÉP câu, vẫn lưu ở cl_dong.giai_trinh (không thêm cột):
      <Lý do>: <SL> <ĐVT> · kho: <Tên (plant-sloc)> · ngày: dd/mm/yyyy · phiếu: … · ghi: …      (mỗi lý do một dòng)
-   Nhãn lý do là KHOÁ đọc lại (gtTach) và là khoá agent de_xuat.py nhận dạng — đổi chữ phải đổi cả hai nơi. */
+   Nhãn lý do là KHOÁ đọc lại (gtTach) và là khoá agent de_xuat.py nhận dạng — đổi chữ phải đổi cả hai nơi. Xét kết quả: clXet. */
 const GT_LY=[
   {k:'dc_di',h:-1,t:'Đã chuyển cho kho khác',m:'Cho mượn, giao bếp, giao điểm bán khác',o:['kho','ngay','phieu'],kho:'Chuyển cho kho nào',ct:'Phiếu điều chuyển. Chưa có thì lập phiếu trên app rồi ghi mã vào ô Số phiếu.'},
   {k:'tiec',h:-1,t:'Dùng cho tiệc, tiếp khách, chi phí',m:'Sự kiện, hội nghị, cúng, dùng nội bộ',o:['ngay','ghi'],ghi:'Tiệc / sự kiện gì, ai duyệt',ghiBat:1,ct:'Bảng kê xuất tiệc, mail hoặc tờ trình đã duyệt.'},
@@ -12593,7 +12599,7 @@ function gtTT(td){const n=el('div','gt-tt');n.textContent=td;return n;}
 function gtVe(host,k,o){
   gtNapNhap(k.id);
   const can=clCanGT(o.ds),ctCua=id=>o.ct.filter(c=>c.dong_id===id);
-  const conLai=()=>can.filter(d=>!gtXong(d));
+  const conLai=()=>can.filter(d=>!gtXong(d)),bc=xBangChung(k),canThem=()=>can.filter(d=>gtXong(d)&&d.gt&&['ct','no'].includes(gtKQ(k,d,o,bc).lop));
   // ---- tiến độ
   const td=el('div','gt-td');td.innerHTML='<div class="gt-td-c"><b></b><span></span></div><div class="gt-thanh" role="progressbar" aria-valuemin="0"><i></i></div>';
   host.appendChild(td);
@@ -12608,14 +12614,14 @@ function gtVe(host,k,o){
   const chips=el('div','cl-chips');let loc='tat';
   if(can.length>6)fr.appendChild(q);fr.appendChild(chips);host.appendChild(fr);
   const nThieu=can.filter(d=>d.cl<0).length,nDu=can.length-nThieu;
-  const _chip=[['tat','Tất cả',()=>can.length],['chua','Chưa xong',()=>conLai().length]];
+  const _chip=[['tat','Tất cả',()=>can.length],['chua','Chưa xong',()=>conLai().length],['them','Cần bổ sung',()=>canThem().length]];
   if(nThieu&&nDu)_chip.push(['thieu','Thiếu',()=>nThieu],['du','Dư',()=>nDu]);
-  const veChip=()=>{chips.innerHTML='';_chip.forEach(([m,n,f])=>{const c=el('button','chip'+(loc===m?' on':''));c.type='button';c.setAttribute('aria-pressed',loc===m);c.textContent=L(n)+' '+f();
+  const veChip=()=>{chips.innerHTML='';_chip.forEach(([m,n,f])=>{if(m==='them'&&loc!==m&&!f())return;const c=el('button','chip'+(loc===m?' on':''));c.type='button';c.setAttribute('aria-pressed',loc===m);c.textContent=L(n)+' '+f();
     c.onclick=()=>{loc=m;veChip();veDS();};chips.appendChild(c);});};
   const ls=el('div','cl-ls');host.appendChild(ls);
-  const hien=()=>{const qn=vnTerms(q.value);return can.filter(d=>{
+  const hien=()=>{const qn=vnTerms(q.value),cb=loc==='them'?canThem():null;return can.filter(d=>{
     if(d.id===_gtMo&&!qn.length&&loc!=='thieu'&&loc!=='du')return true;
-    if(loc==='chua'&&gtXong(d))return false;if(loc==='thieu'&&!(d.cl<0))return false;if(loc==='du'&&!(d.cl>0))return false;
+    if(loc==='chua'&&gtXong(d))return false;if(cb&&!cb.includes(d))return false;if(loc==='thieu'&&!(d.cl<0))return false;if(loc==='du'&&!(d.cl>0))return false;
     if(qn.length){const tv=d.laNhom?o.ds.filter(x=>x.nhom===d.nhom&&!x.laNhom):[];if(!vnAll(vnNorm([d.code,d.ten,d.nhom].concat(tv.map(x=>x.code+' '+x.ten)).join(' ')),qn))return false;}
     return true;});};
   const veDS=()=>{ls.innerHTML='';const ds=hien();
@@ -12630,11 +12636,11 @@ function gtVe(host,k,o){
     if(c){const t=el('button','btn '+(_gtMo?'btn-ghost':'btn-primary'));t.type='button';t.textContent=L('Dòng chưa xong tiếp theo')+' ('+c+')';t.onclick=()=>S.tiep(_gtMo);bar.append(gui,t);}
     else bar.appendChild(gui);
     try{dichMan(bar);}catch(e){}};
-  const S={
+  const S={bc,
     ve:()=>{veTD();veChip();veBar();},veDS,
     mo:id=>{_gtMo=_gtMo===id?null:id;veDS();veBar();if(_gtMo)cuon(id);},
     tiep:tu=>{const ds=can,i=ds.findIndex(d=>d.id===tu),v=ds.slice(i+1).concat(ds.slice(0,i+1)).find(d=>!gtXong(d)&&d.id!==tu)||ds.find(d=>!gtXong(d));
-      if(q.value){q.value='';}if(loc==='thieu'||loc==='du'){loc='tat';}
+      if(q.value){q.value='';}if(loc==='thieu'||loc==='du'||loc==='them'){loc='tat';}
       _gtMo=v?v.id:null;S.ve();veDS();if(v)cuon(v.id);else{bar.scrollIntoView({block:'end'});}}};
   if(_gtMo==null){const v=can.find(d=>_gtNhap[d.id])||conLai()[0];if(v)_gtMo=v.id;}
   q.oninput=veDS;S.ve();veDS();host.appendChild(bar);
@@ -12642,6 +12648,7 @@ function gtVe(host,k,o){
 function gtDong(k,d,o,ctCua,S){
   const mo=_gtMo===d.id,xong=gtXong(d),tra=gtBiTra(d),nhap=_gtNhap[d.id],dv=gtDvt(d);
   const box=el('div','cl-i gt-i'+(d.cl<0?' thieu':' du')+(mo?' mo':'')+(xong?' xong':''));box.id='gtD-'+d.id;
+  const kq=!mo&&!nhap&&xong&&d.gt?gtKQ(k,d,o,S.bc):null;   // dòng đã lưu: kết quả xét nằm ngay trên dòng
   const h=el('button','gt-h');h.type='button';h.setAttribute('aria-expanded',mo);
   h.innerHTML='<span class="gt-ten"><b></b><small></small></span><span class="gt-cl"></span>';
   h.querySelector('b').textContent=d.laNhom?(L('Nhóm')+': '+(d.ten||d.nhom)):d.ten;
@@ -12649,12 +12656,13 @@ function gtDong(k,d,o,ctCua,S){
   h.querySelector('small').textContent=d.laNhom?(tv.length+' '+L('mã cùng loại')):d.code;
   const c=h.querySelector('.gt-cl');c.className='gt-cl '+(d.cl<0?'thieu':'du');c.textContent=(d.cl<0?L('Thiếu'):L('Dư'))+' '+fmtSL(Math.abs(d.cl))+' '+dv;
   h.onclick=()=>S.mo(d.id);box.appendChild(h);
-  const tt=el('div','gt-st');const nh=el('span','cl-nh '+(tra?'no':nhap&&!mo?'ct':xong?'ok':''));
-  nh.textContent=tra?L('Kế toán trả lại, cần ghi thêm'):nhap&&!mo?L('Đang ghi dở'):xong?('✓ '+(d.gt?L('Đã giải trình'):L('Kế toán đã nhận'))):L('Chưa giải trình');
+  const tt=el('div','gt-st');const nh=el('span','cl-nh '+(kq?kq.lop:tra?'no':nhap&&!mo?'ct':xong?'ok':''));
+  nh.textContent=kq?kq.t:tra?L('Kế toán trả lại, cần ghi thêm'):nhap&&!mo?L('Đang ghi dở'):xong?('✓ '+(d.gt?L('Đã giải trình'):L('Kế toán đã nhận'))):L('Chưa giải trình');
   tt.appendChild(nh);
   const sct=ctCua(d.id).length;if(sct){const s=el('span','cl-luu');s.textContent='📎 '+sct;tt.appendChild(s);}
   if(!mo||xong||tra||nhap)box.appendChild(tt);
-  if(!mo){if(d.gt)box.appendChild(gtTT(d.gt));return box;}
+  if(!mo){if(kq&&kq.lop!=='ok'&&kq.m.length){const c=el('div','gt-tt gt-thieu');c.textContent=kq.m.join('\n');box.appendChild(c);}
+    if(d.gt)box.appendChild(gtTT(d.gt));return box;}
   // ---- phần mở
   const t=el('div','gt-than');box.appendChild(t);
   if(tra){const r=el('div','note gt-tra');r.innerHTML='<div></div>';r.firstChild.textContent=[d.ph,d.yc?(L('Cần bổ sung')+': '+d.yc):''].filter(Boolean).join('\n')||L('Kế toán cần giải trình lại dòng này.');t.appendChild(r);}
@@ -12663,7 +12671,7 @@ function gtDong(k,d,o,ctCua,S){
   const ls0=nhap?nhap.ly:(gtTach(d.gt)||[]);
   const cu=!nhap&&d.gt&&gtTach(d.gt)===null;   // câu gõ tay kiểu cũ
   const N={ly:nhap?ls0:(cu?[{k:'khac',sl:String(Math.abs(d.cl)),ghi:gtSach(d.gt)}]:ls0.map(x=>Object.assign({},x)))};
-  const giu=()=>{_gtNhap[d.id]={ly:N.ly};gtGiuNhap();};
+  const giu=()=>{_gtNhap[d.id]={ly:N.ly};gtGiuNhap();veKQ();};
   const so=el('div','gt-so');
   GT_COT.forEach(cc=>{const v=d[cc.f];if(v==null||v===''||(cc.f==='h0'&&!Number(v)))return;
     const b=el('button');b.type='button';b.innerHTML='<small></small><b></b>';b.firstChild.textContent=(cc.dau<0?'− ':cc.f==='td'?'':'+ ')+L(cc.t);b.lastChild.textContent=fmtSL(v);
@@ -12690,6 +12698,7 @@ function gtDong(k,d,o,ctCua,S){
     if(!N.ly.length||chonThem)vg.appendChild(gtChon(k,d,o,N,x=>{N.ly.push(x);chonThem=false;giu();veLy(N.ly.length-1);},chonThem?()=>{chonThem=false;veLy();}:null));
     const tg=el('div','gt-tong');vg.appendChild(tg);veTong();
     if(N.ly.length)vg.appendChild(chan());
+    veKQ();
     try{dichMan(vg);}catch(e){}
     if(focusI!=null){const g=vg.querySelectorAll('.gt-khoi')[focusI];const e=g&&[...g.querySelectorAll('input,select,textarea')].find(e=>!e.value);if(e)e.focus({preventScroll:true});}
   }
@@ -12699,12 +12708,15 @@ function gtDong(k,d,o,ctCua,S){
     r.appendChild(s);
     if(!du&&con>0){const b=el('button','btn btn-ghost btn-sm');b.type='button';b.textContent='+ '+L('Thêm lý do cho phần còn lại');b.onclick=()=>{chonThem=true;veLy();};r.appendChild(b);}
     tg.appendChild(r);}
+  /* Xét ngay khi đang điền: đủ ô là có kết quả, chưa cần lưu, không cần mạng */
+  function veKQ(){const g=vg.querySelector('.gt-kqo');if(!g)return;g.innerHTML='';if(!N.ly.length||N.ly.some(x=>Object.keys(gtLoi(d,x)).length))return;
+    g.appendChild(gtKQThe(gtKQ(k,d,o,S.bc,gtGhep(d,N.ly))));}
   function chan(){
     const w=el('div','gt-chan');
     const canCt=[...new Set(N.ly.map(x=>(gtLy(x.k)||{}).ct).filter(Boolean))],cts=ctCua(d.id);
     const cw=el('div','gt-ct'+(canCt.length&&!cts.length?' thieu':''));const a=el('div','gt-nhan');a.textContent=canCt.length?L('Chứng từ nên kèm'):L('Chứng từ (nếu có)');cw.appendChild(a);
     canCt.forEach(s=>{const c=el('div','cell-sub');c.textContent=L(s);cw.appendChild(c);});
-    const cb=el('div','cl-ctu');gtCT(cb,k,d,o,cts,()=>{veLy();});cw.appendChild(cb);w.appendChild(cw);
+    const cb=el('div','cl-ctu');gtCT(cb,k,d,o,cts,()=>{veLy();});cw.appendChild(cb);w.appendChild(cw);w.appendChild(el('div','gt-kqo'));
     const nut=el('div','gt-nut');
     const lu=el('button','btn btn-primary');lu.type='button';lu.textContent=L('Lưu dòng này');
     lu.onclick=async()=>{const e=N.ly.map(x=>gtLoi(d,x));if(e.some(z=>Object.keys(z).length)){baoLoi=true;veLy();const f=vg.querySelector('.gt-loi');if(f){f.scrollIntoView({block:'center'});const i=f.parentElement.querySelector('input,select,textarea');if(i)i.focus({preventScroll:true});}return;}
@@ -12712,7 +12724,7 @@ function gtDong(k,d,o,ctCua,S){
         errBox('Chưa có gì mới',[L('Kế toán vừa trả lại dòng này nhưng nội dung vẫn như cũ. Ghi thêm phần kế toán hỏi hoặc kèm chứng từ rồi lưu.'),d.yc?(L('Cần bổ sung')+': '+escHtml(d.yc)):escHtml(d.ph)].filter(Boolean));return;}
       if(!gtDu(d,N.ly)){const c=gtCon(d,N.ly);if(!confirm((c>0?L('Còn')+' '+fmtSL(c)+' '+dv+' '+L('chưa rõ')+'. '+L('Kế toán sẽ hỏi lại phần này.'):L('Đang ghi nhiều hơn số lệch')+' '+fmtSL(-c)+' '+dv+'.')+'\n'+L('Vẫn lưu dòng này?')))return;}
       lu.disabled=true;lu.textContent=L('Đang lưu…');const ok=await clLuuGT(d,gtGhep(d,N.ly),tra);if(!ok){lu.disabled=false;lu.textContent=L('Lưu dòng này');return;}
-      _gtTruoc={h:d.cl<0?-1:1,ly:N.ly.map(x=>Object.assign({},x))};gtBoNhap(d.id);toast(L('Đã lưu giải trình'));S.tiep(d.id);};
+      _gtTruoc={h:d.cl<0?-1:1,ly:N.ly.map(x=>Object.assign({},x))};gtBoNhap(d.id);toast(L('Đã lưu giải trình')+' · '+gtKQ(k,d,o,S.bc).t);S.tiep(d.id);};
     nut.appendChild(lu);
     if(d.gt){const x=el('button','btn btn-ghost btn-sm');x.type='button';x.textContent=L('Xoá giải trình');x.onclick=async()=>{if(!confirm(L('Xoá giải trình của dòng này?')))return;x.disabled=true;if(await clLuuGT(d,'')){gtBoNhap(d.id);S.ve();S.veDS();}else x.disabled=false;};nut.appendChild(x);}
     if(d.gt&&d.gtBy){const s=el('span','cl-luu');s.textContent=L('Đã lưu')+' · '+d.gtBy+' '+d.gtAt;nut.appendChild(s);}
@@ -12781,7 +12793,7 @@ function gtCT(cw,k,d,o,cts,sau){
   const fin=el('input');fin.type='file';fin.accept='image/*,.pdf,.xlsx,.xls';fin.hidden=true;
   const bt=el('button','btn btn-ghost btn-sm');bt.type='button';bt.textContent=L('📎 Chụp ảnh / chọn file');bt.onclick=()=>fin.click();
   fin.onchange=()=>{const fl=fin.files&&fin.files[0];fin.value='';clNapCT(k,d,fl,bt,o,sau);};cw.append(fin,bt);}
-function clDong(k,d,tv,ctCua,o,td){
+function clDong(k,d,tv,ctCua,o,td,bc){
   const box=el('div','cl-i'+(d.cl<0?' thieu':d.cl>0?' du':'')+(td&&d.nhan?' da-kl':''));
   const h=el('div','xll-h');
   const t=el('div','xll-t');t.innerHTML='<b></b><span class="xll-m"></span>';
@@ -12807,8 +12819,9 @@ function clDong(k,d,tv,ctCua,o,td){
   box.appendChild(det);
   if(d.gc){const g=el('div','xll-l');const a=el('span','xll-n');a.textContent=L('Kế toán ghi');const c=el('span');c.textContent=d.gc;g.append(a,c);box.appendChild(g);}
   // giải trình
-  if(d.gt){const g=el('div','xll-l');const a=el('span','xll-n');a.textContent=L('Giải trình BP');const c=el('span','gt-xong');c.textContent=d.gt+(d.gtBy?' — '+d.gtBy:'');g.append(a,c);box.appendChild(g);}
-  // thẩm định (kế toán / admin) — đề xuất của agent + chọn nhãn. Bảng đã chốt: chỉ mở lại dòng bộ phận vừa gửi bổ sung để xác nhận.
+  if(d.gt){const g=el('div','xll-l');const a=el('span','xll-n');a.textContent=L('Giải trình BP');const c=el('span','gt-xong');c.textContent=d.gt+(d.gtBy?' — '+d.gtBy:'');g.append(a,c);box.appendChild(g);
+    if(clBP(k)&&!td&&!d.nhan)box.appendChild(gtKQThe(gtKQ(k,d,o,bc)));}   // đã gửi, kế toán chưa kết luận: bộ phận vẫn thấy dòng nào còn thiếu gì
+  // thẩm định (kế toán / admin) — đề xuất của máy + chọn nhãn. Bảng đã chốt: chỉ mở lại dòng bộ phận vừa gửi bổ sung để xác nhận.
   const xnBS=!td&&clLaKT(k)&&k.tt==='da_chot'&&CL_NHAN_BS.includes(d.nhan)&&d.ct==='da_gui';
   if(td||xnBS){clKhoiTD(box,k,d,o);}
   // kết luận kế toán (sau thẩm định)
@@ -12835,6 +12848,171 @@ function clDong(k,d,tv,ctCua,o,td){
   }
   return box;
 }
+/* ===== XÉT GIẢI TRÌNH TỨC THÌ (Khoa 22/12/2026) =====
+   Trước đây phải chờ agent de_xuat.py trên máy anh Khoa. Nay bộ luật chạy ngay trong app, đối chiếu dữ liệu app đang giữ sẵn (phiếu ĐC,
+   nhập kho SAP, bản chốt + biên bản kỳ trước) nên không gọi máy chủ. Bộ phận thấy kết quả khi vừa điền; kế toán mở ra là có đề xuất.
+   Kế toán vẫn là người chốt: máy chủ chặn bộ phận ghi nhãn (cl_dong_rao). Sổ tay: LUAT-THAM-DINH-GIAI-TRINH.md */
+const _X_RX={xa_voi:/xa voi|xa bia|xa duong ong|rua voi/,khong_dung:/(khong|ko|k) (con )?(dung|su dung|xai)/,
+  chi_phi:/\bcung\b|hoi nghi|tiec|su kien|\bkhach\b|khao|chi phi|tap huan|thi tay nghe|tiep khach|\bvip\b|ban giam doc|bgd|doan khach|le hoi/,
+  dieu_chuyen:/dieu chuyen|chuyen (cho|sang|qua|ve)|dua (cho|sang|qua)|\bmuon\b|cho (muon|bep)|xin hang|ban giao/,
+  nhap:/nhap kho|nhan hang|kho tong|giao hang|ve hang|nhan (tu|them|ve)|hang ve|chua (nhap|len) sap|chua co phieu/,
+  kiem_ke_sot:/\bsot\b|quen (dem|kiem)|dem (thieu|nham|sai|lon)|nham so|kiem ke (sai|nham|thieu)|ghi nham|nhap nham|go nham/,
+  don_vi:/theo (tui|goi|vien|bich|cai|lon|chai)|dem (le|theo)|don vi/,huy:/\bhu\b|hu hong|\bhong\b|\bvo\b|do (bo|vo)|het han|\bmoc\b|bi chuot|\bhuy\b|thiu/,
+  dinh_luong:/dinh luong|so ban|\bpos\b|ban (them|du|nhieu)|tinh (thieu|du|sai)/,ton_dau:/ton dau|ky truoc|thang truoc|ton thang|\btd\b/,
+  nho_kt:/kt lai|kiem tra lai|xem lai|kiem lai|check lai|nho (e|em|ke toan|kt)|giup (chi|c|em|e)\b|khong co ma|ko co ma|chi khong co/,
+  co_phieu:/da (co|lam|lap|bo sung|bo xung) phieu|co phieu|phieu (nhap|dieu chuyen) da|tren app/,ban:/\bban\b|xuat ban|so ban|co ban/,
+  ly_0d:/\bly\b.*(0d|mang (ve|di)|khach)|(0d|mang (ve|di)).*\bly\b/};
+/* Hàng 1:1 (bán nguyên cái, không chỉnh số bán) hay cân đo / chi phí. Hai danh sách = mã mà nhóm vật tư SAP quyết khác với đoán theo tên + ĐVT. */
+const _X_11=new Set('10016980 10017019 10017033 10017783 10017791 10017792 10017801 10018472 10019175 10019413 10025371 10029932 10029964 10043627 10044527 10057804 10075001 10094524 10105904 10121535 10121537 10143775 10168993 10184899 10189803 10192316 10206646 10211859 10214207 10217413 10217414 10217415 10217416'.split(' ')),_X_KO11=new Set('10009497 10018034 10018052 10018068 10018087 10018094 10018095 10018275 10018276 10018422 10018893 10019892 10019904 10020066 10020351 10020941 10020960 10020971 10021005 10021488 10021762 10022719 10022793 10023529 10023552 10023842 10024310 10024582 10024916 10025721 10027336 10027760 10027816 10029301 10029302 10029647 10029876 10042227 10043971 10044773 10044774 10044837 10044841 10044909 10044930 10045020 10045032 10047282 10047446 10047510 10047567 10048275 10049560 10049562 10049637 10050553 10050790 10057673 10057866 10058436 10059910 10077334 10077351 10077356 10077384 10077385 10077390 10077398 10077413 10077423 10077475 10077519 10077544 10077556 10077559 10077562 10077573 10077587 10077709 10079798 10082699 10082701 10083202 10092722 10101335 10102078 10103210 10103842 10105542 10106215 10107400 10108307 10108752 10110477 10114105 10117234 10117274 10121717 10122128 10123397 10125215 10127745 10129400 10130445 10130676 10130977 10131885 10132506 10133199 10135177 10135178 10136901 10138478 10138479 10139598 10141347 10141772 10141799 10143074 10143946 10144672 10144685 10145136 10145294 10146886 10147349 10147986 10148702 10149981 10150836 10150837 10150838 10150839 10150841 10150842 10150843 10150844 10151707 10151708 10151709 10153620 10154957 10159161 10159814 10160157 10161568 10166108 10167714 10172455 10180089 10182067 10184520 10187919 10190028 10191435 10191436 10192046 10192049 10194606 10195419 10201661 10202924 10203266 10203358 10204106 10204108 10205888 10206651 10206652 10206653 10206654 10208374 10208375 10208376 10208377 10209158 10209567 10209568 10209808 10209925 10212952 10212959 10213194 10213195 10213196 10213223 10213606 10213607 10214186 10214187 10214194 10214195 10214196 10214202 10214204 10214210 10214216 10214236 10214395 10214748 10215100 10215101 10215118 10215119 10215120 10215123 10215125 10215126 10215130 10215131 10215132 10215267 10215280 10216047 10216049 10217060 10217063 10217409 10217411 10221664 10221665 10221666 10221668 10221669 10221671 10221672 10222010 10225765 10225766 10225769 10225770 10225771 10225772 10226649 10228296 10229097 10230829 10230834 10230836 10230837 10231660 10231767 10231768 10231777 10231813 10239401 10240288 10241674 10242674 10243632 10245087 10251271 10252514'.split(' '));
+const _X_CP=/ống hút|xiên|(?<![a-zà-ỹ])(?<!bánh )que |(?<![a-zà-ỹ])(?<!bánh )que$|túi |túi$|khăn giấy|khăn lạnh|giấy nến|giấy sáp|muỗng|nĩa|dĩa giấy|đĩa giấy|cây khuấy|tăm|hộp bánh|hộp giấy|nắp|chén sốt|bao nylon|găng tay|màng bọc|thùng xốp|than |than$|cồn thạch/i;
+function xMot(code,ten,dvt){
+  if(_X_11.has(code))return true;if(_X_KO11.has(code))return false;
+  const s=String(ten||'').replace(/^\ufeff+/,''),t=s.trim().toLowerCase();
+  if(t.startsWith('ly ')||/tô giấy\s*(8|4[.,]5|4)\s*oz/.test(t)||/^\s*trà\s/.test(s.toLowerCase())||/giữ nhiệt|gấu bông|áo thun|mũ /i.test(s)||/^\s*bia\s/.test(s.toLowerCase()))return true;
+  if(_X_CP.test(s)||/tương ớt|tương cà|mù tạt/i.test(s))return false;
+  if((/^(bnc_\s*)?kem(?![a-z])/.test(t)&&!/béo|whipping|xịt|topping/.test(t))||/^sbd_\s*kem/.test(t))return true;
+  return !['KG','LIT','G','ML'].includes(String(dvt||'').toUpperCase());}
+function xKd(s){return _kdau(s).replace(/[^\x00-\x7f]/g,'');}
+function xSo(v){const n=Math.round((Number(v)||0)*1000)/1000,a=String(Math.abs(n)).split('.');return (n<0?'-':'')+a[0].replace(/\B(?=(\d{3})+$)/g,'.')+(a[1]?','+a[1]:'');}
+function xGan(a,b,tl){a=Math.abs(Number(a)||0);b=Math.abs(Number(b)||0);return Math.abs(a-b)<=Math.max(0.011,(tl==null?0.05:tl)*Math.max(a,b));}
+/* Bằng chứng của một kho, lấy từ dữ liệu app đang giữ */
+function xBangChung(k){
+  const ky=k.period,ks=kySau(ky),kt=kyTruoc(ky),cua=r=>r.plant===k.plant&&r.sloc===k.sloc,xep=(a,b)=>String(a.id)<String(b.id)?-1:1;
+  let chot=null,bb=null;
+  (closings||[]).filter(r=>cua(r)&&r.period===kt&&r.status==='Đã duyệt').sort(xep).forEach(r=>{chot=r;});
+  (submissions||[]).filter(r=>cua(r)&&r.period===kt).sort(xep).forEach(r=>{if(!bb||r.status==='Đã duyệt')bb=r;});
+  return {kt,chot,bb,req:(trReqs||[]).filter(r=>r.period===ky||r.period===ks).sort(xep),nhap:(receipts||[]).filter(r=>cua(r)&&r.period===ks&&r.sapCt).sort(xep),
+    thieu:_bangLoi};}
+function xTaPhieu(r){const tt=r.status==='Từ chối'&&String(r.rejectNote||'').includes('Quá hạn')?'quá hạn, hệ thống hủy':(r.status||''),ng=r.approvedAt?String(r.approvedAt).split(' ').pop():gtNgayVN(String(r.createdAt||'').slice(0,10));
+  return 'phiếu '+r.id+' ('+tt+(ng?', '+ng:'')+')';}
+/* Xét một dòng → {nhan, loai, bang_chung, phan_hoi, yeu_cau, hoi, phan_loai, dc}. gt: câu giải trình cần xét (mặc định câu đã lưu) */
+function clXet(k,d,ds,bc,gt){
+  gt=gt==null?d.gt:gt;bc=bc||xBangChung(k);
+  const p=k.plant,s=k.sloc,code=d.laNhom?'':d.code,ten=d.ten||'',dvt=d.dvt||'',cl=Number(d.cl)||0,ac=Math.abs(cl),thieu=cl<0,tu12=k.period>='2026-12';
+  let t=' '+xKd(gt).replace(/[^a-z0-9]+/g,' ')+' ';const co=n=>_X_RX[n].test(t);
+  const sl=(xSo(ac)+' '+dvt).trim(),tenM=ten+' ('+(d.code||d.nhom)+')',tk=xKd(ten).replace(/^ +/,''),bia=['LIT','L'].includes(dvt.toUpperCase())&&tk.startsWith('bia');
+  const B=[],kq0=(nhan,loai,phan_hoi,yeu_cau,hoi,them)=>Object.assign({loai,nhan,bang_chung:B.join(' · ')||null,phan_hoi:phan_hoi||null,yeu_cau:yeu_cau||null,hoi:hoi||null},them||{});
+  let kq=kq0;const CN='Chấp nhận',CT='Chấp nhận khi có chứng từ',KT='KT xử lý',TRA='Trả BP – giải trình lại',DEN='Không chấp nhận – đền hàng';
+  if(!d.laNhom&&((tk.startsWith('bnc_')&&/xien|que|nuong|banh|tau hu/.test(tk))||tk.includes('banh tieu')))return kq(CN,'Hàng giá thành','Chấp nhận — hàng giá thành, KT nhập giá thành sau.');
+  if(ac<0.0015){B.push('chênh lệch '+xSo(cl)+' — lệch làm tròn');return kq(CN,'Lệch làm tròn','Chấp nhận — lệch làm tròn, KT chỉnh số bán.');}
+  if(bc.thieu.length)B.push('⚠ chưa tải đủ dữ liệu đối chiếu ('+bc.thieu.join(', ')+') — tải lại app rồi xem lại');
+  // ---- bằng chứng
+  let F=null;
+  if(code&&bc.chot&&bc.bb){const vc=Number((bc.chot.items||{})[code])||0,vb=Number((bc.bb.items||{})[code])||0;
+    if(Math.abs(vc-vb)>1e-6){const c2=cl+vc-vb,ghi=(bc.chot.explain||{})[code];
+      B.push('chốt tồn KT kỳ '+periodVN(bc.kt)+' = '+xSo(vc)+', BP đếm kỳ trước = '+xSo(vb)+' → lấy số BP thì chênh lệch còn '+xSo(c2)+(ghi?'; ghi chú bản chốt: "'+ghi+'"':''));
+      F={khop:Math.abs(c2)<=Math.max(0.011,0.05*ac),vc,vb};}}
+  let PH=null;
+  if(code)bc.req.forEach(r=>{const it=(r.items||{})[code];if(!it)return;const q=Number(r.status==='Đã duyệt'&&it.qtyOk!=null?it.qtyOk:it.qtyReq)||0;
+    const di=r.fromPlant===p&&r.fromSloc===s,den=!di&&r.toPlant===p&&r.toSloc===s;if(!(thieu?di:den)||!xGan(q,cl))return;
+    const dp=di?r.toPlant:r.fromPlant,dsl=di?r.toSloc:r.fromSloc;
+    B.push(xTaPhieu(r)+' '+(di?'chuyển '+xSo(q)+' sang ':'nhận '+xSo(q)+' từ ')+(dp?whName(dp,dsl):'hủy hàng'));
+    if(!PH||r.status==='Đã duyệt')PH={r,di,dp,dsl};});
+  let NS=null;
+  if(code&&!thieu){const ns=bc.nhap.filter(x=>x.code===code);if(ns.length&&xGan(ns.reduce((a,x)=>a+(Number(x.qty)||0),0),cl)){
+    B.push('SAP ghi nhập sau ngày chốt: '+ns.slice(0,4).map(x=>xSo(x.qty)+' ngày '+gtNgayVN(x.date)+' (CT '+x.sapCt+')').join(', '));NS=ns;}}
+  const khopSo=(t.match(/\d+(?:[.,]\d+)?/g)||[]).some(v=>xGan(Number(v.replace(',','.')),cl,0.03)),phOK=!!PH&&PH.r.status==='Đã duyệt',phHuy=!!PH&&PH.r.status==='Từ chối',r3=v=>Math.round(v*1000)/1000;
+  const dcLai=()=>PH&&PH.di&&PH.dp?{phan_loai:'dieu_chuyen',dc:[{code,ngay:String(PH.r.createdAt||'').slice(0,10),tu:p+'|'+s,den:PH.dp+'|'+PH.dsl,sl:r3(ac),may:true}]}:null;
+  // ---- câu chọn lý do trên app: tin nhãn, lấy lý do chiếm nhiều nhất
+  const cau=(gtTach(gt)||[]).map(x=>{const y=gtLy(x.k),n=gtSo(x.sl)||0,cu=x.k==='so_sai'?Number(d[x.cot])||0:0;return Object.assign({},x,{nhan:y.t,sl:x.k==='so_sai'?Math.abs(n-cu):n,dung:n,cu});});
+  if(cau.length){
+    const c=cau.reduce((a,x)=>x.sl>a.sl?x:a),lc=c.k,dv=dvt?' '+dvt:'',them=[],tong=cau.reduce((a,x)=>a+x.sl,0),kieu=new Set(cau.map(x=>x.k)),con=ac-tong;
+    if(cau.length>1)them.push('BP ghi '+cau.length+' lý do: '+cau.map(x=>x.nhan+' '+xSo(x.sl)).join(' · ')+'.');
+    if(!kieu.has('so_sai')&&!xGan(tong,cl,0.03))them.push(tong<ac?'BP mới giải thích '+xSo(tong)+'/'+xSo(ac)+dv+'.':'BP ghi '+xSo(tong)+dv+', nhiều hơn số lệch '+xSo(ac)+dv+'.');
+    const thieuGT=!kieu.has('so_sai')&&con>Math.max(0.02,ac*0.03);
+    if(kieu.size>1&&['dem_sai','khac','dung_it'].some(x=>kieu.has(x)))return kq(null,'Nhiều lý do khác loại','','',them.concat('Mỗi phần một luật khác nhau — anh đọc và quyết.').join(' '));
+    kq=(nhan,loai,ph,yc,hoi,th)=>{   // một dòng chỉ mang một nhãn: giải thích một phần / nhiều loại lý do thì không tự "Chấp nhận" cả dòng
+      if(thieuGT&&nhan===CN)return kq0(TRA,loai,'Trả BP: mới giải thích '+xSo(tong)+'/'+xSo(ac)+dv+'.','Giải trình thêm '+xSo(con)+dv+' còn lại.',hoi);
+      if(kieu.size>1&&nhan===CN)return kq0(null,loai,'','',hoi);
+      if(thieuGT&&yc)yc=yc.replace(/\.+$/,'')+'. Giải trình thêm '+xSo(con)+dv+' còn lại.';
+      return kq0(nhan,loai,ph,yc,hoi,th);};
+    const ho=(...a)=>a.filter(Boolean).concat(them).join(' '),ma=cau.filter(x=>x.k===lc&&x.phieu).map(x=>x.phieu),app=bc.req.filter(r=>ma.includes(r.id)),coMa=r=>d.laNhom||!!(r.items||{})[code];
+    const pOK=ma.length>0&&app.length===ma.length&&app.every(r=>r.status==='Đã duyệt'&&coMa(r));
+    app.forEach(r=>B.push('BP dẫn '+xTaPhieu(r)+(coMa(r)?'':' — phiếu này KHÔNG có mã hàng này')));
+    ma.forEach(x=>{if(!app.some(r=>r.id===x))B.push('BP dẫn phiếu '+x+' (không phải mã phiếu trên app)');});
+    const slc=xSo(c.sl)+dv,khoMa=x=>{const m=String(x.kho||'').match(/\((\d+)-(\d+)\)$/);return m?m[1]+'|'+m[2]:'';},khac={phan_loai:'khac'};
+    if(lc==='dc_di'){const dc=code?cau.filter(x=>x.k===lc&&khoMa(x)).map(x=>({code,ngay:x.ngay||'',tu:p+'|'+s,den:khoMa(x),sl:r3(x.sl),may:true})):[],th=dc.length?{phan_loai:'dieu_chuyen',dc}:null;
+      if(pOK)return kq(CN,'B · Đã có phiếu','Chấp nhận — đã có phiếu, KT ghi theo phiếu.','',ho('Soát SAP đã ghi phiếu này chưa trước khi đẩy Z55.'),th);
+      return kq(CT,'B · Điều chuyển chưa có phiếu','Chấp nhận khi có chứng từ — chuyển '+slc+' cho '+(c.kho||'kho khác')+', chưa thấy phiếu đã duyệt.','Lập phiếu điều chuyển '+slc+' '+ten+' trên app.',ho(),th);}
+    if(lc==='tiec')return kq(CT,'D · Xuất chi phí','Chấp nhận khi có chứng từ — xuất chi phí '+slc+'.','Gửi bảng kê (món, số lượng, ngày, sự kiện) hoặc mail / tờ trình đã duyệt.',ho(),{phan_loai:'tiec'});
+    if(lc==='xa_voi')return kq(CN,'Xả vòi bia','Chấp nhận — xả vòi bia, KT cộng vào số bán.','',ho(),khac);
+    if(lc==='ban')return kq(CN,'C · Thiếu số bán','Chấp nhận — thiếu số bán '+slc+', KT ghi số bán theo POS.','',ho('Đối chiếu POS / định lượng của mã này trước khi áp.'),khac);
+    if(lc==='phat')return kq(CN,'D · Phát khách 0đ','Chấp nhận — phát cho khách, KT cộng số xuất.','',ho(),khac);
+    if(lc==='huy')return pOK?kq(CN,'D · Hủy đã có phiếu','Chấp nhận — đã có phiếu hủy.','',ho('Soát SAP đã ghi phiếu hủy này chưa.'))
+      :kq(CT,'D · Hủy / hư hỏng','Chấp nhận khi có chứng từ — hàng hủy '+slc+'.','Lập phiếu hủy / hao hụt '+slc+' '+ten+' trên app (hoặc biên bản hủy có ký).',ho());
+    if(lc==='chua_nhan')return kq(CT,'B · Phiếu nhập, hàng chưa nhận','Chấp nhận khi có chứng từ — sổ ghi nhập '+slc+', BP báo chưa nhận hàng.',(c.kho||'Bên giao')+' xác nhận chưa giao '+slc+' '+ten+'.',ho('Soát kho giao có dư đúng số này không.'));
+    if(lc==='chua_giao')return kq(CT,'B · Phiếu chuyển, hàng chưa giao','Chấp nhận khi có chứng từ — sổ đã trừ '+slc+', BP báo hàng còn ở kho.',(c.kho||'Bên nhận')+' xác nhận chưa nhận '+slc+' '+ten+'.',ho('Soát kho nhận có thiếu đúng số này không.'));
+    if(lc==='nhap'){
+      if(bia)return kq(CN,'Bia tươi dư','Chấp nhận — bia tươi dư do hàng 0đ combo tính cao hơn rót thật, KT chỉnh cột hàng 0đ.','',ho('Bia dư + "nhập kho": chỉnh cột hàng 0đ = 0đ cũ − phần dư (§8).'));
+      if(NS)return kq(CN,'B · Hàng về trước chứng từ','Chấp nhận — SAP đã ghi nhập (sau ngày chốt).','',ho('SAP ghi nhập kỳ sau — kỳ sau nhớ trừ để không tính 2 lần.'));
+      if(pOK)return kq(CN,'B · Đã có phiếu','Chấp nhận — đã có phiếu, KT ghi theo phiếu.','',ho('Soát SAP đã ghi phiếu này chưa.'));
+      return kq(CT,'B · Hàng về trước chứng từ','Chấp nhận khi có chứng từ — hàng về '+slc+' chưa có chứng từ.','Chụp phiếu nhập / phiếu giao thấy rõ số lượng.',ho());}
+    if(lc==='khong_dung')return kq(CN,'A · Mã không dùng','Chấp nhận — mã không dùng, KT lấy kiểm kê theo tồn sổ.','',ho('Mã không dùng: kiểm kê = tồn sổ (§4.7a). Soát mã đang dùng có đếm dồn số này không.'),khac);
+    if(lc==='nham_ma'){const m2=String(c.ma||'').split(' ')[0],kia=m2?(ds||[]).find(z=>z.code===m2):null,c2=kia?Number(kia.cl)||0:0;
+      if(kia)B.push('mã '+m2+' '+kia.ten+' chênh lệch '+xSo(c2));
+      if(kia&&c2*cl<0&&Math.abs(c2)>=0.95*c.sl)return kq(CN,'A · Nhầm mã','Chấp nhận — nhầm với mã '+m2+', hai mã bù nhau '+slc+'.','',ho(),khac);
+      return kq(null,'A · Nhầm mã, chưa bù','','',ho('BP báo nhầm với '+(c.ma||'mã khác')+' nhưng mã đó '+(kia?'lệch cùng chiều hoặc không đủ số để bù.':'không có trong bảng chênh lệch.')));}
+    if(lc==='so_sai'){const cot=GT_COT.find(z=>z.f===c.cot).t;
+      if(c.cot==='td'&&F&&F.khop)return kq(CN,'F · Tồn đầu sai','Chấp nhận — lệch thuộc kỳ trước (bản chốt khác số BP đếm), KT chỉnh lại số.','',ho());
+      return kq(KT,c.cot==='td'?'F · Tồn đầu (BP tính)':'BP báo sai cột '+cot,'KT xử lý — KT soát lại cột '+cot+'.','',ho('BP báo '+cot+' đúng là '+xSo(c.dung)+', sổ ghi '+xSo(c.cu)+'.'+(c.ghi?' '+c.ghi:'')));}
+    if(lc==='dung_it'){const ghi=c.ghi?'BP ghi: '+c.ghi+'.':'';   // Khoa 22/12: dư do dùng ít hơn → nhập kho = giảm xuất bán đúng phần dư
+      if(thieu)return kq(null,'Dùng ít hơn định lượng','','',ho('Dòng này đang THIẾU mà BP báo dùng ít hơn — anh đọc và quyết.',ghi));
+      if(xMot(d.code,ten,dvt))return kq(null,'Dùng ít hơn định lượng','','',ho('Hàng 1:1 không chỉnh số bán (§4.1) — anh đọc và quyết.',ghi));
+      return kq(CN,'Dùng ít hơn định lượng','Chấp nhận — dùng ít hơn định lượng, nhập kho phần dư '+slc+'.','',ho(ghi),khac);}
+    t=lc==='dem_sai'?' dem sai ':' '+xKd(c.ghi).replace(/[^a-z0-9]+/g,' ')+' ';}
+  // ---- câu gõ tay kiểu cũ / "Lý do khác": đọc chữ
+  if(String(gt||'').trim()){
+    if(co('chi_phi')&&thieu)return kq(CT,'D · Xuất chi phí','Chấp nhận khi có chứng từ — xuất chi phí '+sl+'.','Gửi bảng kê (món, số lượng, ngày, sự kiện) hoặc mail / tờ trình đã duyệt.','',{phan_loai:'tiec'});
+    if(co('xa_voi')&&bia&&thieu)return kq(CN,'Xả vòi bia','Chấp nhận — xả vòi bia, KT cộng vào số bán.','','',{phan_loai:'khac'});
+    if(bia&&!thieu&&co('nhap'))return kq(CN,'Bia tươi dư','Chấp nhận — bia tươi dư do hàng 0đ combo tính cao hơn rót thật, KT chỉnh cột hàng 0đ.','','Bia dư + "nhập kho": chỉnh cột hàng 0đ = 0đ cũ − phần dư (§8).');
+    if(co('nho_kt'))return kq(KT,'BP nhờ KT soát','KT xử lý — KT soát lại số.','','BP nhờ KT kiểm lại — soát tồn đầu, nhập, số bán của mã này.');
+    if(co('khong_dung'))return kq(CN,'A · Mã không dùng','Chấp nhận — mã không dùng, KT lấy kiểm kê theo tồn sổ.','','Mã không dùng: kiểm kê = tồn sổ (§4.7a). Soát mã đang dùng có đếm dồn số này không.',{phan_loai:'khac'});
+    if(co('kiem_ke_sot')){const m='Thiếu '+sl+' '+tenM+' — bổ sung chứng từ đền hàng.';
+      if(tu12)return thieu?kq(DEN,'E · Kiểm kê sót',m,m):kq(TRA,'E · Kiểm kê sót','Trả BP: từ kỳ 12/2026 KT không chấp nhận sửa số kiểm kê.','Giải trình nguồn hàng dư kèm chứng từ.');
+      return kq(CN,'E · Kiểm kê sót','Chấp nhận — kỳ cuối chấp nhận kiểm kê sót; từ kỳ 12/2026 KT không chấp nhận thiếu kiểm kê.');}
+    if((co('ban')||co('dinh_luong'))&&thieu)return kq(CN,'C · Thiếu số bán','Chấp nhận — thiếu số bán '+sl+', KT ghi số bán theo POS.','',khopSo?'':'Đối chiếu POS / định lượng của mã này trước khi áp.',{phan_loai:'khac'});
+    if(co('ly_0d')&&thieu)return kq(CN,'D · Ly 0đ / mang đi','Chấp nhận — ly phát cho khách mang đi, KT cộng số xuất.','','',{phan_loai:'khac'});
+    if(co('co_phieu')||(phOK&&(co('nhap')||co('dieu_chuyen'))))return kq(CN,'B · Đã có phiếu','Chấp nhận — đã có phiếu, KT ghi theo phiếu.','',phOK?'':'BP báo đã có phiếu — soát phiếu / MB5B mới đã ghi số này chưa trước khi áp.');
+    if(co('nhap')&&!thieu)return NS?kq(CN,'B · Hàng về trước chứng từ','Chấp nhận — SAP đã ghi nhập (sau ngày chốt).','','SAP ghi nhập kỳ sau — kỳ sau nhớ trừ để không tính 2 lần.')
+      :kq(CT,'B · Hàng về trước chứng từ','Chấp nhận khi có chứng từ — hàng về '+sl+' chưa có chứng từ.','Chụp phiếu nhập / phiếu giao thấy rõ số lượng.');
+    if(co('dieu_chuyen')&&thieu)return kq(CT,'B · Điều chuyển chưa có phiếu','Chấp nhận khi có chứng từ — '+(phHuy?xTaPhieu(PH.r)+' chưa thành chứng từ.':'chưa thấy phiếu điều chuyển '+sl+'.'),'Lập '+(phHuy?'lại ':'')+'phiếu điều chuyển '+sl+' '+ten+' trên app.','',dcLai());
+    if(co('ton_dau')&&!thieu&&!(F&&F.khop))return kq(KT,'F · Tồn đầu (BP tính)','KT xử lý — KT soát tồn đầu kỳ.','','BP dư và nêu tồn đầu — soát bản chốt kỳ trước, kho có ghi nhập / điều chuyển sót không.');
+    if(co('ton_dau'))return kq(CN,'F · Tồn đầu (BP tính)','Chấp nhận — BP tính lại từ tồn đầu.','',(F&&F.khop)||khopSo?'':'BP nêu tồn đầu / bán / tồn cuối — đối chiếu bản chốt kỳ trước trước khi áp.');
+    if(co('huy')&&thieu)return kq(CT,'D · Hủy / hư hỏng','Chấp nhận khi có chứng từ — hàng hủy '+sl+'.','Lập phiếu hủy / hao hụt '+sl+' '+ten+' trên app (hoặc biên bản hủy có ký).');
+    if(co('don_vi'))return kq(null,'Đếm sai đơn vị?','','','BP nêu đơn vị đếm — soát quy cách '+ten+' ('+dvt+') rồi sửa kiểm kê (§4.7).');
+    return kq(null,'Chưa khớp mẫu','','','Giải trình chưa khớp mẫu nào của sổ tay — anh đọc và quyết.');}
+  // ---- bộ phận chưa giải trình: chỉ đề xuất khi có bằng chứng
+  if(F&&F.khop)return kq(CN,'F · Tồn đầu sai','Chấp nhận — lệch thuộc kỳ trước (bản chốt khác số BP đếm), KT chỉnh lại số.','',xMot(d.code,ten,dvt)||cl>0?'Hàng 1:1 / dư: anh chọn chỉnh số bán hay để KT xử lý sổ.':'');
+  if(F&&F.vb>0&&F.vc===0&&cl>0)return kq(KT,'F · Tồn đầu sai','KT xử lý — BP có đếm kỳ trước mà bản chốt không có.');
+  if(phOK)return kq(CN,'B · Đã có phiếu','Chấp nhận — đã có '+xTaPhieu(PH.r)+'.','','Phiếu đã duyệt mà chênh lệch vẫn còn — soát SAP đã ghi phiếu chưa, kho bên kia có cân không.');
+  if(NS)return kq(CN,'B · Hàng về trước chứng từ','Chấp nhận — SAP đã ghi nhập (sau ngày chốt).','','SAP ghi nhập kỳ sau — kỳ sau nhớ trừ để không tính 2 lần.');
+  if(phHuy)return kq(CT,'B · Phiếu bị hủy','Chấp nhận khi có chứng từ — '+xTaPhieu(PH.r)+' chưa thành chứng từ.','Lập lại phiếu điều chuyển '+sl+' '+ten+' ('+code+') trên app.','',dcLai());
+  return kq(TRA,'G · Chưa giải trình','Trả BP: chưa giải trình '+(thieu?'thiếu':'dư')+' '+sl+'.','Giải trình nguyên nhân '+(thieu?'thiếu':'dư')+' '+sl+' '+ten+' kèm chứng từ.');}
+/* Đề xuất cho kế toán. xem = phải mở ra đọc, không áp hàng loạt (bộ phận đã kèm chứng từ, hoặc máy chưa tải đủ dữ liệu đối chiếu) */
+function clXetKT(k,d,o,bc){
+  const x=clXet(k,d,o.ds,bc),n=(o.ct||[]).filter(c=>c.dong_id===d.id).length;
+  if(n&&x.nhan==='Chấp nhận khi có chứng từ'){x.xem=true;x.hoi=['BP đã kèm '+n+' chứng từ — mở xem, đúng thì chọn Chấp nhận.',x.hoi].filter(Boolean).join(' ');}
+  if(bc.thieu.length)x.xem=true;
+  return x;}
+function clApDuoc(d){return clChuaKL(d)&&!!d.dx&&!d.dx.xem&&CL_NHAN.includes(d.dx.nhan);}
+/* Kết quả báo ngay cho bộ phận: nói còn thiếu gì, không nói "Chấp nhận" vì kế toán mới là người chốt */
+function gtKQ(k,d,o,bc,gt){
+  const x=clXet(k,d,o.ds,bc,gt),co=(o.ct||[]).some(c=>c.dong_id===d.id),yc=String(x.yeu_cau||'').split(' '+d.dvt+' ').join(' '+gtDvt(d)+' ');
+  const ph=String(x.bang_chung||'').split(' · ').filter(s=>s.indexOf('BP dẫn ')===0).map(s=>s.slice(7)).map(s=>s.charAt(0).toUpperCase()+s.slice(1));
+  const kq=(lop,t,...m)=>({lop,t:L(t),m:m.filter(Boolean).concat(ph)});
+  if(bc.thieu.length)return kq('','Chưa xét được',L('Máy chưa tải đủ dữ liệu đối chiếu. Giải trình vẫn lưu bình thường.'));
+  const ls=gtTach(gt==null?d.gt:gt)||[];
+  if(x.nhan==='Chấp nhận'&&ls.length&&!gtDu(d,ls)&&gtCon(d,ls)<0)return kq('ct','Số lượng chưa khớp',L('Đang ghi nhiều hơn số lệch')+' '+fmtSL(-gtCon(d,ls))+' '+gtDvt(d)+'.');
+  if(x.nhan==='Chấp nhận')return kq('ok','✓ Đủ thông tin',L('Kế toán xác nhận là xong.'));
+  if(x.nhan==='Chấp nhận khi có chứng từ')return co?kq('ok','✓ Đã kèm chứng từ',L('Kế toán mở xem rồi xác nhận.')):kq('ct','Cần chứng từ',yc);
+  if(x.nhan==='KT xử lý')return kq('','Kế toán soát lại số này',L('Bộ phận không cần làm thêm.'));
+  if(x.nhan==='Trả BP – giải trình lại')return kq('no','Chưa đủ, sẽ bị trả lại',yc);
+  if(x.nhan)return kq('no','Không được nhận, phải đền hàng',L('Từ kỳ 12/2026 kế toán không nhận sửa số kiểm kê.'));
+  if(x.loai==='A · Nhầm mã, chưa bù')return kq('ct','Chưa khớp',L('Mã đã chọn không lệch ngược chiều đủ số để bù. Kiểm tra lại mã.'));
+  if(x.loai==='Chưa khớp mẫu')return kq('ct','Chưa rõ, kế toán có thể hỏi lại',L('Ghi rõ hàng đi đâu, ngày nào, bao nhiêu, hoặc chọn lý do có sẵn.'));
+  return kq('','Kế toán đọc rồi quyết');}
+function gtKQThe(q){const w=el('div','gt-kq '+q.lop);w.setAttribute('role','status');const b=el('b');b.textContent=q.t;w.appendChild(b);q.m.forEach(m=>{const s=el('span');s.textContent=m;w.appendChild(s);});return w;}
+/* ===== HẾT XÉT GIẢI TRÌNH ===== */
 /* ---- Thẩm định từng dòng (10/12/2026) ---- */
 function clKLTom(host,k,o,can){
   const dem={};CL_NHAN.forEach(n=>dem[n]=0);let chua=0,choXN=0;
@@ -12846,10 +13024,11 @@ function clKLTom(host,k,o,can){
   if(choXN)them(L('Bộ phận đã bổ sung — chờ xác nhận')+': '+choXN,'ct');
   host.appendChild(w);
   if(clTD(k)){
-    const nDX=can.filter(d=>clChuaKL(d)&&d.dx&&CL_NHAN.includes(d.dx.nhan)).length;
+    const nDX=can.filter(clApDuoc).length;
     const r=el('div','form-row');r.style.cssText='flex-wrap:wrap;gap:8px;margin:4px 0 8px';
     if(nDX){const b=el('button','btn btn-ghost btn-sm');b.type='button';b.textContent=L('✓ Áp đề xuất cho')+' '+nDX+' '+L('dòng chưa kết luận');
       b.onclick=()=>clApDeXuat(k,o,can,b);r.appendChild(b);}
+    if(_bangLoi.length&&chua){const c=el('div','cl-nh ct');c.textContent=L('Máy chưa tải đủ dữ liệu đối chiếu nên chưa áp hàng loạt được. Tải lại app rồi mở lại kho này.');r.appendChild(c);}
     const g=el('div','cell-sub');g.textContent=L('Chọn nhãn từng dòng rồi bấm Lưu. Xong hết thì bấm Chốt kết luận ở cuối trang.');r.appendChild(g);
     host.appendChild(r);
   }
@@ -12858,11 +13037,11 @@ function clKhoiTD(box,k,d,o){
   const dx=d.dx;
   if(dx&&(dx.nhan||dx.bang_chung||dx.phan_hoi)){
     const b=el('div','cl-dx');
-    const h=el('div');const t=el('b');t.textContent=L('Agent đề xuất')+': ';h.appendChild(t);
+    const h=el('div');const t=el('b');t.textContent=L('App đề xuất')+': ';h.appendChild(t);
     const n=el('span','cl-nh '+clNhanLop(dx.nhan));n.textContent=L(dx.nhan||'—');h.appendChild(n);
     if(dx.loai){const l=el('span','cell-sub');l.textContent=' · '+dx.loai;h.appendChild(l);}
     b.appendChild(h);
-    [['Bằng chứng',dx.bang_chung],['Phản hồi gửi BP',dx.phan_hoi],['Yêu cầu bổ sung',dx.yeu_cau],['Em hỏi',dx.hoi]].forEach(([nh,v])=>{
+    [['Bằng chứng',dx.bang_chung],['Phản hồi gửi BP',dx.phan_hoi],['Yêu cầu bổ sung',dx.yeu_cau],['Lưu ý',dx.hoi]].forEach(([nh,v])=>{
       if(!v)return;const r=el('div');const a=el('span','xll-n');a.textContent=L(nh)+': ';const c=el('span');c.textContent=v;r.append(a,c);b.appendChild(r);});
     const ss=dx.so_sau;
     if(ss&&(ss.cl!=null||ss.kk!=null)){const r=el('div','cell-sub');
@@ -13672,10 +13851,10 @@ async function clLuuKL(k,d,nhan,ph,yc,imLang,them){
   return true;
 }
 async function clApDeXuat(k,o,can,btn){
-  const ds=can.filter(d=>clChuaKL(d)&&d.dx&&CL_NHAN.includes(d.dx.nhan));
+  const ds=can.filter(clApDuoc);
   if(!ds.length)return;
   const dem={};ds.forEach(d=>dem[d.dx.nhan]=(dem[d.dx.nhan]||0)+1);
-  if(!confirm(L('Áp đề xuất của agent cho')+' '+ds.length+' '+L('dòng chưa kết luận?')+'\n\n'+Object.keys(dem).map(n=>'· '+n+': '+dem[n]).join('\n')
+  if(!confirm(L('Áp đề xuất của app cho')+' '+ds.length+' '+L('dòng chưa kết luận?')+'\n\n'+Object.keys(dem).map(n=>'· '+n+': '+dem[n]).join('\n')
     +'\n\n'+L('Dòng đã có kết luận giữ nguyên. Sửa lại từng dòng được trước khi chốt.')))return;
   if(btn){btn.disabled=true;btn.textContent=L('Đang lưu…');}
   let ok=0,truot=0;
@@ -13740,7 +13919,8 @@ async function clGuiKT(k,o,btn){
   const dd=_gtKho===k.id?can.filter(d=>_gtNhap[d.id]):[];
   if(dd.length){errBox('Còn dòng ghi dở',[L('Các dòng này đã điền nhưng chưa bấm Lưu:')].concat(dd.slice(0,6).map(d=>escHtml(d.ten||d.nhom))));_gtMo=dd[0].id;renderView();return;}
   const kct=can.filter(d=>!o.ct.some(c=>c.dong_id===d.id)&&(gtTach(d.gt)||[]).some(x=>(gtLy(x.k)||{}).ct)).length;
-  if(!confirm((tra?(tra+' '+L('dòng kế toán trả lại mà chưa bổ sung gì — gửi lại sẽ bị trả tiếp.')+'\n\n'):'')+(trong?(trong+' '+L('dòng chưa có giải trình — kế toán sẽ trả lại các dòng này.')+'\n\n'):'')+(kct?(kct+' '+L('dòng chưa kèm chứng từ — kế toán có thể yêu cầu bổ sung.')+'\n\n'):'')
+  const bc=xBangChung(k),seTra=can.filter(d=>d.gt&&gtXong(d)&&gtKQ(k,d,o,bc).lop==='no').length;
+  if(!confirm((seTra?(seTra+' '+L('dòng đã ghi nhưng chưa đạt — gửi bây giờ sẽ bị trả lại.')+'\n\n'):'')+(tra?(tra+' '+L('dòng kế toán trả lại mà chưa bổ sung gì — gửi lại sẽ bị trả tiếp.')+'\n\n'):'')+(trong?(trong+' '+L('dòng chưa có giải trình — kế toán sẽ trả lại các dòng này.')+'\n\n'):'')+(kct?(kct+' '+L('dòng chưa kèm chứng từ — kế toán có thể yêu cầu bổ sung.')+'\n\n'):'')
     +L('Gửi giải trình chênh lệch cho kế toán? Gửi xong không sửa được nữa.')+'\n'+whName(k.plant,k.sloc)+' · '+L('kỳ')+' '+periodVN(k.period)))return;
   if(!mangOK){errBox('Chưa gửi được',[L('Cần có mạng để gửi — kết nối mạng rồi bấm lại.')]);return;}
   if(btn)btn.disabled=true;const now=new Date().toISOString();
