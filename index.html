@@ -19185,6 +19185,12 @@ function renderAudit(v){
 /* ============ BÀN GIAO CA ============ */
 const CA_LIST=['Ca sáng','Ca chiều','Ca tối'];
 let shiftEntry=null; // {plant,sloc,date,ca}
+/* Nháp chốt ca giữ trên máy, theo từng người (22/12/2026). Trước đây màn báo "✓ Đã tự lưu" mà số chỉ nằm trong RAM — thoát app là mất. */
+function caKhoa(){return 'kk_ca:'+((session&&session.uid)||'');}
+function caGiu(){try{if(shiftEntry)localStorage.setItem(caKhoa(),JSON.stringify(Object.assign({luc:Date.now()},shiftEntry)));else localStorage.removeItem(caKhoa());return true;}catch(e){return false;}}
+function caNap(){if(shiftEntry)return;try{const d=JSON.parse(localStorage.getItem(caKhoa())||'null');if(!d)return;
+    if(Date.now()-(d.luc||0)>3*864e5||!allowedSlocsOf(d.plant).some(w=>w.sloc===d.sloc)){localStorage.removeItem(caKhoa());return;}
+    if(Object.keys(d.items||{}).length)shiftEntry={plant:d.plant,sloc:d.sloc,ca:d.ca,date:d.date,items:d.items};}catch(e){}}
 function lastShift(plant,sloc){
   const arr=shifts.filter(s=>s.plant===plant&&s.sloc===sloc);
   return arr.length?arr[0]:null; // shifts.unshift => phần tử đầu là mới nhất
@@ -19193,6 +19199,7 @@ function renderShift(v){
   const mine=allowedPlants();
   v.appendChild(el('div','page-head',`<div><h1>Bàn giao ca</h1><div class="ph-sub">Cuối ca chốt tồn thực tế → thành tồn đầu ca sau. Ca sau ký nhận bàn giao.</div></div>`));
   if(!mine.length){v.appendChild(el('div','card',`<div class="card-b"><div class="empty"><div class="big">Chưa được gán điểm bán</div><div>Liên hệ Quản trị viên để được gán điểm bán.</div></div></div>`));return;}
+  caNap();
   if(shiftEntry)hubOpen['shift']='new';   // đang chốt ca dở -> giữ nguyên màn đang nhập
   const nWait=shifts.filter(s=>s.status==='Chờ nhận').length;
   renderHubView(v,'shift',[
@@ -19237,7 +19244,7 @@ function shiftNew(v){
 
   if(shiftEntry){
     const bCancel=el('button','btn btn-ghost btn-sm','✕ Hủy chốt ca này');bCancel.style.cssText='margin-top:10px;color:var(--red)';
-    bCancel.onclick=()=>{if(shiftEntry&&shiftEntry.items&&Object.keys(shiftEntry.items).length&&!confirm('Hủy chốt ca? Số đang nhập sẽ mất.'))return;shiftEntry=null;renderView();};
+    bCancel.onclick=()=>{if(shiftEntry&&shiftEntry.items&&Object.keys(shiftEntry.items).length&&!confirm('Hủy chốt ca? Số đang nhập sẽ mất.'))return;shiftEntry=null;caGiu();renderView();};
     b.appendChild(bCancel);
     renderShiftEntry(v);
   }
@@ -19306,7 +19313,7 @@ function renderShiftEntry(v){
   const hasVal=c=>items[c]!=null&&items[c]!=='';
   const filled=()=>Object.values(items).filter(x=>x!==''&&x!=null).length;
   function upd(){const n=filled();$('#shNum').textContent=n;$('#shFill').style.width=Math.min(100,(n/Math.max(1,total))*100)+'%';}
-  function saved(){const l=$('#shSave');if(l)l.textContent='✓ Đã tự lưu '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+  function saved(){const ok=caGiu(),l=$('#shSave');if(l)l.textContent=ok?'✓ Đã tự lưu '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',second:'2-digit'}):L('⚠ Máy hết chỗ, chưa lưu được nháp');return ok;}
   function dev(m){if(!opening)return false;const o=Number(opening[m.code]),q=Number(items[m.code]);if(!hasVal(m.code)||isNaN(o)||o<=0||isNaN(q))return false;return Math.abs(q-o)/o>0.5;}
   function draw(q){
     q=vnTerms(q);list.innerHTML='';
@@ -19347,7 +19354,7 @@ function renderShiftEntry(v){
   const act=el('div','sticky-actions');const rowb=el('div','btn-row');
   const bDraft=el('button','btn btn-ghost','💾 Lưu nháp');
   const bDone=el('button','btn btn-primary','✓ Chốt & Bàn giao ca');
-  bDraft.onclick=()=>{saved();toast('Đã lưu nháp '+filled()+' mã');};
+  bDraft.onclick=()=>{toast(saved()?'Đã lưu nháp '+filled()+' mã':L('⚠ Máy hết chỗ, chưa lưu được nháp'));};
   bDone.onclick=()=>{const n=filled();if(n===0){toast('Chưa nhập mã nào');return;}
     const devs=MATS.filter(m=>dev(m)).length;
     let msg=`Chốt & bàn giao ${shiftEntry.ca} — ${whName(shiftEntry.plant,shiftEntry.sloc)}?\n\n• Đã nhập: ${n} mã`;
@@ -19362,7 +19369,7 @@ function renderShiftEntry(v){
       .then(kq=>{bDone.disabled=false;
         if(kq&&kq.ok===false){toast(L('Chưa bàn giao được — số đã nhập vẫn còn trên màn, thử lại khi có mạng'));return;}
         shifts.unshift(rec);log('Bàn giao ca',`${rec.id} · ${whName(rec.plant,rec.sloc)} · ${rec.ca} · ${n} mã`);
-        shiftEntry=null;toast('Đã bàn giao '+rec.id);renderView();});};
+        shiftEntry=null;caGiu();toast('Đã bàn giao '+rec.id);renderView();});};
   rowb.appendChild(bDraft);rowb.appendChild(bDone);act.appendChild(rowb);v.appendChild(act);
 }
 function showShiftDetail(s){
