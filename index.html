@@ -3112,7 +3112,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='2212-01';
+const APP_VER='2212-02';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -8078,8 +8078,12 @@ const VC_IC={
    dùng type="text" + data-so, chữ gõ vào được chuẩn hoá tại đây trước khi màn hình đọc: phẩy = chấm = thập phân, chỉ giữ chữ số,
    có nhiều dấu thì dấu cuối là thập phân (1.250,5 = 1250.5). Ô số lượng mới: gọi oSo(inp) hoặc ghi data-so="1", KHÔNG dùng type=number. */
 function oSo(i){i.type='text';i.inputMode='decimal';i.autocomplete='off';i.dataset.so='1';return i;}
+/* Ô TIỀN / SỐ ĐẾM NGUYÊN (đồng, vé): dấu chấm, phẩy đều là ngăn nghìn → 12.500.000 = 12500000. type=number trả RỖNG khi gõ kiểu đó,
+   gọi oSo() lại hiểu 1.250 thành 1,25. Ô tiền mới: gọi oTien(inp) (22/12/2026). */
+function oTien(i){i.type='text';i.inputMode='numeric';i.autocomplete='off';i.dataset.so='0';return i;}
+function chuanTien(v,dan){let t=String(v==null?'':v);if(dan)t=t.replace(/[.,]\d{1,2}$/,'');return t.replace(/\D/g,'');}
 function chuanSo(v){let t=String(v==null?'':v).replace(/,/g,'.').replace(/[^0-9.]/g,'');const c=t.lastIndexOf('.');if(c>=0)t=t.slice(0,c).replace(/\./g,'')+t.slice(c);return t[0]==='.'?'0'+t:t;}
-document.addEventListener('input',e=>{const i=e.target;if(!i||!i.dataset||i.dataset.so!=='1')return;const v=i.value,n=chuanSo(v);if(n===v)return;
+document.addEventListener('input',e=>{const i=e.target;const kieu=i&&i.dataset&&i.dataset.so;if(kieu!=='1'&&kieu!=='0')return;const v=i.value,n=kieu==='1'?chuanSo(v):chuanTien(v,e.inputType==='insertFromPaste');if(n===v)return;
   const p=i.selectionStart;i.value=n;try{const q=Math.max(0,p-(v.length-n.length));i.setSelectionRange(q,q);}catch(x){}},true);
 document.addEventListener('blur',e=>{const i=e.target;if(!i||!i.dataset||i.dataset.so!=='1'||!/\.$/.test(i.value))return;i.value=i.value.slice(0,-1);i.dispatchEvent(new Event('input',{bubbles:true}));},true);
 function vcDi(tab,hub,tabDash){const tabs=(ROLES[session.role]||{}).tabs||[];if(tabs.indexOf(tab)<0)return;
@@ -9122,8 +9126,9 @@ function ttThe(v){
   const f=el('div');f.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:12px';
   const o=(cc,nhan,bo,dv)=>{const w=el('label');w.style.cssText='display:flex;flex-direction:column;gap:4px;font-size:13px';
     const t=el('span');t.textContent=L(nhan)+' ('+dv+')';w.appendChild(t);
-    const i=el('input','input');i.type='number';i.min='0';i.step='1';i.id='tt_'+cc;i.inputMode='numeric';i.value=bo[cc]!=null?bo[cc]:'';
-    i.oninput=()=>{const x=parseFloat(i.value);if(isFinite(x)&&x>0)bo[cc]=x;else delete bo[cc];};w.appendChild(i);f.appendChild(w);};
+    const i=oTien(el('input','input'));i.id='tt_'+cc;i.value=bo[cc]!=null?Math.round(bo[cc]):'';
+    const doc=el('span','cell-sub tnum');const veDoc=()=>{doc.textContent=Number(i.value)>=1000?'= '+ttSo(i.value)+' '+dv:'';};veDoc();
+    i.oninput=()=>{const x=Number(i.value);if(x>0)bo[cc]=x;else delete bo[cc];veDoc();};w.append(i,doc);f.appendChild(w);};
   TT_VE.forEach(([cc,t])=>o(cc,t,_tt.ve,L('số vé')));
   TT_NGOAI.forEach(([cc,t])=>o(cc,t,_tt.ngoai,'đ'));
   b.appendChild(f);
@@ -9144,6 +9149,7 @@ function ttThe(v){
 }
 async function ttChay(gi,btn){
   const ve=Object.entries(_tt.ve).map(([cc,x])=>((TT_VE.find(t=>t[0]===cc)||[cc,cc])[1])+': '+ttSo(x)+' '+L('vé'));
+  Object.entries(_tt.ngoai).forEach(([cc,x])=>ve.push(L((TT_NGOAI.find(t=>t[0]===cc)||[cc,cc])[1])+': '+ttSo(x)+' đ'));
   const thieu=TT_VE.filter(([cc])=>!_tt.ve[cc]).map(t=>t[1]);
   const msg=L('Chạy trích trước tháng')+' '+_tt.thang.slice(5)+'/'+_tt.thang.slice(0,4)+'?\n'+(ve.length?ve.join('\n'):L('Chưa nhập số vé buffet'))
     +(thieu.length?'\n\n⚠ '+L('Chưa nhập vé')+': '+thieu.join(', ')+' — '+L('bếp đó sẽ không có chi phí buffet.'):'')
@@ -20127,7 +20133,7 @@ function dxVeLap(v){
   const gc=el('label','field');gc.appendChild(el('span',null,'Ghi chú của kế toán'));
   const ta=el('textarea','input');ta.id='dxGhiChu';ta.style.minHeight='70px';ta.value=P.ghiChu||'';ta.oninput=()=>{P.ghiChu=ta.value;dxLuuNhap();};gc.appendChild(ta);g.appendChild(gc);
   const tf=el('label','field');tf.style.maxWidth='320px';tf.appendChild(el('span',null,'Đề xuất bù (đ) — để trống nếu chưa xác định'));
-  const tn=el('input','input');tn.type='number';tn.min='0';tn.step='1000';tn.inputMode='numeric';tn.id='dxTien';tn.value=P.tien||'';tn.oninput=()=>{P.tien=tn.value;dxLuuNhap();};tf.appendChild(tn);g.appendChild(tf);
+  const tn=oTien(el('input','input'));tn.id='dxTien';tn.value=P.tien||'';tn.oninput=()=>{P.tien=tn.value;dxLuuNhap();};tf.appendChild(tn);g.appendChild(tf);
   b.appendChild(g);
   const bar=el('div','sticky-actions');
   const bL=el('button','btn btn-primary','Lưu phiếu & gửi giám sát xác nhận');bL.onclick=()=>dxLuu(bL);bar.appendChild(bL);
@@ -20404,7 +20410,7 @@ function spotNew(v){
     psel.onchange=fillS;fillS();
     row.appendChild(pf);row.appendChild(sf);b.appendChild(row);
     const df=el('label','field','<span>Mô tả sự cố / thất thoát</span>');const iDesc=el('textarea','input');iDesc.style.minHeight='90px';iDesc.placeholder='VD: Thất thoát trong quá trình bán ca chiều, thiếu 3 lon nước ngọt...';df.appendChild(iDesc);b.appendChild(df);
-    const af=el('label','field','<span>Số tiền đề xuất bù (đ)</span>');const iAmt=el('input','input qty-big');iAmt.type='number';iAmt.min='0';iAmt.step='1000';iAmt.placeholder='0';iAmt.inputMode='numeric';af.appendChild(iAmt);
+    const af=el('label','field','<span>Số tiền đề xuất bù (đ)</span>');const iAmt=oTien(el('input','input qty-big'));iAmt.placeholder='0';af.appendChild(iAmt);
     const amtPrev=el('div','readout');af.appendChild(amtPrev);
     const quick=el('div');quick.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin-top:8px';
     function updAmt(){const n=Number(iAmt.value)||0;amtPrev.innerHTML=n>0?('= <b style="color:var(--accent-600)">'+n.toLocaleString('vi-VN')+' đ</b>'):'<span style="color:var(--muted)">Chưa nhập số tiền</span>';}
