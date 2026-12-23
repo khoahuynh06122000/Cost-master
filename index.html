@@ -3073,7 +3073,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='2312-04';
+const APP_VER='2312-05';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -13189,11 +13189,12 @@ function xTaPhieu(r){const tt=r.status==='Từ chối'&&String(r.rejectNote||'')
 /* Bộ phận nói CHƯA nhập kho (chưa, sẽ, quên, chờ, cần… nhập / nhập sau) — phải khớp CHUA_NHAP trong de_xuat.py */
 const GT_CHUA_NHAP=/(^|[^a-z0-9])(chua|khong|ko|k|chang|se|quen|cho|can|dinh|doi|sap|phai|xin|nho|dang|muon|de nghi|mai)[^a-z0-9][^.,;]{0,25}nhap|nhap[^.,;]{0,20} (sau|mai|chua)([^a-z0-9]|$)/;
 /* Xét một dòng → {nhan, loai, bang_chung, phan_hoi, yeu_cau, hoi, phan_loai, dc}. gt: câu giải trình cần xét (mặc định câu đã lưu) */
+function xBiaTuoi(ten,dvt){return ['LIT','L'].includes(String(dvt||'').toUpperCase())&&xKd(ten).replace(/^ +/,'').startsWith('bia');}
 function clXet(k,d,ds,bc,gt){
   gt=gt==null?d.gt:gt;bc=bc||xBangChung(k);
   const p=k.plant,s=k.sloc,code=d.laNhom?'':d.code,ten=d.ten||'',dvt=d.dvt||'',cl=Number(d.cl)||0,ac=Math.abs(cl),thieu=cl<0,tu12=k.period>='2026-12';
   let t=' '+xKd(gt).replace(/[^a-z0-9]+/g,' ')+' ';const co=n=>_X_RX[n].test(t);
-  const sl=(xSo(ac)+' '+dvt).trim(),tenM=ten+' ('+(d.code||d.nhom)+')',tk=xKd(ten).replace(/^ +/,''),bia=['LIT','L'].includes(dvt.toUpperCase())&&tk.startsWith('bia');
+  const sl=(xSo(ac)+' '+dvt).trim(),tenM=ten+' ('+(d.code||d.nhom)+')',tk=xKd(ten).replace(/^ +/,''),bia=xBiaTuoi(ten,dvt);
   let khop=false;const B=[],PB=[],dan=t=>{B.push('BP dẫn '+t);PB.push(t);},kq0=(nhan,loai,phan_hoi,yeu_cau,hoi,them)=>Object.assign({loai,phieu:PB,khop,nhan,bang_chung:B.join(' · ')||null,phan_hoi:phan_hoi||null,yeu_cau:yeu_cau||null,hoi:hoi||null},them||{});
   let kq=kq0;const CN='Chấp nhận',CT='Chấp nhận khi có chứng từ',KT='KT xử lý',TRA='Trả BP – giải trình lại',DEN='Không chấp nhận – đền hàng';
   if(!d.laNhom&&((tk.startsWith('bnc_')&&/xien|que|nuong|banh|tau hu/.test(tk))||tk.includes('banh tieu')))return kq(CN,'Hàng giá thành','Chấp nhận — hàng giá thành, KT nhập giá thành sau.');
@@ -13569,17 +13570,21 @@ async function z55Dung(ky,dong,btn){
    Chốt số: từ kết luận thẩm định tính số final từng mã (bảng cl_chot, mỗi kho một dòng):
    · Chấp nhận + Điều chuyển đi → cột ĐC cộng phần Z55, phần lệch còn lại (nếu có) dồn vào xuất bán
    · Chấp nhận + Hàng tiệc / chi phí chưa treo → tách cột "Tiệc / chi phí" (xuất riêng ở Z57)
+   · Chấp nhận + bia tươi của 3 kho CS_0D → chỉnh cột hàng 0đ, xuất bán giữ nguyên (Khoa 23/12/2026)
    · Chấp nhận khác → xuất bán = xuất bán − chênh lệch (chênh lệch về 0); xuất bán âm thì giữ chênh lệch
    · Nhãn khác → giữ chênh lệch (sau post SAP đi vào bảng xử lý lệch)
    MB5B: agent trên PC chạy lại MB5B kỳ, app so tồn đầu + tồn trước xuất bán của SAP với bản chốt, liệt kê mã lệch. */
 let _cs={ky:null,ds:null,loi:'',z55:null,mb:null,mbLoi:'',mo:{},chay:false};
 const _rd=x=>Math.round((Number(x)||0)*1000)/1000;
-const CS_LOAI={khop:['Khớp sẵn','ok'],xb:['Chỉnh xuất bán','ok'],z55:['Điều chuyển Z55','ok'],'z55+xb':['Z55 + chỉnh xuất bán','ok'],tiec:['Tiệc / chi phí','ok'],
+/* 1 = dư lẫn thiếu đều vào 0đ (Beer Plaza: bán thường + lên cáp cố định, phần về bếp chỉnh theo giải trình); 0 = chỉ phần dư (1901, Lễ Hội Bia như kỳ 11: xả vòi vẫn cộng xuất bán) */
+const CS_0D={'1035|2007':1,'2329|1000':0,'1048|2025':0};
+const CS_LOAI={h0:['Chỉnh hàng 0đ','ok'],'z55+h0':['Z55 + chỉnh hàng 0đ','ok'],'tiec+h0':['Tiệc + chỉnh hàng 0đ','ok'],khop:['Khớp sẵn','ok'],xb:['Chỉnh xuất bán','ok'],z55:['Điều chuyển Z55','ok'],'z55+xb':['Z55 + chỉnh xuất bán','ok'],tiec:['Tiệc / chi phí','ok'],
   'tiec+xb':['Tiệc + chỉnh xuất bán','ok'],giu:['Giữ chênh lệch','amber'],am:['Xuất bán sẽ âm — giữ chênh lệch','red'],'z55+am':['Z55, phần còn lại giữ','red'],
   'tiec+am':['Tiệc, phần còn lại giữ','red'],moi:['Mã SAP mới — BP không đếm','red']};
 function csTinhDong(r){   // tính lại xb / cl của một dòng chốt theo loại đã định (dùng cả lúc áp số SAP)
   const base=_rd(r.td+r.nhap+r.dc-r.h0-r.tiec+(r.kh||0));   // tồn trước xuất bán (kh = cột khác của file: xả vòi, bia lên cáp…)
-  if(r.ok){let xb=_rd(base-r.kk);
+  if(r.ok&&r.v0){const h=_rd(base+r.h0-r.xb-r.kk),c=h<-5e-4?r.h00:Math.max(0,h);r.cl=h<-5e-4?_rd(c-h):0;r.h0=c;}
+  else if(r.ok){let xb=_rd(base-r.kk);
     if(xb<-5e-4){r.xb=r.xb0;r.cl=_rd(r.kk-(base-r.xb));}else{r.xb=Math.max(0,xb);r.cl=0;}}
   else r.cl=_rd(r.kk-(base-r.xb));
   return r;
@@ -13599,7 +13604,10 @@ function csTinh(k,ds){
     if(kl.pl==='dieu_chuyen'){(kl.dcZ55||[]).forEach(x=>{if(String(x.code)!==String(d.code))return;const s=n(x.sl);if(x.tu===own)r.z-=s;if(x.den===own)r.z+=s;});
       if(r.z){r.dc=_rd(r.dc+r.z);r.cl=_rd(r.cl-r.z);loai='z55';}}
     if(kl.pl==='tiec'&&r.cl<0){r.tiec=_rd(-r.cl);r.cl=0;loai='tiec';}
-    if(Math.abs(r.cl)>=5e-4){const xb=_rd(r.xb-r.cl);
+    const l0=xBiaTuoi(d.ten,d.dvt)?CS_0D[own]:null,h=_rd(r.h0-r.cl);
+    if(Math.abs(r.cl)>=5e-4&&(l0===1||(l0===0&&r.cl>0&&h>=-5e-4))){
+      if(h>=-5e-4){r.h00=r.h0;r.h0=Math.max(0,h);r.cl=0;r.ok=true;r.v0=true;loai=loai?loai+'+h0':'h0';}else loai=loai?loai+'+am':'am';}
+    else if(Math.abs(r.cl)>=5e-4){const xb=_rd(r.xb-r.cl);
       if(xb>=-5e-4){r.xb=Math.max(0,xb);r.cl=0;r.ok=true;loai=loai?loai+'+xb':'xb';}else loai=loai?loai+'+am':'am';}
     else{r.ok=true;}
     r.loai=loai||'khop';out.push(r);});
@@ -13619,7 +13627,7 @@ function chotSoThe(v){
   const ky=_clKyKT,khos=clKho.filter(k=>k.period===ky&&clLaKT(k));if(!khos.length)return;
   const card=el('div','card');card.style.marginTop='14px';const b=el('div','card-b');card.appendChild(b);v.appendChild(card);
   b.appendChild(el('div','section-eyebrow',L('Bước 4 · Chốt số')));
-  const nt=el('div','cell-sub');nt.textContent=L('Tính số cuối cùng từng mã theo kết luận thẩm định: dòng chấp nhận thì chênh lệch về 0 (điều chuyển vào cột ĐC, hàng tiệc tách riêng, còn lại chỉnh xuất bán); dòng khác giữ chênh lệch. Số này là căn cứ dựng file xuất kho Z57.');b.appendChild(nt);
+  const nt=el('div','cell-sub');nt.textContent=L('Tính số cuối cùng từng mã theo kết luận thẩm định: dòng chấp nhận thì chênh lệch về 0 (điều chuyển vào cột ĐC, hàng tiệc tách riêng, còn lại chỉnh xuất bán, riêng bia tươi NH 1901 / Lễ Hội Bia / Beer Plaza chỉnh hàng 0đ); dòng khác giữ chênh lệch. Số này là căn cứ dựng file xuất kho Z57.');b.appendChild(nt);
   if(_cs.ky!==ky||!_cs.ds){b.appendChild(el('div','list-hint',L('Đang tải…')));csTai(ky).then(()=>{if(laTabCT()&&!clMo)renderView();});return;}
   if(_cs.loi){b.appendChild(el('div','note','<div>'+escHtml(_cs.loi)+'</div>'));return;}
   const z=_cs.z55;
@@ -13653,14 +13661,14 @@ function chotSoThe(v){
 function csVeDong(host,dong){
   const ds=(dong||[]).filter(r=>r.loai!=='khop');
   if(!ds.length){host.appendChild(el('div','cell-sub',L('Mọi mã khớp sẵn — không có gì phải xử lý.')));return;}
-  const w=el('div','tbl-wrap');const t=el('table','tbl');
-  t.innerHTML='<thead><tr><th>'+escHtml(L('Mã'))+'</th><th>'+escHtml(L('Tên hàng'))+'</th><th>'+escHtml(L('Kết luận'))+'</th><th>'+escHtml(L('Xử lý'))+'</th><th class="num">'+escHtml(L('Xuất bán'))+'</th><th class="num">'+escHtml(L('ĐC'))+'</th><th class="num">'+escHtml(L('Tiệc / chi phí'))+'</th><th class="num">'+escHtml(L('Chênh lệch'))+'</th></tr></thead>';
+  const w=el('div','tbl-wrap');const t=el('table','tbl'),co0=ds.some(r=>r.v0);
+  t.innerHTML='<thead><tr><th>'+escHtml(L('Mã'))+'</th><th>'+escHtml(L('Tên hàng'))+'</th><th>'+escHtml(L('Kết luận'))+'</th><th>'+escHtml(L('Xử lý'))+'</th><th class="num">'+escHtml(L('Xuất bán'))+'</th>'+(co0?'<th class="num">'+escHtml(L('Hàng 0đ'))+'</th>':'')+'<th class="num">'+escHtml(L('ĐC'))+'</th><th class="num">'+escHtml(L('Tiệc / chi phí'))+'</th><th class="num">'+escHtml(L('Chênh lệch'))+'</th></tr></thead>';
   const tb=el('tbody');
   ds.forEach(r=>{const tr=el('tr');const lo=CS_LOAI[r.loai]||[r.loai,'amber'];
     [r.code,r.ten,r.nhan||'—'].forEach(x=>{const td=el('td');td.textContent=L(x);tr.appendChild(td);});
     const c4=el('td');const bd=el('span','xll-b '+lo[1]);bd.textContent=L(lo[0]);c4.appendChild(bd);tr.appendChild(c4);
     const doi=(a,b2)=>Math.abs(a-b2)>5e-4?fmtSL(a)+' → '+fmtSL(b2):fmtSL(b2);
-    [doi(r.xb0,r.xb),r.z?(fmtSL(r.dc-r.z)+' → '+fmtSL(r.dc)):fmtSL(r.dc),r.tiec?fmtSL(r.tiec):'',doi(r.cl0,r.cl)].forEach((x,i)=>{const td=el('td','num tnum');td.textContent=x;if(i===3&&Math.abs(r.cl)>5e-4)td.style.color='var(--red)';tr.appendChild(td);});
+    [doi(r.xb0,r.xb),...(co0?[r.v0?doi(r.h00,r.h0):fmtSL(r.h0)]:[]),r.z?(fmtSL(r.dc-r.z)+' → '+fmtSL(r.dc)):fmtSL(r.dc),r.tiec?fmtSL(r.tiec):'',doi(r.cl0,r.cl)].forEach((x,i,m)=>{const td=el('td','num tnum');td.textContent=x;if(i===m.length-1&&Math.abs(r.cl)>5e-4)td.style.color='var(--red)';tr.appendChild(td);});
     tb.appendChild(tr);});
   t.appendChild(tb);w.appendChild(t);host.appendChild(w);
 }
@@ -13698,7 +13706,8 @@ function csSoSanh(c,sapKho,z55Post){
     const dDau=_rd(sDau-cDau),dTruoc=_rd(sTruoc-cTruoc);
     if(Math.abs(dDau)<5e-4&&Math.abs(dTruoc)<5e-4)return;
     let hq='';
-    if(r.ok)hq=L('Xuất bán')+' '+fmtSL(r.xb)+' → '+fmtSL(Math.max(0,_rd(r.xb+dTruoc)));
+    if(r.ok&&r.v0)hq=L('Hàng 0đ')+' '+fmtSL(r.h0)+' → '+fmtSL(Math.max(0,_rd(r.h0+dTruoc)));
+    else if(r.ok)hq=L('Xuất bán')+' '+fmtSL(r.xb)+' → '+fmtSL(Math.max(0,_rd(r.xb+dTruoc)));
     else hq=L('Chênh lệch')+' '+fmtSL(r.cl)+' → '+fmtSL(_rd(r.cl-dTruoc));
     lech.push({code,ten:r.ten||(s&&s.ten)||'',dvt:r.dvt||(s&&s.dvt)||'',cDau,sDau,cTruoc,sTruoc,dTruoc,hq});});
   return lech.sort((a,b)=>Math.abs(b.dTruoc)-Math.abs(a.dTruoc));

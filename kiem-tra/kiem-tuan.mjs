@@ -505,10 +505,32 @@ async function kiem0d() {
   if (sai.length) ghi('Lỗi đã biết', 'do', 'Luật hàng 0đ sai: ' + sai.join('; '));
 }
 
+/* TÁI PHÁT 23/12/2026: bia tươi dư của 1901 / Lễ Hội Bia / Beer Plaza phải chỉnh vào cột hàng 0đ, bước Chốt số không được trừ vào xuất bán (bán thường về CC 01). */
+function kiemChotBia() {
+  const src = HTML.replace(/\r\n/g, '\n'), sai = [];
+  const lay = a => { const i = src.indexOf('\n' + a); if (i < 0) throw new Error('không thấy ' + a); return src.slice(i + 1).match(/^[\s\S]*?\n(?=(?:async )?(?:function|const|let|var|\/\*))/)[0]; };
+  try {
+    const X = vm.createContext({});
+    vm.runInContext(['function _kdau(', 'function xKd(', 'function xBiaTuoi(', 'const _rd=', 'const CS_0D=', 'function csTinhDong(', 'function csTinh(', 'function csApSap('].map(lay).join('\n') + ';globalThis.t=csTinh;globalThis.ap=csApSap;', X);
+    // tồn 1000, bán 100, 0đ 700 → sổ còn 200; kiểm kê = 200 + chênh lệch
+    const d = (cl, them) => ({ code: '1', ten: '\ufeffBia Wings Dark Lager', dvt: 'LIT', td: 1000, nhap: 0, dc: 0, h0: 700, xb: 100, kk: 200 + cl, cl, nhan: 'Chấp nhận', ...them });
+    const c = (kho, x) => { const [plant, sloc] = kho.split('|'), r = X.t({ plant, sloc }, [x])[0]; return [r.xb, r.h0, r.cl].join('/'); };
+    const B = '1035|2007', N = '2329|1000', H = '1048|2025';
+    for (const [t, ra, mong] of [['Beer Plaza dư', c(B, d(30)), '100/670/0'], ['Beer Plaza thiếu', c(B, d(-30)), '100/730/0'], ['1901 dư', c(N, d(30)), '100/670/0'], ['Lễ Hội Bia dư', c(H, d(30)), '100/670/0'],
+      ['1901 thiếu (xả vòi) cộng xuất bán', c(N, d(-30)), '130/700/0'], ['kho khác', c('1|2', d(30)), '70/700/0'], ['Beer Plaza bia lon', c(B, d(30, { dvt: 'LON' })), '70/700/0'], ['Beer Plaza dư hơn cả 0đ thì giữ', c(B, d(30, { h0: 20, td: 320 })), '100/20/30'],
+      ['chưa chấp nhận thì giữ nguyên', c(B, d(-30, { nhan: 'KT xử lý' })), '100/700/-30'], ['hàng tiệc vẫn tách riêng', c(B, d(-30, { pl: 'tiec' })), '100/700/0'],
+      ['điều chuyển một phần', c(B, d(-30, { pl: 'dieu_chuyen', dcZ55: [{ code: '1', tu: B, den: '3|4', sl: 10 }] })), '100/720/0']]) if (ra !== mong) sai.push(t + ' (ra ' + ra + ', đúng ' + mong + ')');
+    const ap = (nhap) => { const r = X.ap({ dong: X.t({ plant: '1035', sloc: '2007' }, [d(30)]) }, { 1: { dau: 1000, nhap, cuoi: 1000 + nhap } }, true)[0]; return [r.xb, r.h0, r.cl].join('/'); };
+    if (ap(50) !== '100/720/0') sai.push('áp số SAP: SAP thêm 50 phải vào 0đ (ra ' + ap(50) + ')');
+    if (ap(-900) !== '100/700/930') sai.push('áp số SAP làm 0đ âm thì phải giữ chênh lệch (ra ' + ap(-900) + ')');
+  } catch (e) { sai.push('không chạy được: ' + e.message); }
+  if (sai.length) ghi('Lỗi đã biết', 'do', 'TÁI PHÁT: chốt số bia tươi sai cột: ' + sai.join('; '));
+}
+
 // ------------------------------------------------------------------ chạy
 const NHAN = { ok: '✅', vang: '🟡', do: '🔴' };
 // Mỗi hạng mục chạy riêng: một hạng mục hỏng không được làm mất kết quả các hạng mục khác.
-const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
+const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Lỗi đã biết', kiemChotBia], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
   .concat(OFFLINE ? [] : [['Máy chủ', kiemMayChu], ['CSDL', kiemCsdl], ['Số liệu', kiemSoLieu]]);
 for (const [ten, f] of VIEC) {
   try { await f(); }
