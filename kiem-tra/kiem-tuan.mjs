@@ -583,10 +583,36 @@ function kiemChotBia() {
   if (sai.length) ghi('Lỗi đã biết', 'do', 'TÁI PHÁT: chốt số bia tươi sai cột: ' + sai.join('; '));
 }
 
+/* Trợ lý robot (2312-08): chỉ được chạy trên máy người dùng. Gọi máy chủ lúc hiện lên hay lặp theo giờ là cả trăm máy cùng gọi, dễ chạm trần Vercel / Supabase. */
+function kiemTroLy() {
+  const src = HTML.replace(/\r\n/g, '\n'), sai = [];
+  const khoi = t => (src.match(new RegExp('/\\* >>> TRO-LY:' + t + '[\\s\\S]*?<<< TRO-LY:' + t + ' \\*/')) || [])[0] || '';
+  const js = khoi('JS'), noi = khoi('NOI'), css = khoi('CSS');
+  if (!js || !noi || !css) sai.push('thiếu khối TRO-LY');
+  else {
+    const cam = (js + noi).match(/\bfetch\s*\(|XMLHttpRequest|sendBeacon|new WebSocket|EventSource|\bsb\s*\.|['"`]\/api\//);
+    if (cam) sai.push('robot gọi máy chủ: ' + cam[0]);
+    if (/setInterval/.test(noi)) sai.push('phần nối vào app có vòng lặp theo giờ');
+    try {
+      const w = {}; vm.runInNewContext(js, { window: w, document: undefined, console });
+      const K = w.TroLyKienThuc;
+      for (const [q, id] of [['giải trình sao em', 'giai_trinh'], ['file excel chênh lệch đâu em', 'excel_app'], ['bấm gửi kế toán không được', 'gt_khong_gui'], ['kế toán trả lại thì làm gì', 'bi_tra'], ['kiểm kê sao em', 'kiem_ke'], ['cần chứng từ là sao', 'gt_mau'], ['hàng 0đ nhập ở đâu', 'hang_0d']]) {
+        const r = K.traLoi(q, 'nhan_vien'); if (r.kieu !== 'chac' || r.k.id !== id) sai.push('"' + q + '" ra ' + (r.k ? r.k.id : r.kieu));
+      }
+      if (!K.viecRieng('doanh thu hôm nay bao nhiêu')) sai.push('câu hỏi số liệu nội bộ không bị chặn khỏi Gemini');
+    } catch (e) { sai.push('kiến thức không chạy được: ' + e.message); }
+    // Lời hướng dẫn nêu tên nút: đổi chữ trên màn thì phải sửa cả kien-thuc.js, không thì chỉ sai chỗ
+    const ngoai = src.replace(js, '').replace(noi, '');
+    for (const n of ['Chênh lệch cần giải trình', 'Lưu dòng này', 'Gửi kế toán', 'Thêm lý do cho phần còn lại', 'Giống dòng vừa ghi', 'Phiếu trên app có thể là lý do', 'Dòng chưa xong tiếp theo', 'Chụp ảnh / chọn file', 'Cần bổ sung', 'Gửi bổ sung', 'Cần chứng từ', 'Chưa đủ số lượng', 'Chưa đủ, sẽ bị trả lại', 'Còn dòng ghi dở', 'Xem từng mã trong nhóm', 'Nhầm với mã hàng khác', 'Đủ thông tin'])
+      if (!new RegExp(n + '[^\'"`\\n]{0,60}[\'"`](?!\\s*:)').test(ngoai)) sai.push('trên màn không còn chữ "' + n + '"');
+  }
+  if (sai.length) ghi('Trợ lý', 'do', 'Robot trợ lý: ' + sai.join('; '));
+}
+
 // ------------------------------------------------------------------ chạy
 const NHAN = { ok: '✅', vang: '🟡', do: '🔴' };
 // Mỗi hạng mục chạy riêng: một hạng mục hỏng không được làm mất kết quả các hạng mục khác.
-const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Lỗi đã biết', kiemChotBia], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
+const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Lỗi đã biết', kiemChotBia], ['Trợ lý', kiemTroLy], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
   .concat(OFFLINE ? [] : [['Máy chủ', kiemMayChu], ['CSDL', kiemCsdl], ['Số liệu', kiemSoLieu]]);
 for (const [ten, f] of VIEC) {
   try { await f(); }
