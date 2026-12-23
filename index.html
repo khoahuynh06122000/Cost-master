@@ -14343,7 +14343,7 @@ function xBangChung(k){
   let chot=null,bb=null;
   (closings||[]).filter(r=>cua(r)&&r.period===kt&&r.status==='Đã duyệt').sort(xep).forEach(r=>{chot=r;});
   (submissions||[]).filter(r=>cua(r)&&r.period===kt).sort(xep).forEach(r=>{if(!bb||r.status==='Đã duyệt')bb=r;});
-  return {kt,chot,bb,req:(trReqs||[]).filter(r=>r.period===ky||r.period===ks).sort(xep),nhap:(receipts||[]).filter(r=>cua(r)&&r.period===ks&&r.sapCt).sort(xep),
+  return {kt,chot,bb,req:(trReqs||[]).filter(r=>[ky,ks].includes(kyPhieuDC(r))).sort(xep),nhap:(receipts||[]).filter(r=>cua(r)&&r.period===ks&&r.sapCt).sort(xep),
     thieu:_bangLoi,ngoai:xNgoai(k)};}
 /* Khoa 23/12/2026: điều chuyển đã số hoá, không còn phiếu giấy; kho đã mở kỳ thì app cũng chặn lập phiếu mới. Bằng chứng = sổ theo dõi hàng của bộ phận. Khớp so_theo_doi (de_xuat.py) */
 function xSoTheoDoi(sl,ten){return 'Chụp sổ theo dõi hàng, trang ghi đã chuyển '+sl+' '+ten+', thấy rõ ngày và kho nhận.';}
