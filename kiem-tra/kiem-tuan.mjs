@@ -450,6 +450,7 @@ async function kiem0d() {
     if (X.chan(M, null, true)) sai.push('kế toán gửi thay không bị chặn');
   } catch (e) { sai.push('không chạy được: ' + e.message); }
   if ((html.match(/&&kkChan0d\(/g) || []).length < 2) sai.push('có đường gửi kiểm kê không qua luật 0đ');
+  if (!/else if\(!Object\.keys\(kho0d\)\.length\)\{try\{kho0d=JSON\.parse\(localStorage[^\n]*?k0dOK=Object/.test(html)) sai.push('danh sách kho 0đ tải trượt mà không dùng bản đã nhớ trên máy');
   if (sai.length) ghi('Lỗi đã biết', 'do', 'Luật hàng 0đ sai: ' + sai.join('; '));
 }
 

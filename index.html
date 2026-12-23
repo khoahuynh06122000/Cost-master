@@ -5993,7 +5993,8 @@ async function dbLoadAll(){
     }catch(e){console.warn('xu_ly_lech',e&&e.message);}
     try{const k0=await _pK0;
       if(thieuBang(k0))k0dOK=false;
-      else if(tot(k0,'kho_0d')){k0dOK=true;kho0d={};(k0.data||[]).forEach(r=>{kho0d[r.plant_code+'|'+r.sloc_code]=k0dMap(r);});}
+      else if(tot(k0,'kho_0d')){k0dOK=true;kho0d={};(k0.data||[]).forEach(r=>{kho0d[r.plant_code+'|'+r.sloc_code]=k0dMap(r);});try{localStorage.setItem('kk_kho0d_v1',JSON.stringify(kho0d));}catch(e){}}
+      else if(!Object.keys(kho0d).length){try{kho0d=JSON.parse(localStorage.getItem('kk_kho0d_v1')||'{}')||{};k0dOK=Object.keys(kho0d).length>0;}catch(e){}}   // tải trượt mà để trống thì kho bắt buộc 0đ lại gửi được
       const f0=await _pF0;
       if(thieuBang(f0))k0dOK=false;
       else if(tot(f0,'file_0d')){file0d={};(f0.data||[]).forEach(r=>{file0d[r.id]=f0dMap(r);});_f0Moc=_mocMax(f0.data,_f0Moc);}
