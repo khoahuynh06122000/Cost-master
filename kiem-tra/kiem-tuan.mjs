@@ -435,10 +435,28 @@ async function kiemGuiThang() {
   if (sai.length) ghi('Lỗi đã biết', 'do', 'Luồng gửi thẳng bộ phận sai: ' + sai.join('; '));
 }
 
+// 23/12/2026 luật hàng 0đ: chưa nạp file / chưa ghi đủ số thì không gửi được kiểm kê; danh sách kho tải trượt không được thành cửa hở.
+async function kiem0d() {
+  const html = HTML.replace(/\r\n/g, '\n'), sai = [];
+  const cat = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); if (i < 0 || j < 0) throw new Error('không thấy ' + a); return html.slice(i, j); };
+  try {
+    const X = new Function(`let kho0d={},file0d={},vai=false,session={};const hop=[],k0dOK=true,isViewer=()=>vai,L=x=>x,errBox=t=>hop.push(t),fmtSL=x=>String(x);
+      ${cat('function k0dCan(', "/* Mẫu tên sheet: '{M}'")}
+      return {hop,chan:(mau,f,v)=>{vai=!!v;kho0d={'1|2':{bat:true,mau}};file0d=f?{'12|1|2':f}:{};return kkChan0d('1','2','12');}};`)();
+    const M = 'nhập: Tổng lít bia lên cáp; Tổng lít bia combo 0đ', so = (a, b) => ({ kiem: { so: { 'Tổng lít bia lên cáp': a, 'Tổng lít bia combo 0đ': b } } });
+    [['ghi số, chưa ghi gì', M, null, true], ['ghi số, thiếu một ô', M, so(5), true], ['ghi số, đủ hai ô', M, so(5, 7), false], ['ghi số, ô kia ghi rõ 0', M, so(5, 0), false], ['ghi số, số âm', M, so(5, -1), true], ['ghi số mà chỉ có file', M, { coFile: true }, true],
+      ['nạp file, chưa có', 'tháng {M}', null, true], ['nạp file, đã có', 'tháng {M}', { coFile: true }, false], ['nạp file mà chỉ ghi số', '', so(5, 7), true], ['được miễn', M, { mien: true }, false]]
+      .forEach(([t, mau, f, c]) => { if (X.chan(mau, f) !== c) sai.push(t + ' phải ' + (c ? 'chặn' : 'cho gửi')); });
+    if (X.chan(M, null, true)) sai.push('kế toán gửi thay không bị chặn');
+  } catch (e) { sai.push('không chạy được: ' + e.message); }
+  if ((html.match(/&&kkChan0d\(/g) || []).length < 2) sai.push('có đường gửi kiểm kê không qua luật 0đ');
+  if (sai.length) ghi('Lỗi đã biết', 'do', 'Luật hàng 0đ sai: ' + sai.join('; '));
+}
+
 // ------------------------------------------------------------------ chạy
 const NHAN = { ok: '✅', vang: '🟡', do: '🔴' };
 // Mỗi hạng mục chạy riêng: một hạng mục hỏng không được làm mất kết quả các hạng mục khác.
-const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Lỗi đã biết', kiemGuiThang], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
+const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
   .concat(OFFLINE ? [] : [['Máy chủ', kiemMayChu], ['CSDL', kiemCsdl], ['Số liệu', kiemSoLieu]]);
 for (const [ten, f] of VIEC) {
   try { await f(); }

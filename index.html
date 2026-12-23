@@ -3064,7 +3064,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='2312-02';
+const APP_VER='2312-03';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -3287,6 +3287,7 @@ Object.assign(TXT.en,{"Mục cần xử lý tính từ 20/11 (ngày agent SAP b�
 Object.assign(TXT.en,{"Kế toán đã chốt":"Closed by accountant","Trạng thái bảng vừa đổi ở máy khác — tải lại app để xem trạng thái mới.":"The table status just changed on another device — reload the app to see it.","Kỳ này chưa có kho nào được đổ chênh lệch — chọn kỳ khác để xem kỳ cũ.":"No store has a variance table for this period yet — choose another period to see older ones.","Tuần này chưa có bếp nào lưu phiếu":"No kitchen has saved a sheet this week","Chọn tuần khác hoặc \"Tất cả tuần\" để xem phiếu cũ.":"Choose another week or \"All weeks\" to see older sheets.","Xem như người dùng":"View as user","Mọi vai":"All roles","Tìm tên, email, kho…":"Search name, email, store…","Không có tài khoản nào khớp.":"No matching accounts.","Chọn một tài khoản để mở app đúng như người đó thấy. Chỉ xem — mọi nút lưu đều bị chặn. Thoát bằng nút trên thanh màu cam.":"Pick an account to open the app exactly as that person sees it. View only — every save is blocked. Exit with the button on the orange bar.","Tháng":"Month","Tất cả tháng":"All months","Bỏ lọc":"Clear filter","✓ Giải trình — ổn (bấm xem)":"✓ Explanation — OK (tap to view)","✓ Giải trình — ổn (ẩn)":"✓ Explanation — OK (hide)","⚠ Giải trình — lưu ý (bấm xem)":"⚠ Explanation — note (tap to view)","⚠ Giải trình — lưu ý (ẩn)":"⚠ Explanation — note (hide)","⛔ Giải trình — phải đền (bấm xem)":"⛔ Explanation — must compensate (tap to view)","⛔ Giải trình — phải đền (ẩn)":"⛔ Explanation — must compensate (hide)"});
 Object.assign(TXT.en,{"Thông báo từ quản trị":"Notice from admin","Đã đọc":"Got it","Gửi thông báo cho mọi người":"Send a notice to everyone","Tin ngoài luồng: hiện ở chuông của mọi người, bật lên khi họ mở app và đẩy về máy đã bật thông báo.":"Ad-hoc notice: shows in everyone's bell, pops up when they open the app and is pushed to devices with notifications on.","đã gửi":"sent","Nội dung thông báo (tối đa 1.000 ký tự)":"Notice text (up to 1,000 characters)","Nội dung":"Text","Gửi cho mọi người":"Send to everyone","Gửi thông báo này tới MỌI người dùng? Gửi rồi không thu hồi được.":"Send this notice to EVERY user? It cannot be recalled.","Đang gửi…":"Sending…","Chưa gửi được thông báo":"Notice not sent","Máy chủ chưa nhận thông báo — chưa ai thấy tin này. Thử lại sau ít phút.":"The server did not accept the notice — nobody has seen it. Try again in a few minutes.","Đã gửi — nhưng chưa đẩy được về một số máy":"Sent — but not pushed to some devices","Tin đã vào chuông của mọi người và sẽ bật lên khi họ mở app.":"The notice is in everyone's bell and will pop up when they open the app.","Đẩy về máy":"Pushed to devices","máy nhận được, chưa tới":"devices received, not delivered","đẩy về":"pushed to","máy":"devices","Chưa gửi được":"Not sent","Máy đang mất mạng — có mạng rồi bấm gửi lại.":"This device is offline — send again once connected.","Người chưa bật nhận thông báo trên máy vẫn thấy tin ở chuông và hộp bật lên khi mở app (tin hiện tối đa 7 ngày).":"People without device notifications still see it in the bell and as a pop-up when they open the app (pop-up for up to 7 days).","Đã gửi gần đây":"Recently sent","Chưa gửi thông báo nào.":"No notices sent yet."});
 Object.assign(TXT.en,{"Số vừa nhập cho tháng này chưa gửi — đổi tháng sẽ bỏ các số đó. Vẫn đổi?":"The figures you typed for this month have not been sent. Changing month will drop them. Change anyway?","Bộ phận đã giải trình lại — kết luận lại":"Outlet has explained again — conclude again","Sổ đang ghi chuyển đi. Nếu vẫn là chuyển đi thì thêm dấu trừ":"The book shows a transfer out. If it is still a transfer out, add a minus sign","⚠ Máy hết chỗ, chưa lưu được nháp":"⚠ Device storage is full, draft not saved","Chuyển đi ghi dấu trừ, ví dụ -10":"Write transfers out with a minus sign, e.g. -10","dòng kế toán trả lại mà chưa bổ sung gì — gửi lại sẽ bị trả tiếp.":"lines returned by accounting have no new information — they will be returned again.","Tất cả":"All","BP Nhà hàng":"Restaurant teams","BP Bếp":"Kitchen teams","Gửi tất cả":"Send to everyone","Gửi BP Nhà hàng":"Send to restaurant teams","Gửi BP Bếp":"Send to kitchen teams","Gửi cho":"Send to","Gửi thông báo này tới":"Send this notice to","Gửi rồi không thu hồi được.":"It cannot be recalled."});
+Object.assign(TXT.en,{"Chưa ghi số hàng 0đ":"Free-item totals missing","Kho này phải ghi đủ các số hàng 0đ của kỳ trước khi gửi số kiểm kê.":"This store must enter all free-item totals for the period before submitting the count.","Số đã đếm vẫn nằm ở nháp — ghi số 0đ ở đầu màn Kiểm kê rồi bấm gửi lại.":"Your count is kept as a draft — enter the free-item totals at the top of the Stocktake screen, then submit again.","Số hàng 0đ kỳ":"Free-item totals","Đã ghi":"Entered","Ghi tổng cả kỳ, không có thì ghi 0. Chưa ghi đủ thì vẫn đếm và lưu nháp được, nhưng chưa gửi được.":"Enter the total for the whole period, or 0 if none. You can still count and save a draft, but cannot submit until these are filled in.","Lưu số 0đ":"Save totals","Còn ô chưa ghi":"Missing","Không có thì ghi 0.":"Enter 0 if none.","Tất cả đều là 0. Đúng là kỳ này không có hàng 0đ?":"All totals are 0. Is it correct that there were no free items this period?","Đã lưu số hàng 0đ — giờ gửi được số kiểm kê":"Totals saved — you can now submit the count","Chưa ghi số — bộ phận chưa gửi được kiểm kê":"Not entered — the store cannot submit its count yet","Kho không có file thì ghi: \"nhập: tên ô 1; tên ô 2\" — bộ phận phải ghi đủ các số đó mới gửi được kiểm kê.":"For a store without a file, enter \"nhập: field 1; field 2\" — the store must fill in those totals before submitting.","Cần có mạng để lưu — kết nối mạng rồi bấm lại.":"You need a connection to save — reconnect and try again."});
 Object.assign(TXT.en,{"Đã phản hồi":"Responded","thường mất":"typically","Chờ lâu nhất":"Longest wait","đang chờ":"waiting","phản hồi sau":"responded after","phút":"min","giờ":"h","ngày":"days","Chờ giải trình, còn hạn":"Awaiting explanation, on time","Quá hạn giải trình":"Explanation overdue"});
 Object.assign(TXT.en,{"Soạn":"Compose","Soạn thông báo":"Compose notice","Hủy":"Cancel"});
 Object.assign(TXT.en,{"Đang đọc ảnh":"Reading photo","Ảnh":"Photo","chưa đọc được — bảng dưới THIẾU các dòng của ảnh đó. Quét lại riêng ảnh đó (hoặc nạp Excel / gõ tay phần thiếu).":"could not be read — the table below is MISSING its lines. Rescan that photo alone (or load Excel / type the missing lines).","Máy đọc ảnh quá lâu — phiếu quá dài. Chụp mỗi tờ một ảnh, chụp gần và thẳng (bỏ phần trống), rồi quét lại; vẫn lỗi thì nạp file Excel.":"Reading took too long — the slip is too long. One photo per page, close and straight (no empty space), then rescan; if it still fails, load Excel."});
@@ -11954,10 +11955,17 @@ const F0D_COT='id,period,plant_code,sloc_code,ten_file,kich_thuoc,kiem_tra,nop_b
 const CLK_COT='id,period,plant_code,sloc_code,trang_thai,han,so_dong,nguon,day_by,day_at,gui_by,gui_at,updated_at';
 function k0dCan(p,s){const k=kho0d[p+'|'+s];return !!(k0dOK&&k&&k.bat);}
 function f0dCua(p,s,per){return file0d[per+'|'+p+'|'+s]||null;}
-function f0dDu(p,s,per){const f=f0dCua(p,s,per);return !!(f&&(f.mien||f.coFile));}
+/* Kho không có file mà phải GHI SỐ (Lễ Hội Bia: tổng lít bia lên cáp + tổng lít bia combo 0đ xuất về bếp — Khoa 23/12/2026):
+   mau_sheet bắt đầu bằng "nhập:" rồi tên các ô, cách nhau dấu ; — số nằm ở file_0d.kiem_tra.so {tên ô: số}. Agent đọc trong do_cl.py. */
+function k0dSo(p,s){const m=/^\s*nhập\s*:(.*)$/i.exec((kho0d[p+'|'+s]||{}).mau||'');const o=m?m[1].split(';').map(x=>x.trim()).filter(Boolean):[];return o.length?o:null;}
+function f0dCo(p,s,per){const f=f0dCua(p,s,per),o=k0dSo(p,s);if(!f)return false;if(!o)return f.coFile;const x=(f.kiem&&f.kiem.so)||{};return o.every(n=>typeof x[n]==='number'&&x[n]>=0);}
+function f0dSoVN(p,s,per){const x=((f0dCua(p,s,per)||{}).kiem||{}).so||{};return (k0dSo(p,s)||[]).map(n=>n+': '+fmtSL(x[n])).join(' · ');}
+function f0dDu(p,s,per){const f=f0dCua(p,s,per);return !!(f&&f.mien)||f0dCo(p,s,per);}
 /* Chặn lúc BẤM gửi kiểm kê tháng (đếm tay + Up Excel). Trả true khi bị chặn (đã báo). */
 function kkChan0d(p,s,per){
   if(!session||isViewer()||!k0dCan(p,s)||f0dDu(p,s,per))return false;
+  if(k0dSo(p,s)){errBox('Chưa ghi số hàng 0đ',[L('Kho này phải ghi đủ các số hàng 0đ của kỳ trước khi gửi số kiểm kê.')+' ('+k0dSo(p,s).join(' · ')+')',
+    L('Số đã đếm vẫn nằm ở nháp — ghi số 0đ ở đầu màn Kiểm kê rồi bấm gửi lại.')]);return true;}
   errBox('Chưa nạp file hàng 0đ',[L('Kho này phải nạp file hàng 0đ của kỳ trước khi gửi số kiểm kê.'),
     L('Số đã đếm vẫn nằm ở nháp — nạp file 0đ ở đầu màn Kiểm kê rồi bấm gửi lại.')]);
   return true;
@@ -12026,6 +12034,23 @@ async function f0dNap(p,s,per,file,btn){
   toast(L('Đã nạp file hàng 0đ — giờ gửi được số kiểm kê'));
   renderView();
 }
+/* Lưu các tổng 0đ bộ phận ghi tay */
+async function f0dLuuSo(p,s,per,nhap,btn){
+  if(!mangOK){errBox('Chưa lưu được',[L('Cần có mạng để lưu — kết nối mạng rồi bấm lại.')]);return;}
+  if(periodLocked(p,s,per)){toast(lockMsg(p,s,per));return;}
+  const so={},thieu=[];(k0dSo(p,s)||[]).forEach(n=>{const t=String(nhap[n]==null?'':nhap[n]).trim(),x=Number(t);if(t===''||!isFinite(x)||x<0)thieu.push(n);else so[n]=x;});
+  if(thieu.length){errBox('Chưa ghi số hàng 0đ',[L('Còn ô chưa ghi')+': '+thieu.join(' · ')+'. '+L('Không có thì ghi 0.')]);return;}
+  if(Object.values(so).every(x=>!x)&&!confirm(L('Tất cả đều là 0. Đúng là kỳ này không có hàng 0đ?')))return;
+  const now=new Date().toISOString(),row={id:per+'|'+p+'|'+s,period:per,plant_code:p,sloc_code:s,kiem_tra:{so},nop_by:session.name,nop_uid:session.uid||null,nop_at:now,updated_at:now};
+  if(btn)btn.disabled=true;
+  let res;try{res=await sb.from('file_0d').upsert([row],{onConflict:'id'}).select(F0D_COT);}catch(e){res={error:e};}
+  finally{if(btn)btn.disabled=false;}
+  if(res.error||!(res.data||[]).length){errBox('Chưa lưu được',[L('Hệ thống chưa nhận. Thử lại sau ít phút.')],String((res.error&&res.error.message)||''));return;}
+  file0d[row.id]=f0dMap(res.data[0]);delete _f0dNhap[row.id];
+  log('Ghi số hàng 0đ',whName(p,s)+' · kỳ '+periodVN(per)+' · '+f0dSoVN(p,s,per));
+  toast(L('Đã lưu số hàng 0đ — giờ gửi được số kiểm kê'));renderView();
+}
+let _f0dNhap={};   // số đang gõ dở, giữ qua các lần vẽ lại màn
 async function f0dTai(f){
   if(!f||!f.coFile)return;
   let r;try{r=await sb.from('file_0d').select('du_lieu,ten_file').eq('id',f.id).maybeSingle();}catch(e){r={error:e};}
@@ -12049,20 +12074,27 @@ async function f0dMien(p,s,per,bat){
 /* Thẻ ở màn Kiểm kê của bộ phận */
 function f0dTheKK(v,p,s,per){
   if(!k0dCan(p,s))return;
-  const f=f0dCua(p,s,per),du=f0dDu(p,s,per);
+  const f=f0dCua(p,s,per),du=f0dDu(p,s,per),o0=k0dSo(p,s);
   const c=el('div','card f0d-card'+(du?'':' thieu'));c.style.marginTop='14px';
   const b=el('div','card-b');
-  const h=el('div','section-eyebrow');h.textContent=(du?'✓ ':'⚠ ')+L('File hàng 0đ kỳ')+' '+periodVN(per);b.appendChild(h);
+  const h=el('div','section-eyebrow');h.textContent=(du?'✓ ':'⚠ ')+L(o0?'Số hàng 0đ kỳ':'File hàng 0đ kỳ')+' '+periodVN(per);b.appendChild(h);
   const t=el('div','f0d-t');
   if(f&&f.mien)t.textContent=L('Kế toán cho gửi kiểm kê không cần file 0đ')+(f.mienLy?' — '+f.mienLy:'')+' · '+f.mienBy+' · '+f.mienAt;
+  else if(o0)t.textContent=f0dCo(p,s,per)?L('Đã ghi')+' '+f0dSoVN(p,s,per)+' · '+f.by+' · '+f.at:L('Ghi tổng cả kỳ, không có thì ghi 0. Chưa ghi đủ thì vẫn đếm và lưu nháp được, nhưng chưa gửi được.');
   else if(f&&f.coFile)t.textContent=L('Đã nạp')+' "'+f.ten+'" · '+f.by+' · '+f.at
     +((f.kiem&&f.kiem.sheets&&f.kiem.sheets.length)?' · '+L('sheet')+': '+f.kiem.sheets.join(', '):'');
   else t.textContent=L('Kho này phải nạp file hàng 0đ của kỳ trước khi gửi số kiểm kê. Chưa nạp thì vẫn đếm và lưu nháp được, nhưng chưa gửi được.');
   b.appendChild(t);
-  const mau=String((kho0d[p+'|'+s]||{}).mau||'').split(';').map(x=>x.trim()).filter(Boolean);
+  const mau=o0?[]:String((kho0d[p+'|'+s]||{}).mau||'').split(';').map(x=>x.trim()).filter(Boolean);
   if(mau.length&&!(f&&f.coFile)){const m=el('div','cell-sub');m.style.marginTop='4px';
     m.textContent=L('File cần có các sheet')+': '+mau.map(x=>f0dMauVN(x,per)).join(' · ');b.appendChild(m);}
-  if(!isViewer()&&!periodLocked(p,s,per)&&!(f&&f.mien)){
+  if(o0&&!isViewer()&&!periodLocked(p,s,per)&&!(f&&f.mien)){
+    const kh=per+'|'+p+'|'+s,cu=(f&&f.kiem&&f.kiem.so)||{},nh=_f0dNhap[kh]||(_f0dNhap[kh]=Object.fromEntries(o0.map(n=>[n,cu[n]==null?'':String(cu[n])])));
+    o0.forEach((n,i)=>{const lb=el('label','field');lb.style.cssText='display:block;margin-top:10px';const tn=el('div','cell-sub');tn.textContent=n;tn.style.marginBottom='4px';
+      const ip=oSo(el('input','input'));ip.id='f0dSo'+i;ip.placeholder='0';ip.value=nh[n]||'';ip.oninput=()=>{nh[n]=ip.value;};lb.append(tn,ip);b.appendChild(lb);});
+    const bt=el('button','btn '+(du?'btn-ghost':'btn-primary')+' btn-sm');bt.type='button';bt.id='f0dLuuSo';bt.textContent=L('Lưu số 0đ');bt.style.marginTop='10px';
+    bt.onclick=()=>f0dLuuSo(p,s,per,nh,bt);b.appendChild(bt);
+  }else if(!o0&&!isViewer()&&!periodLocked(p,s,per)&&!(f&&f.mien)){
     const fin=el('input');fin.type='file';fin.accept='.xlsx,.xlsm,.xls';fin.hidden=true;fin.id='f0dFile';
     const bt=el('button','btn '+(f&&f.coFile?'btn-ghost':'btn-primary')+' btn-sm');bt.type='button';
     bt.textContent=f&&f.coFile?L('Thay file 0đ'):L('📎 Nạp file hàng 0đ');bt.style.marginTop='10px';
@@ -12080,7 +12112,7 @@ function f0dQuanLy(v){
   const card=el('div','card');const b=el('div','card-b');card.appendChild(b);v.appendChild(card);
   const h=el('div','section-eyebrow');h.textContent=L('File hàng 0đ theo kho');b.appendChild(h);
   const nt=el('div','note');nt.innerHTML='<div></div>';
-  nt.firstChild.textContent=L('Kho được tick phải nạp file hàng 0đ của kỳ trước khi gửi kiểm kê. Mẫu sheet: tên các sheet bắt buộc, cách nhau dấu ; — {M} là tháng của kỳ, {YYYY} là năm. Để trống thì chỉ kiểm file đọc được và có số.');
+  nt.firstChild.textContent=L('Kho được tick phải nạp file hàng 0đ của kỳ trước khi gửi kiểm kê. Mẫu sheet: tên các sheet bắt buộc, cách nhau dấu ; — {M} là tháng của kỳ, {YYYY} là năm. Để trống thì chỉ kiểm file đọc được và có số.')+' '+L('Kho không có file thì ghi: "nhập: tên ô 1; tên ô 2" — bộ phận phải ghi đủ các số đó mới gửi được kiểm kê.');
   b.appendChild(nt);
   const row=el('div','form-row');row.style.cssText='margin:10px 0;flex-wrap:wrap';
   const ky=el('select','input');ky.id='f0dKy';ky.style.maxWidth='300px';
@@ -12091,19 +12123,21 @@ function f0dQuanLy(v){
   const ls=el('div','f0d-ls');b.appendChild(ls);
   if(!ds.length)ls.appendChild(el('div','list-hint',L('Chưa có kho nào phải nạp file hàng 0đ.')));
   ds.forEach(k=>{
-    const f=f0dCua(k.plant,k.sloc,_f0dKy);
+    const f=f0dCua(k.plant,k.sloc,_f0dKy),kSo=k0dSo(k.plant,k.sloc),kCo=f0dCo(k.plant,k.sloc,_f0dKy);
     const r=el('div','f0d-i');
     const t=el('div','f0d-it');const t1=el('b');t1.textContent=whName(k.plant,k.sloc);t.appendChild(t1);
     const t2=el('div','cell-sub');t2.textContent=k.plant+'-'+k.sloc+(k.gc?' · '+k.gc:'');t.appendChild(t2);
     const t3=el('div','f0d-tt');
     if(!k.bat)t3.textContent=L('Không bắt buộc');
     else if(f&&f.mien){t3.textContent=L('Miễn file')+(f.mienLy?' — '+f.mienLy:'')+' · '+f.mienBy;t3.classList.add('ok');}
+    else if(kSo&&kCo){t3.textContent=L('Đã ghi')+' '+f0dSoVN(k.plant,k.sloc,_f0dKy)+' · '+f.by+' · '+f.at;t3.classList.add('ok');}
+    else if(kSo){t3.textContent=L('Chưa ghi số — bộ phận chưa gửi được kiểm kê');t3.classList.add('do');}
     else if(f&&f.coFile){t3.textContent=L('Đã nạp')+' "'+f.ten+'" · '+f.by+' · '+f.at;t3.classList.add('ok');}
     else{t3.textContent=L('Chưa nạp — bộ phận chưa gửi được kiểm kê');t3.classList.add('do');}
     t.appendChild(t3);r.appendChild(t);
     const bt=el('div','f0d-bt');
     if(f&&f.coFile){const x=el('button','btn btn-ghost btn-sm');x.type='button';x.textContent=L('⬇ Tải file');x.onclick=()=>f0dTai(f);bt.appendChild(x);}
-    if(k.bat&&!(f&&f.coFile)&&f0dDuocMien()){const x=el('button','btn btn-ghost btn-sm');x.type='button';
+    if(k.bat&&!kCo&&f0dDuocMien()){const x=el('button','btn btn-ghost btn-sm');x.type='button';
       x.textContent=f&&f.mien?L('Bỏ miễn'):L('Cho gửi không cần file');x.onclick=()=>f0dMien(k.plant,k.sloc,_f0dKy,!(f&&f.mien));bt.appendChild(x);}
     r.appendChild(bt);
     if(laAdmin){
