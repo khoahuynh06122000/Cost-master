@@ -383,14 +383,15 @@ function kiemXetGiaiTrinh() {
     vm.runInContext("const L=s=>s,DATA={warehouses:[]},_bangLoi=[],isScoped=()=>false,CL_NHAN_BS=['Chấp nhận khi có chứng từ','Trả BP – giải trình lại'];let closings=[],submissions=[],receipts=[],trReqs=[];\n" + ['function whName(', 'function periodVN(', 'function kySau(', 'function kyTruoc(', 'function fmtSL(', 'function _kdau(', 'const GT_LY=', 'const GT_COT=', 'const GT_DVT=', 'function gtDvt(', 'function gtLy(', 'function gtSach(', 'function gtSo(', 'function gtNgayVN(', 'function gtPhan(', 'function gtTong(', 'function gtCon(', 'function gtDu(', 'function gtTach(', 'function gtBiTra('].map(lay).join('\n') + src.slice(tu, den)
       + `;globalThis.xet=(gt,cl,ten,dvt,ky,them)=>{trReqs=them&&them.req||[];const k={plant:'1',sloc:'2',period:ky||'2026-12'},d={id:'a',code:'99',nhom:'',ten:ten||'Bột mì',dvt:dvt||'KG',cl,gt,td:5,nhap:0,dc:0,h0:0,xb:20,nhan:them&&them.tra?CL_NHAN_BS[1]:'',yc:'ảnh bill',chotT:them&&them.tra?9:0,gtT:1};
         const bc=xBangChung(k);if(them&&them.thieu)bc.thieu=['receipts'];return [clXet(k,d,[d,{code:'77',cl:3,ten:'X'}],bc).nhan,gtKQ(k,d,{ds:[d,{code:'77',cl:3,ten:'X'}],ct:them&&them.ct?[{dong_id:'a'}]:[]},bc).lop];};
-      globalThis.tu=(gt,cl,ten,dvt,ky,them)=>{trReqs=them&&them.req||[];const k={plant:'1',sloc:'2',period:'2026-12'},d={id:'a',code:'99',nhom:'',ten:ten||'Bột mì',dvt:dvt||'KG',cl,gt,td:5,nhap:0,dc:0,h0:0,xb:20,nhan:them&&them.nhan||'',pl:'',chotT:0,gtT:1},bc=xBangChung(k);
+      globalThis.tu=(gt,cl,ten,dvt,ky,them)=>{trReqs=them&&them.req||[];const k={plant:'1',sloc:'2',period:'2026-12'},d={id:'a',code:'99',nhom:'',ten:ten||'Bột mì',dvt:dvt||'KG',cl,gt,td:5,nhap:0,dc:0,h0:0,xb:20,laNhom:!!(them&&them.nhom),nhan:them&&them.nhan||'',pl:'',chotT:0,gtT:1},bc=xBangChung(k);if(d.laNhom)d.td=null;
         if(them&&them.thieu)bc.thieu=['receipts'];d.dx=clXetKT(k,d,{ds:[d],ct:[]},bc);return clTuDuoc(d);};`, X);
     const CN = 'Chấp nhận', CT = 'Chấp nhận khi có chứng từ', TRA = 'Trả BP – giải trình lại', DC = 'Đã chuyển cho kho khác: 3 kg · kho: Y (3-4) · ngày: 01/12/2026';
     const req = [{ id: 'DC-1', status: 'Đã duyệt', period: '2026-12', fromPlant: '1', fromSloc: '2', toPlant: '3', toSloc: '4', items: { 99: { qtyReq: 3, qtyOk: 3 } } }];
     [[['', -3], TRA, 'no'], [['', 0.001], CN, 'ok'], [[DC, -3], CT, 'ct'], [[DC, -3, 0, 0, 0, { ct: 1 }], CT, 'ok'], [[DC + ' · phiếu: DC-1', -3, 0, 0, 0, { req }], CN, 'ok'],
       [['Xả vòi bia: 3 lít', -3, 'Bia tươi', 'LIT'], CN, 'ok'], [['Xả vòi bia: 9 lít', -3, 'Bia tươi', 'LIT'], CN, 'ct'], [['Đã bán nhưng chưa có số bán: 1 kg · ghi: POS lỗi', -3], TRA, 'no'],
       [['Dùng ít hơn định lượng: 3 kg · ghi: khách ít dùng', 3], CN, 'ok'], [['Dùng ít hơn định lượng: 3 cái · ghi: khách ít dùng', 3, 'Nước suối', 'CHA'], null, 'ct'],
-      [['Dùng ít hơn định lượng: 3 cái · ghi: khách ít dùng, đã nhập kho', 3, 'Nước suối', 'CHA'], CN, 'ok'], [['Dùng ít hơn định lượng: 3 cái · ghi: chưa nhập kho', 3, 'Nước suối', 'CHA'], null, 'ct'],
+      [['Dùng ít hơn định lượng: 3 cái · ghi: khách ít dùng, đã nhập kho', 3, 'Nước suối', 'CHA'], CN, 'ok'], ...['chưa nhập kho', 'chưa có phiếu nhập kho', 'sẽ nhập kho sau', 'quên nhập kho', 'chờ nhập kho', 'mai nhập kho'].map(g => [['Dùng ít hơn định lượng: 3 cái · ghi: ' + g, 3, 'Nước suối', 'CHA'], null, 'ct']),
+      [['Dùng ít hơn định lượng: 3 cái · ghi: khách không dùng, đã nhập kho', 3, 'Nước suối', 'CHA'], CN, 'ok'],
       [['Nhầm với mã hàng khác: 3 kg · mã: 77 X', -3], CN, 'ok'], [['Nhầm với mã hàng khác: 3 kg · mã: 77 X', 3], null, 'ct'],
       [['Số trên sổ chưa đúng: Tồn đầu đúng là 2 kg (sổ ghi 5)', -3], 'KT xử lý', ''],
       [['Kiểm kê đếm sót hoặc ghi nhầm: 3 kg · ghi: sót kho lạnh', -3], 'Không chấp nhận – đền hàng', 'no'], [['Kiểm kê đếm sót hoặc ghi nhầm: 3 kg · ghi: sót kho lạnh', -3, 0, 0, '2026-11'], CN, 'ok'],
@@ -400,7 +401,7 @@ function kiemXetGiaiTrinh() {
     // App chốt thay: chỉ dòng dư đúng loại; dòng thiếu, dòng đã có người chốt, dòng thiếu dữ liệu thì không bao giờ
     const reqDen = [{ ...req[0], fromPlant: '3', fromSloc: '4', toPlant: '1', toSloc: '2' }], KD = 'Mã này không còn dùng: 3 kg', DI = 'Dùng ít hơn định lượng: 3 kg · ghi: khách ít dùng', NH = 'Đã nhận hàng nhưng sổ chưa ghi nhập: 3 kg · phiếu: DC-1';
     [[[DI, 3], true], [[KD, 3], true], [['nhầm mã, mã này không dùng', -3], false], [[NH, 3, 0, 0, 0, { req: reqDen }], true], [[NH, 3, 0, 0, 0, { req: [{ ...reqDen[0], items: { 99: { qtyReq: 9, qtyOk: 9 } } }] }], false],
-      [[DC + ' · phiếu: DC-1', -3, 0, 0, 0, { req }], false], [['Đã bán nhưng chưa có số bán: 3 kg · ghi: POS lỗi', -3], false], [['Dùng ít hơn định lượng: 2 kg · ghi: khách ít dùng', 3], false], [['', 0.001], true], [['', 3], false],
+      [[DC + ' · phiếu: DC-1', -3, 0, 0, 0, { req }], false], [['Đã bán nhưng chưa có số bán: 3 kg · ghi: POS lỗi', -3], false], [['Dùng ít hơn định lượng: 2 kg · ghi: khách ít dùng', 3], false], [['', 0.001], true], [['', 3], false], [['', 0, 0, 0, 0, { nhom: 1 }], false],
       [[DI, 3, 0, 0, 0, { nhan: 'KT xử lý' }], false], [[DI, 3, 0, 0, 0, { thieu: 1 }], false]]
       .forEach(([a, dung]) => { if (X.tu(...a) !== dung) sai.push('tự chốt "' + String(a[0]).slice(0, 40) + '" ' + a[1] + ' phải là ' + dung); });
   } catch (e) { sai = ['không chạy được: ' + e.message]; }
@@ -413,17 +414,22 @@ async function kiemGuiThang() {
   const cat = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); if (i < 0 || j < 0) throw new Error('không thấy ' + a); return html.slice(i, j); };
   const sai = [];
   try {
-    const ma = cat('let _clTraCho={};', "document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')Object.keys(_clTraCho)") + cat('function myNotifs(){', 'function unreadNotifs(){');
-    const X = new Function(`const tin=[];let session={name:'KT',wh:[{plant:'1',sloc:'2'}],plants:[]},notifications=[],uu=true;const CL_NHAN_BS=['CT','TRA'];const clThu=k=>!!k.thu,setTimeout=()=>1,clearTimeout=()=>{};
-      const notifyWh=(p,s,m)=>tin.push(m),periodVN=x=>x,whName=()=>'K',isPrivileged=()=>uu,chungHop=()=>true;${ma}
-      return {tin,clTraXep,clTraGui,clTraBo,chuong:(u,ds)=>{uu=u;notifications=ds;return myNotifs().length;}};`)();
-    const k = { id: 'a', plant: '1', sloc: '2', period: '12' };
-    X.clTraXep(k, { id: 1, nhan: 'TRA', ten: 'A' }); X.clTraXep(k, { id: 2, nhan: 'CT', ten: 'B' }); X.clTraXep(k, { id: 3, nhan: 'TRA', ten: 'C' }); X.clTraXep(k, { id: 3, nhan: 'Chấp nhận', ten: 'C' }); X.clTraGui('a'); X.clTraGui('a');
-    if (X.tin.length !== 1 || !/bổ sung 2 dòng/.test(X.tin[0])) sai.push('trả lại nhiều dòng phải gom đúng 1 tin');
-    X.clTraXep(k, { id: 1, nhan: 'TRA' }); X.clTraBo('a'); X.clTraGui('a'); X.clTraXep({ ...k, id: 't', thu: 1 }, { id: 1, nhan: 'TRA' }); X.clTraGui('t');
+    const ma = cat("const TRA_LS='kk_tracho_v1';", "document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&navigator.maxTouchPoints>0)") + cat('function myNotifs(){', 'function unreadNotifs(){');
+    const X = new Function(`const tin=[],kho={},ls={};let hong=0,luc=0,clMo='a',session={name:'KT',wh:[{plant:'1',sloc:'2'}],plants:[]},notifications=[],uu=true;const CL_NHAN_BS=['CT','TRA'];let _i=0;
+      const Date={now:()=>luc},console={warn(){}},localStorage={getItem:k=>ls[k]||null,setItem:(k,v)=>{ls[k]=v},removeItem:k=>{delete ls[k]}},clThu=k=>!!k.thu,setInterval=()=>1,clearInterval=()=>{},uid=()=>'n'+(++_i),now=()=>'';
+      const sb={from:()=>({insert:async r=>{if(hong)return {error:{message:'mạng'}};if(kho[r.id])return {error:{code:'23505'}};kho[r.id]=1;tin.push(r.message);return {error:null};}})},pushToWh=async()=>{};
+      const periodVN=x=>x,whName=()=>'K',isPrivileged=()=>uu,chungHop=()=>true;${ma}
+      return {tin,clTraXep,clTraGui,clTraBo,clTraXet,clTraNap,dat:(t,h,m)=>{luc=t;hong=h;clMo=m;},quen:()=>{_clTraCho={};},chuong:(u,ds)=>{uu=u;notifications=ds;return myNotifs().length;}};`)();
+    const k = { id: 'a', plant: '1', sloc: '2', period: '12' }, doi = () => new Promise(r => setTimeout(r, 0));
+    X.clTraXep(k, { id: 1, nhan: 'TRA', ten: 'A' }); X.dat(6e4, 0, 'a'); X.clTraXep(k, { id: 2, nhan: 'CT', ten: 'B' }); X.clTraXep(k, { id: 3, nhan: 'TRA', ten: 'C' }); X.clTraXep(k, { id: 3, nhan: 'Chấp nhận', ten: 'C' }); X.dat(12e4, 0, 'a'); X.clTraXet(); await doi();
+    if (X.tin.length) sai.push('kế toán còn đang duyệt kho đó mà đã báo');
+    X.dat(12e4, 1, null); X.clTraXet(); await doi(); X.quen(); X.clTraNap(); X.dat(13e4, 0, null); X.clTraXet(); X.clTraXet(); await doi(); X.clTraNap(); X.clTraXet(); await doi();
+    if (X.tin.length !== 1 || !/bổ sung 2 dòng/.test(X.tin[0])) sai.push('trả nhiều dòng, mất mạng rồi mở lại app phải ra đúng 1 tin (ra ' + X.tin.length + ')');
+    X.clTraXep(k, { id: 1, nhan: 'TRA' }); X.clTraBo('a'); await X.clTraGui('a'); X.clTraXep({ ...k, id: 't', thu: 1 }, { id: 1, nhan: 'TRA' }); await X.clTraGui('t');
     if (X.tin.length !== 1) sai.push('đã chốt hoặc bảng thử thì không báo trả lại');
     const n = [{ id: 1, plant: '1', sloc: '2', by: 'Agent chênh lệch' }, { id: 2, plant: '1', sloc: '2', by: 'BP' }];
     if (X.chuong(true, n) !== 1 || X.chuong(false, n) !== 2) sai.push('tin agent giao việc chỉ hiện ở chuông bộ phận');
+    if (!/if\(tu&&!res\.error/.test(cat('async function clLuuKL(', 'async function clApDeXuat('))) sai.push('app tự chốt ra 0 dòng phải đọc lại trước khi báo lỗi');
     if (!/clTraXep\(k,d\)/.test(cat('async function clLuuKL(', 'async function clApDeXuat('))) sai.push('kết luận trả bộ phận mà không xếp tin báo');
   } catch (e) { sai.push('không chạy được: ' + e.message); }
   if (sai.length) ghi('Lỗi đã biết', 'do', 'Luồng gửi thẳng bộ phận sai: ' + sai.join('; '));

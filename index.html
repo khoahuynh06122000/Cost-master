@@ -3064,7 +3064,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='2312-01';
+const APP_VER='2312-02';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -3287,6 +3287,7 @@ Object.assign(TXT.en,{"Mục cần xử lý tính từ 20/11 (ngày agent SAP b�
 Object.assign(TXT.en,{"Kế toán đã chốt":"Closed by accountant","Trạng thái bảng vừa đổi ở máy khác — tải lại app để xem trạng thái mới.":"The table status just changed on another device — reload the app to see it.","Kỳ này chưa có kho nào được đổ chênh lệch — chọn kỳ khác để xem kỳ cũ.":"No store has a variance table for this period yet — choose another period to see older ones.","Tuần này chưa có bếp nào lưu phiếu":"No kitchen has saved a sheet this week","Chọn tuần khác hoặc \"Tất cả tuần\" để xem phiếu cũ.":"Choose another week or \"All weeks\" to see older sheets.","Xem như người dùng":"View as user","Mọi vai":"All roles","Tìm tên, email, kho…":"Search name, email, store…","Không có tài khoản nào khớp.":"No matching accounts.","Chọn một tài khoản để mở app đúng như người đó thấy. Chỉ xem — mọi nút lưu đều bị chặn. Thoát bằng nút trên thanh màu cam.":"Pick an account to open the app exactly as that person sees it. View only — every save is blocked. Exit with the button on the orange bar.","Tháng":"Month","Tất cả tháng":"All months","Bỏ lọc":"Clear filter","✓ Giải trình — ổn (bấm xem)":"✓ Explanation — OK (tap to view)","✓ Giải trình — ổn (ẩn)":"✓ Explanation — OK (hide)","⚠ Giải trình — lưu ý (bấm xem)":"⚠ Explanation — note (tap to view)","⚠ Giải trình — lưu ý (ẩn)":"⚠ Explanation — note (hide)","⛔ Giải trình — phải đền (bấm xem)":"⛔ Explanation — must compensate (tap to view)","⛔ Giải trình — phải đền (ẩn)":"⛔ Explanation — must compensate (hide)"});
 Object.assign(TXT.en,{"Thông báo từ quản trị":"Notice from admin","Đã đọc":"Got it","Gửi thông báo cho mọi người":"Send a notice to everyone","Tin ngoài luồng: hiện ở chuông của mọi người, bật lên khi họ mở app và đẩy về máy đã bật thông báo.":"Ad-hoc notice: shows in everyone's bell, pops up when they open the app and is pushed to devices with notifications on.","đã gửi":"sent","Nội dung thông báo (tối đa 1.000 ký tự)":"Notice text (up to 1,000 characters)","Nội dung":"Text","Gửi cho mọi người":"Send to everyone","Gửi thông báo này tới MỌI người dùng? Gửi rồi không thu hồi được.":"Send this notice to EVERY user? It cannot be recalled.","Đang gửi…":"Sending…","Chưa gửi được thông báo":"Notice not sent","Máy chủ chưa nhận thông báo — chưa ai thấy tin này. Thử lại sau ít phút.":"The server did not accept the notice — nobody has seen it. Try again in a few minutes.","Đã gửi — nhưng chưa đẩy được về một số máy":"Sent — but not pushed to some devices","Tin đã vào chuông của mọi người và sẽ bật lên khi họ mở app.":"The notice is in everyone's bell and will pop up when they open the app.","Đẩy về máy":"Pushed to devices","máy nhận được, chưa tới":"devices received, not delivered","đẩy về":"pushed to","máy":"devices","Chưa gửi được":"Not sent","Máy đang mất mạng — có mạng rồi bấm gửi lại.":"This device is offline — send again once connected.","Người chưa bật nhận thông báo trên máy vẫn thấy tin ở chuông và hộp bật lên khi mở app (tin hiện tối đa 7 ngày).":"People without device notifications still see it in the bell and as a pop-up when they open the app (pop-up for up to 7 days).","Đã gửi gần đây":"Recently sent","Chưa gửi thông báo nào.":"No notices sent yet."});
 Object.assign(TXT.en,{"Số vừa nhập cho tháng này chưa gửi — đổi tháng sẽ bỏ các số đó. Vẫn đổi?":"The figures you typed for this month have not been sent. Changing month will drop them. Change anyway?","Bộ phận đã giải trình lại — kết luận lại":"Outlet has explained again — conclude again","Sổ đang ghi chuyển đi. Nếu vẫn là chuyển đi thì thêm dấu trừ":"The book shows a transfer out. If it is still a transfer out, add a minus sign","⚠ Máy hết chỗ, chưa lưu được nháp":"⚠ Device storage is full, draft not saved","Chuyển đi ghi dấu trừ, ví dụ -10":"Write transfers out with a minus sign, e.g. -10","dòng kế toán trả lại mà chưa bổ sung gì — gửi lại sẽ bị trả tiếp.":"lines returned by accounting have no new information — they will be returned again.","Tất cả":"All","BP Nhà hàng":"Restaurant teams","BP Bếp":"Kitchen teams","Gửi tất cả":"Send to everyone","Gửi BP Nhà hàng":"Send to restaurant teams","Gửi BP Bếp":"Send to kitchen teams","Gửi cho":"Send to","Gửi thông báo này tới":"Send this notice to","Gửi rồi không thu hồi được.":"It cannot be recalled."});
+Object.assign(TXT.en,{"Đã phản hồi":"Responded","thường mất":"typically","Chờ lâu nhất":"Longest wait","đang chờ":"waiting","phản hồi sau":"responded after","phút":"min","giờ":"h","ngày":"days","Chờ giải trình, còn hạn":"Awaiting explanation, on time","Quá hạn giải trình":"Explanation overdue"});
 Object.assign(TXT.en,{"Soạn":"Compose","Soạn thông báo":"Compose notice","Hủy":"Cancel"});
 Object.assign(TXT.en,{"Đang đọc ảnh":"Reading photo","Ảnh":"Photo","chưa đọc được — bảng dưới THIẾU các dòng của ảnh đó. Quét lại riêng ảnh đó (hoặc nạp Excel / gõ tay phần thiếu).":"could not be read — the table below is MISSING its lines. Rescan that photo alone (or load Excel / type the missing lines).","Máy đọc ảnh quá lâu — phiếu quá dài. Chụp mỗi tờ một ảnh, chụp gần và thẳng (bỏ phần trống), rồi quét lại; vẫn lỗi thì nạp file Excel.":"Reading took too long — the slip is too long. One photo per page, close and straight (no empty space), then rescan; if it still fails, load Excel."});
 /* Giải trình từng dòng của bộ phận + xử lý lệch lọc theo nhà (22/12/2026) */
@@ -7444,6 +7445,7 @@ async function enterApp(){
     try{ycdkTai();}catch(e){}
     if(pendingKK){try{applyDeepLinkKK(pendingKK);}catch(e){console.error(e);}pendingKK=null;}renderView();dbSubscribe();
     try{_notifSeen=new Set(myNotifs().map(x=>x.id));paintBell();}catch(e){}
+    clTraNap();
     // Đã cho phép thông báo từ trước -> đăng ký lại máy này với máy chủ đẩy tin.
     // Cần làm mỗi lần đăng nhập vì subscription có thể bị trình duyệt thu hồi.
     setTimeout(()=>{try{if(notifyReady())ensurePushSub();}catch(e){}},1500);
@@ -7464,7 +7466,7 @@ async function enterApp(){
   });
 }
 async function doLogout(){
-  try{Object.keys(_clTraCho).forEach(clTraGui);}catch(e){}
+  if(Object.keys(_clTraCho).length)await Promise.race([Promise.all(Object.keys(_clTraCho).map(clTraGui)),new Promise(r=>setTimeout(r,5000))]);   // tin trả giải trình chưa gửi; gửi trượt vẫn nằm trên máy
   _veKy=null;
   _navOK=true;
   /* Còn phiếu chưa gửi mà đăng xuất là mất buổi đếm — hỏi cho chắc. */
@@ -12912,6 +12914,8 @@ function xBangChung(k){
     thieu:_bangLoi,ngoai:xNgoai(k)};}
 function xTaPhieu(r){const tt=r.status==='Từ chối'&&String(r.rejectNote||'').includes('Quá hạn')?'quá hạn, hệ thống hủy':(r.status||''),ng=r.approvedAt?String(r.approvedAt).split(' ').pop():gtNgayVN(String(r.createdAt||'').slice(0,10));
   return 'phiếu '+r.id+' ('+tt+(ng?', '+ng:'')+')';}
+/* Bộ phận nói CHƯA nhập kho (chưa, sẽ, quên, chờ, cần… nhập / nhập sau) — phải khớp CHUA_NHAP trong de_xuat.py */
+const GT_CHUA_NHAP=/(^|[^a-z0-9])(chua|khong|ko|k|chang|se|quen|cho|can|dinh|doi|sap|phai|xin|nho|dang|muon|de nghi|mai)[^a-z0-9][^.,;]{0,25}nhap|nhap[^.,;]{0,20} (sau|mai|chua)([^a-z0-9]|$)/;
 /* Xét một dòng → {nhan, loai, bang_chung, phan_hoi, yeu_cau, hoi, phan_loai, dc}. gt: câu giải trình cần xét (mặc định câu đã lưu) */
 function clXet(k,d,ds,bc,gt){
   gt=gt==null?d.gt:gt;bc=bc||xBangChung(k);
@@ -12921,6 +12925,7 @@ function clXet(k,d,ds,bc,gt){
   let khop=false;const B=[],PB=[],dan=t=>{B.push('BP dẫn '+t);PB.push(t);},kq0=(nhan,loai,phan_hoi,yeu_cau,hoi,them)=>Object.assign({loai,phieu:PB,khop,nhan,bang_chung:B.join(' · ')||null,phan_hoi:phan_hoi||null,yeu_cau:yeu_cau||null,hoi:hoi||null},them||{});
   let kq=kq0;const CN='Chấp nhận',CT='Chấp nhận khi có chứng từ',KT='KT xử lý',TRA='Trả BP – giải trình lại',DEN='Không chấp nhận – đền hàng';
   if(!d.laNhom&&((tk.startsWith('bnc_')&&/xien|que|nuong|banh|tau hu/.test(tk))||tk.includes('banh tieu')))return kq(CN,'Hàng giá thành','Chấp nhận — hàng giá thành, KT nhập giá thành sau.');
+  if(ac<0.0015&&d.laNhom&&d.td==null)return kq(null,'Nhóm khác thước đo',null,null,'Các mã trong nhóm khác đơn vị, cộng ra 0 không có nghĩa là hết lệch — anh xem từng mã.');
   if(ac<0.0015){B.push('chênh lệch '+xSo(cl)+' — lệch làm tròn');return kq(CN,'Lệch làm tròn','Chấp nhận — lệch làm tròn, KT chỉnh số bán.');}
   if(bc.thieu.length)B.push('⚠ chưa tải đủ dữ liệu đối chiếu ('+bc.thieu.join(', ')+') — tải lại app rồi xem lại');
   if(bc.ngoai)B.push('⚠ tiểu kho này ngoài phạm vi được giao, máy không có đủ nhập kho và bản chốt — để admin xem');
@@ -12987,7 +12992,7 @@ function clXet(k,d,ds,bc,gt){
     if(lc==='dung_it'){const ghi=c.ghi?'BP ghi: '+c.ghi+'.':'';   // Khoa 22/12: dư do dùng ít hơn → nhập kho = giảm xuất bán đúng phần dư
       if(thieu)return kq(null,'Dùng ít hơn định lượng','','',ho('Dòng này đang THIẾU mà BP báo dùng ít hơn — anh đọc và quyết.',ghi));
       const g=xKd(c.ghi);   // hàng 1:1: theo giải trình của bộ phận, họ ghi đã nhập kho thì vẫn nhập (Khoa 22/12)
-      if(xMot(d.code,ten,dvt)&&(!/nhap (lai )?(vao )?kho/.test(g)||/(chua|khong|ko|k|chang) (co |duoc |kip )?nhap/.test(g)))return kq(null,'Dùng ít hơn định lượng','','',ho('Hàng 1:1 mà BP không ghi đã nhập kho phần dư — anh đọc và quyết.',ghi));
+      if(xMot(d.code,ten,dvt)&&(!/nhap (lai )?(vao )?kho/.test(g)||GT_CHUA_NHAP.test(g)))return kq(null,'Dùng ít hơn định lượng','','',ho('Hàng 1:1 mà BP không ghi đã nhập kho phần dư — anh đọc và quyết.',ghi));
       return kq(CN,'Dùng ít hơn định lượng','Chấp nhận — dùng ít hơn định lượng, nhập kho phần dư '+slc+'.','',ho(ghi),khac);}
     t=lc==='dem_sai'?' dem sai ':' '+xKd(c.ghi).replace(/[^a-z0-9]+/g,' ')+' ';}
   // ---- câu gõ tay kiểu cũ / "Lý do khác": đọc chữ
@@ -13036,9 +13041,9 @@ function clTinhDX(k,o){const bc=xBangChung(k);clCanGT(o.ds).forEach(d=>{d.dx=clX
 async function clTuChot(k,o){
   if(!session||session.role!=='admin'||!clTD(k)||!mangOK)return null;
   clTinhDX(k,o);const ds=clCanGT(o.ds).filter(clTuDuoc);if(!ds.length)return null;
-  let ok=0;for(const d of ds){if(!await clLuuKL(k,d,'Chấp nhận',d.dx.phan_hoi,'',true,{phan_loai:d.dx.phan_loai||null,dc:null},true))break;ok++;}   // máy chủ không nhận thì dừng, khỏi bắt chờ
+  let ok=0,co=0;for(const d of ds){const kq=await clLuuKL(k,d,'Chấp nhận',d.dx.phan_hoi,'',true,{phan_loai:d.dx.phan_loai||null,dc:null},true);if(kq===false)break;if(kq)ok++;else co++;}   // máy chủ không nhận thì dừng, khỏi bắt chờ
   if(ok)log('App tự chốt giải trình',whName(k.plant,k.sloc)+' · kỳ '+periodVN(k.period)+' · '+ok+' dòng');
-  return {ok,truot:ds.length-ok};
+  return {ok,truot:ds.length-ok-co};
 }
 function clApDuoc(d){return clChuaKL(d)&&!!d.dx&&!d.dx.xem&&CL_NHAN.includes(d.dx.nhan);}
 /* Kết quả báo ngay cho bộ phận: nói còn thiếu gì, không nói "Chấp nhận" vì kế toán mới là người chốt */
@@ -13890,22 +13895,45 @@ async function ctGhi(k,c,btn){
   }catch(e){errBox('Chưa ghi trọn',[L('Một phần đã ghi — bấm Ghi lại để làm tiếp. Chi tiết bên dưới.')],String((e&&e.message)||e));}
   finally{if(btn)btn.disabled=false;renderView();}
 }
-/* Dòng vừa trả lại / đòi chứng từ → báo bộ phận ngay, gom các dòng của một kho thành 1 tin (chờ 40 giây sau dòng cuối, hoặc khi rời app) */
-let _clTraCho={};
+/* Dòng vừa trả lại / đòi chứng từ → báo bộ phận, gom mỗi kho 1 tin: gửi khi kế toán rời bảng kho đó, ngừng tay 3 phút, hoặc đã gom 10 phút.
+   Giữ trên máy tới khi máy chủ nhận: tắt app giữa chừng thì lần mở sau gửi tiếp (cùng mã tin nên không trùng). */
+const TRA_LS='kk_tracho_v1';
+let _clTraCho={},_clTraHen=null;
+function clTraLuu(){try{if(Object.keys(_clTraCho).length)localStorage.setItem(TRA_LS,JSON.stringify({by:session.name,ds:_clTraCho}));else localStorage.removeItem(TRA_LS);}catch(e){}}
+function clTraCanh(){if(!_clTraHen)_clTraHen=setInterval(clTraXet,15000);}
 function clTraXep(k,d){
   if(clThu(k)||!session)return;
-  const g=_clTraCho[k.id]||(_clTraCho[k.id]={k,ds:new Map()});
-  g.ds.set(d.id,d);clearTimeout(g.hen);g.hen=setTimeout(()=>clTraGui(k.id),40000);
+  const can=CL_NHAN_BS.includes(d.nhan);let g=_clTraCho[k.id];
+  if(!g){if(!can)return;g=_clTraCho[k.id]={nid:uid('NT'),plant:k.plant,sloc:k.sloc,period:k.period,ds:{},t0:Date.now()};}
+  if(can)g.ds[d.id]=d.ten||d.nhom;else delete g.ds[d.id];   // kế toán đổi ý
+  g.t=Date.now();if(!Object.keys(g.ds).length)delete _clTraCho[k.id];
+  clTraLuu();clTraCanh();
 }
-function clTraBo(id){const g=_clTraCho[id];if(g)clearTimeout(g.hen);delete _clTraCho[id];return g;}
-function clTraGui(id){
-  const g=clTraBo(id);if(!g||!session)return;
-  const ds=[...g.ds.values()].filter(d=>CL_NHAN_BS.includes(d.nhan));if(!ds.length)return;   // kế toán đổi ý trong lúc chờ
-  const ten=ds.slice(0,3).map(d=>d.ten||d.nhom).join(', ');
-  try{notifyWh(g.k.plant,g.k.sloc,'Kế toán cần bổ sung '+ds.length+' dòng giải trình chênh lệch kỳ '+periodVN(g.k.period)+' · '+whName(g.k.plant,g.k.sloc)+': '+ten+(ds.length>3?' và '+(ds.length-3)+' dòng khác':'')+'. Mở bảng để trả lời.','clgt','Giải trình chênh lệch',session.name);}catch(e){console.warn('clTraGui',e);}
+function clTraBo(id){delete _clTraCho[id];if(session)clTraLuu();}
+function clTraXet(){
+  const n=Date.now();
+  Object.keys(_clTraCho).forEach(id=>{const g=_clTraCho[id];if(clMo!==id||n-g.t>180000||n-g.t0>600000)clTraGui(id);});
+  if(!Object.keys(_clTraCho).length){clearInterval(_clTraHen);_clTraHen=null;}
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')Object.keys(_clTraCho).forEach(clTraGui);});
-/* Ghi kết luận một dòng. Trả true khi máy chủ nhận. */
+async function clTraGui(id){
+  const g=_clTraCho[id];if(!g||!session)return;
+  delete _clTraCho[id];   // dòng trả thêm trong lúc gửi thì thành tin sau
+  const ten=Object.values(g.ds),msg='Kế toán cần bổ sung '+ten.length+' dòng giải trình chênh lệch kỳ '+periodVN(g.period)+' · '+whName(g.plant,g.sloc)+': '+ten.slice(0,3).join(', ')+(ten.length>3?' và '+(ten.length-3)+' dòng khác':'')+'. Mở bảng để trả lời.';
+  let loi;try{({error:loi}=await sb.from('notifications').insert({id:g.nid,plant_code:g.plant,sloc_code:g.sloc,message:msg,kind:'clgt',created_by:session.name,read_flag:false}));}catch(e){loi=e;}
+  if(loi&&loi.code!=='23505'){   // chưa gửi được: trả lại hàng chờ, 15 giây sau thử tiếp
+    console.warn('clTraGui',loi);const m=_clTraCho[id];_clTraCho[id]=m?Object.assign(m,{ds:Object.assign({},g.ds,m.ds),t0:g.t0}):g;clTraLuu();clTraCanh();return;
+  }
+  clTraLuu();
+  if(!loi){notifications.unshift({id:g.nid,plant:g.plant,sloc:g.sloc,message:msg,kind:'clgt',by:session.name,time:now(),read:false});await pushToWh(g.plant,g.sloc,'Giải trình chênh lệch',msg,'clgt',session.name);}
+}
+/* Mở app: còn tin chưa gửi của chính người này thì gửi tiếp */
+function clTraNap(){
+  let o=null;try{o=JSON.parse(localStorage.getItem(TRA_LS)||'null');}catch(e){}
+  if(!o||!session||o.by!==session.name||!o.ds)return;
+  _clTraCho=Object.assign({},o.ds,_clTraCho);clTraCanh();
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&navigator.maxTouchPoints>0)Object.keys(_clTraCho).forEach(clTraGui);});   // điện thoại: hệ điều hành dừng app nền
+/* Ghi kết luận một dòng. Trả true khi máy chủ nhận, false khi chưa lưu, null khi (app tự chốt) dòng đã có người kết luận. */
 async function clLuuKL(k,d,nhan,ph,yc,imLang,them,tu){   // tu: app chốt thay — chỉ ghi khi dòng còn trống kết luận
   if(!mangOK){if(!imLang)errBox('Chưa lưu được',[L('Cần có mạng để lưu kết luận — kết nối mạng rồi bấm lại.')]);return false;}
   ph=String(ph||'').trim();yc=CL_NHAN_BS.includes(nhan)?String(yc||'').trim():'';
@@ -13917,6 +13945,10 @@ async function clLuuKL(k,d,nhan,ph,yc,imLang,them,tu){   // tu: app chốt thay 
   else if(d.ct==='da_gui'||d.ct==='cho')body.ct_trang_thai=d.ct==='da_gui'?'da_xac_nhan':null;
   let qr=sb.from('cl_dong').update(body).match({id:d.id});if(tu)qr=qr.is('nhan',null);
   let res;try{res=await qr.select('id,nhan,phan_hoi,yeu_cau,chot_by,chot_at,ct_trang_thai'+(them?',phan_loai,dc':''));}catch(e){res={error:e};}
+  if(tu&&!res.error&&!(res.data||[]).length){   // 0 dòng: đọc lại, có người kết luận rồi thì lấy kết luận đó, không phải lỗi lưu
+    let c;try{c=await sb.from('cl_dong').select('*').eq('id',d.id).maybeSingle();}catch(e){c={error:e};}
+    if(c&&!c.error&&c.data&&c.data.nhan){const dx=d.dx;Object.assign(d,cldMap(c.data),{dx});return null;}
+  }
   if(res.error||!(res.data||[]).length){const _m=String((res.error&&res.error.message)||'');if(!imLang)errBox('Chưa lưu được',[/phan_loai|\bdc\b/.test(_m)?L('Máy chủ chưa có cột phân loại — chạy SQL PHẦN 57.'):L('Hệ thống chưa nhận. Thử lại sau ít phút.')],_m);return false;}
   const x=res.data[0],yCu=d.nhan===(x.nhan||'')&&d.yc===(x.yeu_cau||'')&&gtBiTra(d)&&d.ct!=='da_gui';d.nhan=x.nhan||'';d.ph=x.phan_hoi||'';d.yc=x.yeu_cau||'';d.chotBy=x.chot_by||'';d.chotAt=x.chot_at?fmt(x.chot_at):'';d.chotT=x.chot_at?+new Date(x.chot_at):0;d.ct=x.ct_trang_thai||'';if(them){d.pl=x.phan_loai||'';d.dcZ55=Array.isArray(x.dc)?x.dc:null;_z55.ds=null;}
   if(_clTraCho[k.id]||(CL_NHAN_BS.includes(d.nhan)&&!yCu))clTraXep(k,d);
@@ -22774,7 +22806,8 @@ function gotoNotif(x){
   if(x.kind==='reconcile'){if(go('opening',null))return;}
   if(x.kind==='lechcl'){if(!isViewer())xllVaoKho();if(go('opening',isViewer()?'xll':'xem'))return;}
   if(x.kind==='clgt'&&tabs.indexOf('kiemke')>=0){
-    const kx=clKho.filter(k=>k.plant===x.plant&&k.sloc===x.sloc&&(clLaBP(k)||clLaKT(k))).sort((a,c)=>c.period<a.period?-1:1)[0];clMo=kx?kx.id:gtVaoThang();activeTab='kiemke';if(isViewer()){hubOpen=hubOpen||{};hubOpen['kiemkeDash']='giaitrinh';}renderNav();renderView();return;}
+    const ky=(/kỳ (\d{2})\/(\d{4})/.exec(x.message||'')||[]),kn=ky[2]+'-'+ky[1];
+    const kx=clKho.filter(k=>k.plant===x.plant&&k.sloc===x.sloc&&(clLaBP(k)||clLaKT(k))).sort((a,c)=>(c.period===kn)-(a.period===kn)||(c.period<a.period?-1:1))[0];clMo=kx?kx.id:gtVaoThang();activeTab='kiemke';if(isViewer()){hubOpen=hubOpen||{};hubOpen['kiemkeDash']='giaitrinh';}renderNav();renderView();return;}
   if(x.kind==='mala'){if(go('catalog','thieu'))return;}
   if(x.kind==='sapdc'){if(go('dieuchuyen','nk'))return;}
   if(x.kind==='doikho'){if(session.role==='admin'){if(go('users','doikho'))return;}
