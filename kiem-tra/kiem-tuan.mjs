@@ -620,6 +620,7 @@ function kiemTroLy() {
     if (!/new ResizeObserver\(\(\)=>R\.co\(\)\)/.test(js) || !/doiCo\.observe\(cv\)/.test(js)) sai.push('TÁI PHÁT: khung vẽ robot không tự đo lại, sẽ méo sau màn PIN');
     if (/speechSynthesis/.test(js)) sai.push('video lại mượn giọng của máy: Khoa chốt chỉ một giọng nữ thu sẵn');
     // TÁI PHÁT 23/12/2026: robot đè nút "+" màn đếm kho (máy rộng 360) và nút Excel cuối màn Kiểm kê tuần của bếp
+    if (!/G\.classList\.toggle\('lui',v\)/.test(js) || !/addEventListener\('scroll',cuon/.test(js) || !/\.tl\.lui[^{]*\.tl-nut\{transform:translateX\(/.test(css)) sai.push('TÁI PHÁT: robot không nép vào mép khi dưới chân có nút bấm');
     if (/setInterval/.test(noi)) sai.push('phần nối vào app có vòng lặp theo giờ');
     try {
       const w = {}; vm.runInNewContext(js, { window: w, document: undefined, console });
