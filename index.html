@@ -3064,7 +3064,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='2212-04';
+const APP_VER='2312-01';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -7464,6 +7464,7 @@ async function enterApp(){
   });
 }
 async function doLogout(){
+  try{Object.keys(_clTraCho).forEach(clTraGui);}catch(e){}
   _veKy=null;
   _navOK=true;
   /* Còn phiếu chưa gửi mà đăng xuất là mất buổi đếm — hỏi cho chắc. */
@@ -11945,7 +11946,8 @@ function k0dMap(r){return {plant:r.plant_code,sloc:r.sloc_code,bat:!!r.bat,mau:r
 function f0dMap(r){return {id:r.id,period:r.period,plant:r.plant_code,sloc:r.sloc_code,ten:r.ten_file||'',kt:r.kich_thuoc||0,kiem:r.kiem_tra||null,
   by:r.nop_by||'',at:r.nop_at?fmt(r.nop_at):'',mien:!!r.mien,mienBy:r.mien_by||'',mienLy:r.mien_ly_do||'',mienAt:r.mien_at?fmt(r.mien_at):'',coFile:!!r.ten_file};}
 function clkMap(r){return {id:r.id,period:r.period,plant:r.plant_code,sloc:r.sloc_code,tt:r.trang_thai||'cho_gt',han:r.han||'',soDong:r.so_dong||0,
-  nguon:r.nguon||'',dayBy:r.day_by||'',dayAt:r.day_at?fmt(r.day_at):'',guiBy:r.gui_by||'',guiAt:r.gui_at?fmt(r.gui_at):''};}
+  nguon:r.nguon||'',dayBy:r.day_by||'',dayAt:r.day_at?fmt(r.day_at):'',guiBy:r.gui_by||'',guiAt:r.gui_at?fmt(r.gui_at):'',
+  dayT:+new Date(r.day_at||0),guiT:+new Date(r.gui_at||0)};}
 const F0D_COT='id,period,plant_code,sloc_code,ten_file,kich_thuoc,kiem_tra,nop_by,nop_at,mien,mien_by,mien_ly_do,mien_at,updated_at';
 const CLK_COT='id,period,plant_code,sloc_code,trang_thai,han,so_dong,nguon,day_by,day_at,gui_by,gui_at,updated_at';
 function k0dCan(p,s){const k=kho0d[p+'|'+s];return !!(k0dOK&&k&&k.bat);}
@@ -12314,6 +12316,17 @@ async function clTaiLaiKy(ky){
     clKho=clKho.filter(k=>k.period!==ky).concat((r.data||[]).map(clkMap));(r.data||[]).forEach(x=>delete _clCache[x.id]);_clMoc=_mocMax(r.data,_clMoc);
   }catch(e){errBox(L('Chưa tải lại được bảng chênh lệch'),[L('Kiểm tra mạng rồi bấm Tải lại.')],String(e&&e.message||e));}
 }
+/* Khoảng thời gian để đọc nhanh: 35 phút · 5 giờ · 2 ngày 3 giờ */
+function clLau(ms){
+  const p=Math.max(0,Math.floor(ms/60000)),g=Math.floor(p/60),n=Math.floor(g/24);
+  return p<60?p+' '+L('phút'):g<24?g+' '+L('giờ'):n+' '+L('ngày')+(g%24?' '+(g%24)+' '+L('giờ'):'');
+}
+function clPhanHoi(k){return k.dayT&&k.guiT>k.dayT&&k.tt!=='cho_gt'?k.guiT-k.dayT:0;}
+function clPhanHoiCau(ds){
+  const xong=ds.map(clPhanHoi).filter(Boolean).sort((a,c)=>a-c),cho=ds.filter(k=>k.tt==='cho_gt'&&k.dayT).sort((a,c)=>a.dayT-c.dayT);
+  return [L('Đã phản hồi')+' '+ds.filter(k=>k.tt!=='cho_gt').length+'/'+ds.length+' '+L('kho')+(xong.length?', '+L('thường mất')+' '+clLau(xong[Math.floor((xong.length-1)/2)]):''),
+    cho.length?L('Chờ lâu nhất')+': '+whName(cho[0].plant,cho[0].sloc)+', '+clLau(Date.now()-cho[0].dayT):''].filter(Boolean).join(' · ');
+}
 /* Kế toán / admin: các kho đã đổ chênh lệch theo kỳ */
 let _clKyKT=null;
 let _clOTQ='';
@@ -12333,22 +12346,24 @@ function clTongQuan(v){
   ky.onchange=()=>{_clKyKT=ky.value;_clOTQ='';renderView();};row.appendChild(ky);b.appendChild(row);
   const ds=ds0.filter(k=>k.period===_clKyKT);
   const thu=['da_gui','cho_gt','dang_td','da_chot'];
-  ds.sort((a,c)=>thu.indexOf(a.tt)-thu.indexOf(c.tt)||whName(a.plant,a.sloc).localeCompare(whName(c.plant,c.sloc),'vi'));
+  ds.sort((a,c)=>thu.indexOf(a.tt)-thu.indexOf(c.tt)||(a.tt==='cho_gt'?a.dayT-c.dayT:0)||whName(a.plant,a.sloc).localeCompare(whName(c.plant,c.sloc),'vi'));
   const dsThat=ds.filter(k=>!clThu(k)),dsThu=ds.filter(clThu);   // Khoa 15/12/2026: dữ liệu thử để khu riêng, chạy thật thì xoá
   const st=el('div','stats');   // bấm ô nào lọc kho theo ô đó, bấm lại để xem hết (22/12/2026)
-  const oTQ=[['cho','Chờ bộ phận giải trình','var(--t-red)','var(--red)',k=>k.tt==='cho_gt'],['gui','Bộ phận đã gửi — chờ thẩm định','var(--t-amber)','var(--accent-ink)',k=>k.tt==='da_gui'],
+  const oTQ=[['cho','Chờ giải trình, còn hạn','var(--t-red)','var(--red)',k=>k.tt==='cho_gt'&&!clQuaHan(k)],['qua','Quá hạn giải trình','var(--t-red)','var(--red)',clQuaHan],['gui','Bộ phận đã gửi — chờ thẩm định','var(--t-amber)','var(--accent-ink)',k=>k.tt==='da_gui'],
     ['td','Đang thẩm định / đã chốt','var(--green-bg)','var(--green)',k=>k.tt==='dang_td'||k.tt==='da_chot']];
   const locTQ=(oTQ.find(x=>x[0]===_clOTQ)||[])[4]||null;
   oTQ.forEach(([m,l,bg,cl,f])=>{const t=el('button','stat'+(m===_clOTQ?' on':''));t.type='button';t.setAttribute('aria-pressed',m===_clOTQ);
     t.innerHTML='<div class="ic" style="background:'+bg+';color:'+cl+'">#</div><div><div class="n tnum">'+dsThat.filter(f).length+'</div><div class="l">'+escHtml(L(l))+'</div></div>';
     t.onclick=()=>{_clOTQ=_clOTQ===m?'':m;renderView();};st.appendChild(t);});
   b.appendChild(st);
+  if(dsThat.length)b.appendChild(el('div','list-hint cl-ph',escHtml(clPhanHoiCau(dsThat))));
   if(!dsThat.length)b.appendChild(el('div','list-hint',L('Kỳ này chưa có kho nào được đổ chênh lệch — chọn kỳ khác để xem kỳ cũ.')));
   const veDong=(host,k)=>{
     const r=el('div','cl-kr');
     const t=el('div','cl-krt');const t1=el('b');t1.textContent=whName(k.plant,k.sloc);t.appendChild(t1);
     const t2=el('div','cell-sub');
-    [k.soDong+' '+L('dòng'),k.han?(L('hạn')+' '+clHanVN(k.han)):'',k.guiBy?(L('gửi')+' '+k.guiBy+' · '+k.guiAt):'',k.dayAt?(L('đổ lúc')+' '+k.dayAt):'']
+    [k.soDong+' '+L('dòng'),k.han?(L('hạn')+' '+clHanVN(k.han)):'',k.guiBy?(L('gửi')+' '+k.guiBy+' · '+k.guiAt):'',k.dayAt?(L('đổ lúc')+' '+k.dayAt):'',
+      k.tt==='cho_gt'&&k.dayT?L('đang chờ')+' '+clLau(Date.now()-k.dayT):clPhanHoi(k)?L('phản hồi sau')+' '+clLau(clPhanHoi(k)):'']
       .filter(Boolean).forEach((x,i)=>{if(i)t2.appendChild(document.createTextNode(' · '));const sp=el('span');sp.textContent=x;t2.appendChild(sp);});
     t.appendChild(t2);r.appendChild(t);
     const tt=CL_TT[k.tt]||[k.tt,'amber'];
@@ -13875,6 +13890,21 @@ async function ctGhi(k,c,btn){
   }catch(e){errBox('Chưa ghi trọn',[L('Một phần đã ghi — bấm Ghi lại để làm tiếp. Chi tiết bên dưới.')],String((e&&e.message)||e));}
   finally{if(btn)btn.disabled=false;renderView();}
 }
+/* Dòng vừa trả lại / đòi chứng từ → báo bộ phận ngay, gom các dòng của một kho thành 1 tin (chờ 40 giây sau dòng cuối, hoặc khi rời app) */
+let _clTraCho={};
+function clTraXep(k,d){
+  if(clThu(k)||!session)return;
+  const g=_clTraCho[k.id]||(_clTraCho[k.id]={k,ds:new Map()});
+  g.ds.set(d.id,d);clearTimeout(g.hen);g.hen=setTimeout(()=>clTraGui(k.id),40000);
+}
+function clTraBo(id){const g=_clTraCho[id];if(g)clearTimeout(g.hen);delete _clTraCho[id];return g;}
+function clTraGui(id){
+  const g=clTraBo(id);if(!g||!session)return;
+  const ds=[...g.ds.values()].filter(d=>CL_NHAN_BS.includes(d.nhan));if(!ds.length)return;   // kế toán đổi ý trong lúc chờ
+  const ten=ds.slice(0,3).map(d=>d.ten||d.nhom).join(', ');
+  try{notifyWh(g.k.plant,g.k.sloc,'Kế toán cần bổ sung '+ds.length+' dòng giải trình chênh lệch kỳ '+periodVN(g.k.period)+' · '+whName(g.k.plant,g.k.sloc)+': '+ten+(ds.length>3?' và '+(ds.length-3)+' dòng khác':'')+'. Mở bảng để trả lời.','clgt','Giải trình chênh lệch',session.name);}catch(e){console.warn('clTraGui',e);}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')Object.keys(_clTraCho).forEach(clTraGui);});
 /* Ghi kết luận một dòng. Trả true khi máy chủ nhận. */
 async function clLuuKL(k,d,nhan,ph,yc,imLang,them,tu){   // tu: app chốt thay — chỉ ghi khi dòng còn trống kết luận
   if(!mangOK){if(!imLang)errBox('Chưa lưu được',[L('Cần có mạng để lưu kết luận — kết nối mạng rồi bấm lại.')]);return false;}
@@ -13888,7 +13918,8 @@ async function clLuuKL(k,d,nhan,ph,yc,imLang,them,tu){   // tu: app chốt thay 
   let qr=sb.from('cl_dong').update(body).match({id:d.id});if(tu)qr=qr.is('nhan',null);
   let res;try{res=await qr.select('id,nhan,phan_hoi,yeu_cau,chot_by,chot_at,ct_trang_thai'+(them?',phan_loai,dc':''));}catch(e){res={error:e};}
   if(res.error||!(res.data||[]).length){const _m=String((res.error&&res.error.message)||'');if(!imLang)errBox('Chưa lưu được',[/phan_loai|\bdc\b/.test(_m)?L('Máy chủ chưa có cột phân loại — chạy SQL PHẦN 57.'):L('Hệ thống chưa nhận. Thử lại sau ít phút.')],_m);return false;}
-  const x=res.data[0];d.nhan=x.nhan||'';d.ph=x.phan_hoi||'';d.yc=x.yeu_cau||'';d.chotBy=x.chot_by||'';d.chotAt=x.chot_at?fmt(x.chot_at):'';d.chotT=x.chot_at?+new Date(x.chot_at):0;d.ct=x.ct_trang_thai||'';if(them){d.pl=x.phan_loai||'';d.dcZ55=Array.isArray(x.dc)?x.dc:null;_z55.ds=null;}
+  const x=res.data[0],yCu=d.nhan===(x.nhan||'')&&d.yc===(x.yeu_cau||'')&&gtBiTra(d)&&d.ct!=='da_gui';d.nhan=x.nhan||'';d.ph=x.phan_hoi||'';d.yc=x.yeu_cau||'';d.chotBy=x.chot_by||'';d.chotAt=x.chot_at?fmt(x.chot_at):'';d.chotT=x.chot_at?+new Date(x.chot_at):0;d.ct=x.ct_trang_thai||'';if(them){d.pl=x.phan_loai||'';d.dcZ55=Array.isArray(x.dc)?x.dc:null;_z55.ds=null;}
+  if(_clTraCho[k.id]||(CL_NHAN_BS.includes(d.nhan)&&!yCu))clTraXep(k,d);
   if(k.tt==='da_gui'){   // dòng đầu tiên được kết luận → bảng sang "đang thẩm định"
     let r2;try{r2=await sb.from('cl_kho').update({trang_thai:'dang_td'}).match({id:k.id,trang_thai:'da_gui'}).select(CLK_COT);}catch(e){r2={error:e};}
     if(r2&&!r2.error&&(r2.data||[]).length){const i=clKho.findIndex(y=>y.id===k.id);if(i>=0)clKho[i]=clkMap(r2.data[0]);k.tt='dang_td';}
@@ -13929,6 +13960,7 @@ async function clChotKho(k,o,btn){
   let res;try{res=await sb.from('cl_kho').update({trang_thai:'da_chot'}).match({id:k.id,trang_thai:k.tt}).select(CLK_COT);}catch(e){res={error:e};}finally{if(btn)btn.disabled=false;}
   if(res.error||!(res.data||[]).length){errBox('Chưa chốt được',[res.error?L('Hệ thống chưa nhận. Thử lại sau ít phút.'):L('Trạng thái bảng vừa đổi ở máy khác — tải lại app để xem trạng thái mới.')],String((res.error&&res.error.message)||''));return;}
   const i=clKho.findIndex(x=>x.id===k.id);if(i>=0)clKho[i]=clkMap(res.data[0]);
+  clTraBo(k.id);   // tin chốt đã nêu số dòng cần bổ sung
   if(!clThu(k)){const bs=can.filter(d=>CL_NHAN_BS.includes(d.nhan)).length,den=dem['Không chấp nhận – đền hàng']||0;
     try{notifyWh(k.plant,k.sloc,'Kế toán '+session.name+' đã chốt kết luận giải trình chênh lệch kỳ '+periodVN(k.period)+' · '+whName(k.plant,k.sloc)
       +(bs?' · '+bs+' dòng cần bổ sung chứng từ':'')+(den?' · '+den+' dòng đền hàng':''),'clgt','Giải trình chênh lệch',session.name);}catch(e){}}
@@ -13987,6 +14019,7 @@ async function clDoiTT(k,tt,btn){
   let res;try{res=await sb.from('cl_kho').update({trang_thai:tt}).match({id:k.id,trang_thai:k.tt}).select(CLK_COT);}catch(e){res={error:e};}finally{if(btn)btn.disabled=false;}
   if(res.error||!(res.data||[]).length){errBox('Chưa lưu được',[res.error?L('Hệ thống chưa nhận. Thử lại sau ít phút.'):L('Trạng thái bảng vừa đổi ở máy khác — tải lại app để xem trạng thái mới.')],String((res.error&&res.error.message)||''));return;}
   const i=clKho.findIndex(x=>x.id===k.id);if(i>=0)clKho[i]=clkMap(res.data[0]);
+  if(tt==='cho_gt')clTraBo(k.id);
   if(tt==='cho_gt'&&!clThu(k)){try{notifyWh(k.plant,k.sloc,'Kế toán '+session.name+' trả lại bảng giải trình chênh lệch kỳ '+periodVN(k.period)+' để bộ phận sửa tiếp','clgt','Giải trình chênh lệch',session.name);}catch(e){}}
   log('Đổi trạng thái giải trình chênh lệch',whName(k.plant,k.sloc)+' · kỳ '+periodVN(k.period)+' · '+tt);
   toast(L('Đã lưu'));renderView();
@@ -22646,7 +22679,7 @@ function myNotifs(){
     // dữ liệu cũ có thể gán 'cả plant' (sloc rỗng) -> chấp nhận khớp theo plant
     const myP=new Set((session.plants||[]).filter(x=>x!=='*'));
     arr=arr.filter(x=>(x.plant==='ALL'&&chungHop(x))||mine.has(x.plant+'|'+x.sloc)||(!x.sloc&&myP.has(x.plant)));
-  }
+  }else arr=arr.filter(x=>x.by!=='Agent chênh lệch');   // tin giao việc cho bộ phận; kế toán / admin chỉ nhận khi họ gửi giải trình (Khoa 23/12/2026)
   return arr.slice(0,80);
 }
 function unreadNotifs(){const st=notifReadSet();return myNotifs().filter(x=>!st.has(x.id));}
@@ -22740,7 +22773,8 @@ function gotoNotif(x){
   if(x.kind==='reject'||x.kind==='countlist'||x.kind==='kkxoa'){if(go('kiemke',null))return;}
   if(x.kind==='reconcile'){if(go('opening',null))return;}
   if(x.kind==='lechcl'){if(!isViewer())xllVaoKho();if(go('opening',isViewer()?'xll':'xem'))return;}
-  if(x.kind==='clgt'&&tabs.indexOf('kiemke')>=0){clMo=gtVaoThang();activeTab='kiemke';if(isViewer()){hubOpen=hubOpen||{};hubOpen['kiemkeDash']='giaitrinh';}renderNav();renderView();return;}
+  if(x.kind==='clgt'&&tabs.indexOf('kiemke')>=0){
+    const kx=clKho.filter(k=>k.plant===x.plant&&k.sloc===x.sloc&&(clLaBP(k)||clLaKT(k))).sort((a,c)=>c.period<a.period?-1:1)[0];clMo=kx?kx.id:gtVaoThang();activeTab='kiemke';if(isViewer()){hubOpen=hubOpen||{};hubOpen['kiemkeDash']='giaitrinh';}renderNav();renderView();return;}
   if(x.kind==='mala'){if(go('catalog','thieu'))return;}
   if(x.kind==='sapdc'){if(go('dieuchuyen','nk'))return;}
   if(x.kind==='doikho'){if(session.role==='admin'){if(go('users','doikho'))return;}

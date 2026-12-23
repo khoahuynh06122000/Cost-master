@@ -407,10 +407,32 @@ function kiemXetGiaiTrinh() {
   if (sai.length) ghi('Lỗi đã biết', 'do', 'Bộ xét giải trình tức thì ra kết quả khác luật: ' + sai.join('; '));
 }
 
+// 23/12/2026 luồng "gửi thẳng": bảng lên app báo bộ phận ngay, tới tay anh Khoa khi họ gửi xong. Chạy thật phần gom tin + chuông.
+async function kiemGuiThang() {
+  const html = HTML.replace(/\r\n/g, '\n');
+  const cat = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); if (i < 0 || j < 0) throw new Error('không thấy ' + a); return html.slice(i, j); };
+  const sai = [];
+  try {
+    const ma = cat('let _clTraCho={};', "document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')Object.keys(_clTraCho)") + cat('function myNotifs(){', 'function unreadNotifs(){');
+    const X = new Function(`const tin=[];let session={name:'KT',wh:[{plant:'1',sloc:'2'}],plants:[]},notifications=[],uu=true;const CL_NHAN_BS=['CT','TRA'];const clThu=k=>!!k.thu,setTimeout=()=>1,clearTimeout=()=>{};
+      const notifyWh=(p,s,m)=>tin.push(m),periodVN=x=>x,whName=()=>'K',isPrivileged=()=>uu,chungHop=()=>true;${ma}
+      return {tin,clTraXep,clTraGui,clTraBo,chuong:(u,ds)=>{uu=u;notifications=ds;return myNotifs().length;}};`)();
+    const k = { id: 'a', plant: '1', sloc: '2', period: '12' };
+    X.clTraXep(k, { id: 1, nhan: 'TRA', ten: 'A' }); X.clTraXep(k, { id: 2, nhan: 'CT', ten: 'B' }); X.clTraXep(k, { id: 3, nhan: 'TRA', ten: 'C' }); X.clTraXep(k, { id: 3, nhan: 'Chấp nhận', ten: 'C' }); X.clTraGui('a'); X.clTraGui('a');
+    if (X.tin.length !== 1 || !/bổ sung 2 dòng/.test(X.tin[0])) sai.push('trả lại nhiều dòng phải gom đúng 1 tin');
+    X.clTraXep(k, { id: 1, nhan: 'TRA' }); X.clTraBo('a'); X.clTraGui('a'); X.clTraXep({ ...k, id: 't', thu: 1 }, { id: 1, nhan: 'TRA' }); X.clTraGui('t');
+    if (X.tin.length !== 1) sai.push('đã chốt hoặc bảng thử thì không báo trả lại');
+    const n = [{ id: 1, plant: '1', sloc: '2', by: 'Agent chênh lệch' }, { id: 2, plant: '1', sloc: '2', by: 'BP' }];
+    if (X.chuong(true, n) !== 1 || X.chuong(false, n) !== 2) sai.push('tin agent giao việc chỉ hiện ở chuông bộ phận');
+    if (!/clTraXep\(k,d\)/.test(cat('async function clLuuKL(', 'async function clApDeXuat('))) sai.push('kết luận trả bộ phận mà không xếp tin báo');
+  } catch (e) { sai.push('không chạy được: ' + e.message); }
+  if (sai.length) ghi('Lỗi đã biết', 'do', 'Luồng gửi thẳng bộ phận sai: ' + sai.join('; '));
+}
+
 // ------------------------------------------------------------------ chạy
 const NHAN = { ok: '✅', vang: '🟡', do: '🔴' };
 // Mỗi hạng mục chạy riêng: một hạng mục hỏng không được làm mất kết quả các hạng mục khác.
-const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
+const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Lỗi đã biết', kiemGuiThang], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
   .concat(OFFLINE ? [] : [['Máy chủ', kiemMayChu], ['CSDL', kiemCsdl], ['Số liệu', kiemSoLieu]]);
 for (const [ten, f] of VIEC) {
   try { await f(); }
