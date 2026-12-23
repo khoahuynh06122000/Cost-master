@@ -587,16 +587,39 @@ function kiemChotBia() {
 }
 
 /* Trợ lý robot (2312-08): chỉ được chạy trên máy người dùng. Gọi máy chủ lúc hiện lên hay lặp theo giờ là cả trăm máy cùng gọi, dễ chạm trần Vercel / Supabase. */
+// Phim quay màn thật: màn đã quay phải có, chỗ cần chỉ phải có trên đúng màn đó, chữ trên nút được bấm phải còn trong app
+function kiemPhimThat(b, M, app, gon, sai) {
+  if (!Array.isArray(b.o) || !b.o.length || !b.lam) sai.push('video ' + b.id + ' thiếu chỗ nằm trong menu hoặc câu "để làm gì"');
+  let man = null; const xau = (i, c) => sai.push('video ' + b.id + ' bước ' + (i + 1) + ': ' + c);
+  const mo = (id, i) => { man = M.man[id]; if (!man) xau(i, 'chưa quay màn ' + id); };
+  b.b.forEach((x, i) => {
+    if (x[1]) mo(x[1], i); else if (!i) xau(i, 'thiếu màn');
+    String(x[2] || '').split(' ; ').filter(Boolean).forEach(c => {
+      const m = c.match(/^(menu|man|bam|chi|go|chon|tep|ky|xa) ?([^=|]*)/); if (!m || !man) return xau(i, 'lệnh hỏng ' + c);
+      if (m[1] === 'man') return mo(m[2], i);
+      if (m[1] === 'xa') return;
+      if (m[1] === 'menu') return M.vo.includes('data-n="' + m[2] + '"') || xau(i, 'menu không có mục ' + m[2]);
+      const h = man.h + (man.p || ''), v = h.match(new RegExp('<(\\w+)[^>]*data-v="(?:[^"]* )?' + m[2] + '(?: [^"]*)?"[^>]*>([\\s\\S]*?)</\\1>|data-v="(?:[^"]* )?' + m[2] + '(?: [^"]*)?"'));
+      if (!v) return xau(i, 'màn không có chỗ ' + m[2]);
+      if (m[1] === 'bam' && v[1] === 'button') { const chu = gon(v[2].replace(/<[^>]+>/g, ' ').replace(/[(\d][\s\S]*$/, '')); if (chu && !app.includes(chu)) xau(i, 'nút không còn trong app: ' + chu); }
+    });
+  });
+}
+
 function kiemTroLy() {
   const src = HTML.replace(/\r\n/g, '\n'), sai = [];
   const khoi = t => (src.match(new RegExp('/\\* >>> TRO-LY:' + t + '[\\s\\S]*?<<< TRO-LY:' + t + ' \\*/')) || [])[0] || '';
   const js = khoi('JS'), noi = khoi('NOI'), css = khoi('CSS');
   if (!js || !noi || !css) sai.push('thiếu khối TRO-LY');
   else {
-    const cam = (js + noi).match(/\bfetch\s*\(|XMLHttpRequest|sendBeacon|new WebSocket|EventSource|\bsb\s*\.|['"`]\/api\//);
+    // Được tải đúng MỘT thứ: file giọng đọc tĩnh /tieng/*.mp3, khi có người mở video (không hàm, không CSDL)
+    const TAI = "fetch('/tieng/'+k+'.mp3')"; if (js.split(TAI).length !== 2) sai.push('chỗ tải giọng đọc không còn như đã duyệt');
+    const cam = (js.replace(TAI, '') + noi).match(/\bfetch\s*\(|XMLHttpRequest|sendBeacon|new WebSocket|EventSource|\bsb\s*\.|['"`]\/api\//);
     if (cam) sai.push('robot gọi máy chủ: ' + cam[0]);
     // TÁI PHÁT 23/12/2026: robot dựng lúc app ẩn sau màn PIN nên khung vẽ kẹt 300×150, hiện ra bị ép méo
     if (!/new ResizeObserver\(\(\)=>R\.co\(\)\)/.test(js) || !/doiCo\.observe\(cv\)/.test(js)) sai.push('TÁI PHÁT: khung vẽ robot không tự đo lại, sẽ méo sau màn PIN');
+    if (/speechSynthesis/.test(js)) sai.push('video lại mượn giọng của máy: Khoa chốt chỉ một giọng nữ thu sẵn');
+    // TÁI PHÁT 23/12/2026: robot đè nút "+" màn đếm kho (máy rộng 360) và nút Excel cuối màn Kiểm kê tuần của bếp
     if (/setInterval/.test(noi)) sai.push('phần nối vào app có vòng lặp theo giờ');
     try {
       const w = {}; vm.runInNewContext(js, { window: w, document: undefined, console });
@@ -610,6 +633,29 @@ function kiemTroLy() {
     const ngoai = src.replace(js, '').replace(noi, '');
     for (const n of ['Chênh lệch cần giải trình', 'Lưu dòng này', 'Gửi kế toán', 'Thêm lý do cho phần còn lại', 'Giống dòng vừa ghi', 'Phiếu trên app có thể là lý do', 'Dòng chưa xong tiếp theo', 'Chụp ảnh / chọn file', 'Cần bổ sung', 'Gửi bổ sung', 'Cần chứng từ', 'Chưa đủ số lượng', 'Chưa đủ, sẽ bị trả lại', 'Còn dòng ghi dở', 'Xem từng mã trong nhóm', 'Nhầm với mã hàng khác', 'Đủ thông tin'])
       if (!new RegExp(n + '[^\'"`\\n]{0,60}[\'"`](?!\\s*:)').test(ngoai)) sai.push('trên màn không còn chữ "' + n + '"');
+    // Video vẽ lại màn app: chữ trên từng nút, câu hỏi trỏ tới đoạn nào, lệnh bấm vào đâu đều phải có thật
+    try {
+      const w = {}; vm.runInNewContext(js, { window: w, document: undefined, console });
+      const NGOAI_APP = ['Create API key'], gon = s => s.replace(/[^\p{L}\p{N}]+/gu, ' ').trim().toLowerCase(), app = gon(ngoai.replace(/"[^"\n]{2,200}"\s*:\s*"/g, ' ').replace(/<[^>]+>/g, ' '));   // bỏ từ điển dịch: chữ chỉ còn ở đó thì chưa chắc còn trên màn
+      // Mỗi câu đọc phải có file giọng thu sẵn; sửa lời mà quên thu lại (thu-tieng.py) thì câu đó im tiếng
+      const P = w.TroLyPhim, cam_ = new Set(); for (const c of ['gioithieu', 'motthang', '*'].concat(w.TroLyBai.map(b => b.id))) for (const x of P.ds(c)) for (const l of x.loi) { const k = P.khoa(l[1]); if (!w.TroLyTieng[k] || !fs.existsSync(path.join(ROOT, 'tieng', k + '.mp3'))) cam_.add(P.doc(l[1])); }
+      if (cam_.size) sai.push(cam_.size + ' câu video chưa có giọng: ' + [...cam_].slice(0, 2).join(' · '));
+      for (const b of w.TroLyBai) if (!Array.isArray(b.sd) || b.sd.length !== 2 || b.sd.some(x => !x || x.length > 48)) sai.push('video "' + b.ten + '" thiếu thẻ Sai / Đúng hoặc chữ quá dài');
+      for (const b of w.TroLyBai) {
+        if (typeof b.b[0][1] === 'string') { kiemPhimThat(b, w.TroLyMan, app, gon, sai); continue; }
+        let co = new Set();
+        b.b.forEach((x, i) => {
+          if (x[1]) { co = new Set(); for (const d of x[1].slice(1)) { const a = d.split('|'); co.add(a[1]); if (a[0] === 'C') a.slice(2).forEach((_, j) => co.add(a[1] + '.' + (j + 1)));
+            if (/^[TNP]$/.test(a[0])) { const c = gon(a[2].replace(/ \d+ mã$/, '')); if (!app.includes(c) && !NGOAI_APP.includes(a[2]) && a[0] + b.id !== 'Tkt_giaitrinh') sai.push('video "' + b.ten + '" có nút không còn trong app: ' + a[2]); } } }
+          else if (!i) sai.push('video ' + b.id + ' bước 1 thiếu màn');
+          String(x[2]).split(' ; ').forEach(c => { const m = c.match(/^(bam|chi|go|nhan|doi|day|bung|an) ([^=]+?)(=|$)/); if (!m || !co.has(m[2])) sai.push('video ' + b.id + ' bước ' + (i + 1) + ' lệnh hỏng: ' + c); });
+        });
+      }
+      for (const k of w.TroLyKienThuc.KHO) if (k.phim) for (const v of k.vai || ['nhan_vien', 'admin']) {
+        const m = k.phim.split(':'), n = m[1] ? (m[1].split('-')[1] || m[1].split('-')[0]) - m[1].split('-')[0] + 1 : 0, ds = w.TroLyPhim.ds(k.phim, v);
+        if (!ds.length || (n && ds.length !== n)) sai.push('câu "' + k.hoi + '" trỏ tới đoạn video không có: ' + k.phim);
+      }
+    } catch (e) { sai.push('bộ video không chạy được: ' + e.message); }
   }
   if (sai.length) ghi('Trợ lý', 'do', 'Robot trợ lý: ' + sai.join('; '));
 }
