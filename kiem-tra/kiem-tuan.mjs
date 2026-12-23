@@ -473,7 +473,7 @@ async function kiem0d() {
     const c = { window: {}, setTimeout, console }; vm.createContext(c);
     vm.runInContext([...HTML.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)].map(x => x[1]).find(b => /sheet_to_json/.test(b) && b.length > 3e5 && !/const APP_VER/.test(b)), c);
     vm.runInContext(cat('function vnNorm(', '/* Chống chèn HTML') + ';let truoc=null;const L=x=>x,escHtml=x=>x,fmtSL=String,_rd=x=>Math.round((Number(x)||0)*1000)/1000,kyTruoc=()=>"2026-11",periodVN=x=>x,f0dCua=()=>truoc;'
-      + cat('const F0D_DOC=', '/* Bảng số cho bộ phận xem') + ';this.X=XLSX;this.doc=f0dDoc;this.dat=x=>{truoc=x};', c);
+      + cat('const F0D_DOC=', '/* Bảng số cho bộ phận xem') + cat('function f0dDsTay(', '/* 1.250 theo luật') + ';this.X=XLSX;this.doc=f0dDoc;this.dat=x=>{truoc=x};this.mon=F0D_MON;this.mau=F0D_DOC;this.ds=f0dDsTay;', c);
     const X = c.X, ng = [...Array(20)].map((_, i) => String(i + 1)), dau = ['STT', 'MÃ HÀNG', 'TÊN HÀNG HOÁ', 'ĐƠN VỊ', 'ĐƠN GIÁ'];
     const bang = (n, cuoi) => [['BẢNG THEO DÕI'], [...dau, ...ng, cuoi], [1, '10168107', 'BIA GOLDEN BRIDGE', 'Lit', 9, ...ng.map(() => n), n * 20], [2, null, 'BIA TIME GATE', 'Lit', 9, ...ng.map(() => 1), 20], ['Thành tiền', null, null, null, null, 99999]];
     const wb = (ds, an) => { const w = X.utils.book_new(); ds.forEach(([t, r]) => X.utils.book_append_sheet(w, X.utils.aoa_to_sheet(r), t)); w.Workbook = { Sheets: ds.map(([t]) => ({ name: t, Hidden: (an || []).includes(t) ? 1 : 0 })) }; return X.read(X.write(w, { type: 'array', bookType: 'xlsx' }), { type: 'array' }); };
@@ -489,6 +489,16 @@ async function kiem0d() {
       ['1901 đổi tên T11 thành T12 mà quên thay số', d19(wb([...bo('THÁNG 11', 7), ...bo('THÁNG 12', 7)])), 'LỖI'],
       ['Bốn Mùa nhiều năm: đúng 12.2026', d4(wb([mua('Tháng 12.2025', 2), mua('Tháng 11.2026', 3), mua('tháng 12 2026', 5)])), 'N107=100,N=20,V504=10'],
       ['Bốn Mùa không ghi năm', d4(wb([mua('Tháng 12', 5)])), 'LỖI'], ['Bốn Mùa chỉ có 12.2025', d4(wb([mua('Tháng 12.2025', 5)])), 'LỖI']]) if (ra !== mong) sai.push(t + ' (ra ' + ra + ')');
+    /* Hai mẫu Khoa gửi 23/12/2026. Bharata: cột tổng tên "ĐÃ SỬ DỤNG", chữ Xuất nằm ở dòng TRÊN dòng tiêu đề. Beer Plaza: tiêu đề là ngày, chạy quá ngày 25; mã bia trong file ghi đảo nên tra theo tên. */
+    const db = (w, p, s) => tong(c.doc(w, p, s, '2026-12')), ds = [...Array(31)].map((_, i) => { const d = new Date(Date.UTC(2026, 10, 26 + i)); return i % 2 ? String(d.getUTCDate()).padStart(2, '0') + '/' + (d.getUTCMonth() + 1) + '/' + d.getUTCFullYear() : Math.round(d / 864e5) + 25569; });
+    const bha = (t, n) => [t, [[...dau, ...ng, 'ĐÃ SỬ DỤNG'], [1, 10021286, 'Gừng Củ Lớn', 'KG', 9, ...ng.map(() => n), n * 20], [2, null, 'Ôi NBE 1KG', 'CHAI', 9, ...ng.map(() => 1), 20], ['Tổng Khách', null, null, null, null, 5000], [],
+      ['BẢNG THEO DÕI HÀNG CHI PHÍ BUFFET', null, null, null, null, 'Nhập', 'Xuất', 'Tồn cuối', 'Nhập', 'Xuất', 'Tồn cuối'], ['STT', 'MÃ HÀNG', null, 'ĐƠN VỊ', 'TỒN ĐẦU', '26-2', null, null, '3-9'], [1, 10028182, 'Tăm tre', 'Gói', 900, 700, n, 1, 600, 3, 2]]];
+    const bpz = (t, n, d) => [t, [['BẢNG THEO DÕI'], [...dau, ...(d || ds), null], [1, 10174040, 'Dark', 'Lít', 9, ...ds.map(() => n), n * 31], [2, 10168108, 'Pale Ale', 'Lít', 9, ...ds.map(() => 1), 31], ['TỔNG SỐ LÍT BEER SỬ DỤNG', null, null, null, null, ...ds.map(() => 77)], [],
+      ['STT', 'MÃ HÀNG', 'TÊN HÀNG HOÁ', 'ĐƠN VỊ', 'ĐƠN GIÁ', 'Tồn đầu', 'Nhập', 'Xuất', 'Tồn cuối', 'Tồn đầu', 'Nhập', 'Xuất', 'Tồn cuối'], [1, null, 'Tương Cà', 'Chai', 9, 50, 60, '5', 1, 2, 3, n, 4]]];
+    for (const [t, ra, mong] of [['Bharata gộp nhiều tháng', db(wb([bha('T.11', 2), bha('T.12', 5), bha('T5.2025', 9)]), '1034', '2005'), 'N286=100,N072=20,V182=8'], ['Bharata chưa có T.12', db(wb([bha('T.11', 2)]), '1034', '2005'), 'LỖI'],
+      ['Beer Plaza bỏ ngày 26', db(wb([bpz('COST NƯỚC T11', 3), bpz('COST NƯỚC T12', 4)]), '1035', '2007'), 'N108=120,N040=30,V461=9'], ['Beer Plaza ngày trong bảng của tháng khác', db(wb([bpz('COST NƯỚC T12', 4, ds.map(x => typeof x === 'number' ? x - 60 : x.replace(/\/(11|12)\//, '/9/')))]), '1035', '2007'), 'LỖI'],
+      ['nhầm file nhà hàng khác', db(wb([bpz('COST NƯỚC T12', 4)]), '1034', '2005'), 'LỖI']]) if (ra !== mong) sai.push(t + ' (ra ' + ra + ')');
+    for (const k in c.mau) { const [p, s] = k.split('|'), d = c.ds(p, s, '2026-12'); if (d.length < 10 || d.some(x => !/^\d{8}$/.test(x.ma) || !x.ten || !x.dvt) || c.mau[k].cot.some(([o]) => !d.some(x => x.cot === o)) || new Set(d.map(x => x.cot + x.ma)).size !== d.length) sai.push('danh sách tự điền của ' + k + ' thiếu hoặc trùng'); }
     c.dat({ kiem: { dong: c.doc(wb(bo('THÁNG 12', 7)), '2329', '1000', '2026-12').dong } });
     if (d19(wb(bo('THÁNG 12', 7))) !== 'LỖI') sai.push('số giống hệt kỳ trước phải chặn');
   } catch (e) { sai.push('đọc file 0đ: ' + e.message); }
