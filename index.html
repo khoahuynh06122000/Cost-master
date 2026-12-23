@@ -4171,7 +4171,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='2312-10';
+const APP_VER='2412-01';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -10408,7 +10408,7 @@ function daySapMan(v){
       const lc=f.lan_cuoi||{};
       const tt=f.da_post?lc.trang_thai:(f.kiem||{}).so_loi?'loi_file':(lc.trang_thai||'san_sang');
       b.appendChild(sapThe(Object.assign({},f,{trang_thai:tt,ket_qua:lc.ket_qua,lenh_by:lc.lenh_by,lenh_at:lc.lenh_at,xong_at:lc.xong_at}),
-        (f.da_post||(f.kiem||{}).so_loi||ag.dang)?null:f));
+        ((f.kiem||{}).so_loi||ag.dang||(f.da_post&&lc.trang_thai!=='post_chua_ro'))?null:f));
     });
   }
   b.appendChild(el('div','section-eyebrow',L('Lịch sử đẩy SAP')));
@@ -10424,7 +10424,7 @@ function sapThe(x,fileLenh){
   const h=el('div','xll-h');const t=el('div','xll-t');t.innerHTML='<b></b><span class="xll-m"></span>';
   t.firstChild.textContent=x.ten_file||x.id;
   const tt=x.tom_tat||{};
-  t.lastChild.textContent=[x.loai,x.so_dong!==''&&x.so_dong!=null?x.so_dong+' '+L('dòng'):'',x.so_ct?x.so_ct+' '+L('chứng từ'):'',(tt.ngay||[]).join(', ')].filter(Boolean).join(' · ');
+  t.lastChild.textContent=[x.loai,x.so_dong!==''&&x.so_dong!=null?x.so_dong+' '+L('dòng'):'',x.so_ct?x.so_ct+' '+L('chứng từ'):'',(tt.ngay||[]).join(', '),(tt.ngay_gs||[]).join()!==(tt.ngay||[]).join()&&(tt.ngay_gs||[]).length?L('GHI SỔ')+' '+tt.ngay_gs.join(', '):''].filter(Boolean).join(' · ');
   const st=SAP_TT[x.trang_thai]||[x.trang_thai||'',''];const bd=el('span','cl-nh '+(st[1]==='ok'?'ok':st[1]==='red'?'no':st[1]?'ct':''));bd.textContent=L(st[0]);
   h.append(t,bd);box.appendChild(h);
   if((tt.kho||[]).length){const k=el('div','cell-sub');k.textContent=tt.kho.map(z=>whName(z.plant,z.sloc)+' '+z.dong).join(' · ');box.appendChild(k);}
@@ -10446,21 +10446,32 @@ function sapThe(x,fileLenh){
   if(fileLenh){
     const nut=el('div','form-row');nut.style.cssText='flex-wrap:wrap;gap:8px;margin-top:4px';
     const mk=(txt,cls,cd)=>{const bt=el('button','btn btn-sm '+cls,txt);bt.type='button';bt.onclick=()=>sapLenh(fileLenh,cd,bt);nut.appendChild(bt);};
-    mk('🧪 '+L('Chạy thử Simulate'),'btn-ghost','sim');mk('⬆ '+L('Xuất lên SAP'),'btn-primary','post');
+    if(x.trang_thai==='post_chua_ro')mk('↺ '+L('MB51 không có chứng từ, cho đẩy lại'),'btn-ghost','mo_lai');
+    else{mk('🧪 '+L('Chạy thử Simulate'),'btn-ghost','sim');mk('⬆ '+L('Xuất lên SAP'),'btn-primary','post');}
     box.appendChild(nut);
   }
   return box;
 }
-async function sapLenh(f,cd,btn){
-  if(cd==='post'){
+async function sapLenh(f,cd,btn,them){
+  if(cd==='mo_lai'){
+    if(!goChu(L('Mở lại file để đẩy lần nữa')+': '+f.ten_file+'\n\n'+L('Chỉ làm khi anh đã mở MB51 trên SAP và chắc chắn KHÔNG có chứng từ nào của file này.'),'CHUA VAO'))return;
+    them={chua_vao:true};
+  }
+  if(cd==='post'&&!them){
     const kho=((f.tom_tat||{}).kho||[]).map(z=>'· '+whName(z.plant,z.sloc)+': '+z.dong+' '+L('dòng')).join('\n');
     if(!confirm(L('XUẤT LÊN SAP — hạch toán thật, không hoàn tác bằng app.')+'\n\n'+f.ten_file+'\n'+f.loai+' · '+f.so_dong+' '+L('dòng')+' · '+f.so_ct+' '+L('chứng từ')+'\n'+kho
       +'\n\n'+L('Agent chạy Simulate trước; chỉ khi đủ dòng và xanh 100% mới bấm Post. Có dòng lỗi thì dừng, không post.')))return;
   }
   let tk='';try{const ss=await sb.auth.getSession();tk=(ss&&ss.data&&ss.data.session&&ss.data.session.access_token)||'';}catch(e){}
   if(btn)btn.disabled=true;
-  let r;try{r=await sapAgGoi('/lenh',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tk},body:JSON.stringify({id:f.id,che_do:cd}),cho:40000});}
+  let r;try{r=await sapAgGoi('/lenh',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tk},body:JSON.stringify(Object.assign({id:f.id,che_do:cd},them||{})),cho:40000});}
   catch(e){r={st:0,j:{}};}finally{if(btn)btn.disabled=false;}
+  const tr=(r.st===409&&r.j&&r.j.trung)||null;
+  if(tr&&tr.length&&!them){
+    if(goChu(L('File này trùng với lần đã post lên SAP')+':\n'+tr.slice(0,8).map(t=>'· '+t).join('\n')+(tr.length>8?'\n· … '+(tr.length-8):'')+'\n\n'+L('Đẩy tiếp là xuất kho hai lần. Chỉ làm khi anh đã HỦY các chứng từ cũ trên SAP.'),'HUY'))return sapLenh(f,cd,btn,{da_huy:true});
+    _sapTai=0;renderView();return;
+  }
+  if(r.st===200&&cd==='mo_lai'){log('Mở lại file đẩy SAP',f.ten_file+' · đã kiểm MB51, chưa có chứng từ');toast(L('Đã mở lại, file đẩy được như mới'));_sapTai=0;renderView();return;}
   if(r.st!==200){errBox('Agent chưa nhận lệnh',[escHtml(r.j&&r.j.loi)||L('Không gọi được agent trên máy này — agent chưa bật hoặc anh đang mở app ở máy khác.')],'HTTP '+r.st);_sapTai=0;renderView();return;}
   log('Lệnh đẩy SAP',f.ten_file+' · '+(cd==='post'?'Simulate + Post':'Simulate'));
   toast(cd==='post'?L('Agent đã nhận lệnh — đang chạy Simulate, xanh 100% sẽ Post'):L('Agent đã nhận lệnh Simulate'));
@@ -14371,7 +14382,7 @@ function clXet(k,d,ds,bc,gt){
   if(code&&!thieu){const ns=bc.nhap.filter(x=>x.code===code);if(ns.length&&xGan(ns.reduce((a,x)=>a+(Number(x.qty)||0),0),cl)){
     B.push('SAP ghi nhập sau ngày chốt: '+ns.slice(0,4).map(x=>xSo(x.qty)+' ngày '+gtNgayVN(x.date)+' (CT '+x.sapCt+')').join(', '));NS=ns;}}
   const khopSo=(t.match(/\d+(?:[.,]\d+)?/g)||[]).some(v=>xGan(Number(v.replace(',','.')),cl,0.03)),phOK=!!PH&&PH.r.status==='Đã duyệt',phHuy=!!PH&&PH.r.status==='Từ chối',r3=v=>Math.round(v*1000)/1000;
-  const dcLai=()=>PH&&PH.di&&PH.dp?{phan_loai:'dieu_chuyen',dc:[{code,ngay:String(PH.r.createdAt||'').slice(0,10),tu:p+'|'+s,den:PH.dp+'|'+PH.dsl,sl:r3(ac),may:true}]}:null;
+  const dcLai=()=>PH&&PH.dp?{phan_loai:'dieu_chuyen',dc:[{code,ngay:String(PH.r.createdAt||'').slice(0,10),tu:PH.di?p+'|'+s:PH.dp+'|'+PH.dsl,den:PH.di?PH.dp+'|'+PH.dsl:p+'|'+s,sl:r3(ac),may:true}]}:null;
   // ---- câu chọn lý do trên app: tin nhãn, lấy lý do chiếm nhiều nhất
   const cau=(gtTach(gt)||[]).map(x=>{const y=gtLy(x.k),n=gtSo(x.sl)||0,cu=x.k==='so_sai'?Number(d[x.cot])||0:0;return Object.assign({},x,{nhan:y.t,sl:x.k==='so_sai'?Math.abs(n-cu):n,dung:n,cu});});
   if(cau.length){
@@ -14404,7 +14415,7 @@ function clXet(k,d,ds,bc,gt){
     if(lc==='nhap'){
       if(bia)return kq(CN,'Bia tươi dư','Chấp nhận — bia tươi dư do hàng 0đ combo tính cao hơn rót thật, KT chỉnh cột hàng 0đ.','',ho('Bia dư + "nhập kho": chỉnh cột hàng 0đ = 0đ cũ − phần dư (§8).'));
       if(NS)return kq(CN,'B · Hàng về trước chứng từ','Chấp nhận — SAP đã ghi nhập (sau ngày chốt).','',ho('SAP ghi nhập kỳ sau — kỳ sau nhớ trừ để không tính 2 lần.'));
-      if(pOK)return kq(CN,'B · Đã có phiếu','Chấp nhận — đã có phiếu, KT ghi theo phiếu.','',ho('Soát SAP đã ghi phiếu này chưa.'));
+      if(pOK)return kq(CN,'B · Đã có phiếu','Chấp nhận — đã có phiếu, KT ghi theo phiếu.','',ho('Soát SAP đã ghi phiếu này chưa trước khi đẩy Z55.'),dcLai());
       return kq(CT,'B · Hàng về trước chứng từ','Chấp nhận khi có chứng từ — hàng về '+slc+' chưa có chứng từ.','Chụp phiếu nhập / phiếu giao thấy rõ số lượng.',ho());}
     if(lc==='khong_dung')return kq(CN,'A · Mã không dùng','Chấp nhận — mã không dùng, KT lấy kiểm kê theo tồn sổ.','',ho('Mã không dùng: kiểm kê = tồn sổ (§4.7a). Soát mã đang dùng có đếm dồn số này không.'),khac);
     if(lc==='nham_ma'){const m2=String(c.ma||'').split(' ')[0],kia=m2?(ds||[]).find(z=>z.code===m2):null,c2=kia?Number(kia.cl)||0:0;
@@ -14432,7 +14443,7 @@ function clXet(k,d,ds,bc,gt){
       return kq(CN,'E · Kiểm kê sót','Chấp nhận — kỳ cuối chấp nhận kiểm kê sót; từ kỳ 12/2026 KT không chấp nhận thiếu kiểm kê.');}
     if((co('ban')||co('dinh_luong'))&&thieu)return kq(CN,'C · Thiếu số bán','Chấp nhận — thiếu số bán '+sl+', KT ghi số bán theo POS.','',khopSo?'':'Đối chiếu POS / định lượng của mã này trước khi áp.',{phan_loai:'khac'});
     if(co('ly_0d')&&thieu)return kq(CN,'D · Ly 0đ / mang đi','Chấp nhận — ly phát cho khách mang đi, KT cộng số xuất.','','',{phan_loai:'khac'});
-    if(co('co_phieu')||(phOK&&(co('nhap')||co('dieu_chuyen'))))return kq(CN,'B · Đã có phiếu','Chấp nhận — đã có phiếu, KT ghi theo phiếu.','',phOK?'':'BP báo đã có phiếu — soát phiếu / MB5B mới đã ghi số này chưa trước khi áp.');
+    if(co('co_phieu')||(phOK&&(co('nhap')||co('dieu_chuyen'))))return kq(CN,'B · Đã có phiếu','Chấp nhận — đã có phiếu, KT ghi theo phiếu.','',phOK?'':'BP báo đã có phiếu — soát phiếu / MB5B mới đã ghi số này chưa trước khi áp.',phOK?dcLai():null);
     if(co('nhap')&&!thieu)return NS?kq(CN,'B · Hàng về trước chứng từ','Chấp nhận — SAP đã ghi nhập (sau ngày chốt).','','SAP ghi nhập kỳ sau — kỳ sau nhớ trừ để không tính 2 lần.')
       :kq(CT,'B · Hàng về trước chứng từ','Chấp nhận khi có chứng từ — hàng về '+sl+' chưa có chứng từ.','Chụp phiếu nhập / phiếu giao thấy rõ số lượng.');
     if(co('dieu_chuyen')&&thieu)return kq(CT,'B · Điều chuyển chưa có phiếu','Chấp nhận khi có chứng từ — '+(phHuy?xTaPhieu(PH.r)+' chưa thành chứng từ.':'chưa thấy phiếu điều chuyển '+sl+'.'),xSoTheoDoi(sl,ten),'',dcLai());
@@ -14444,7 +14455,7 @@ function clXet(k,d,ds,bc,gt){
   // ---- bộ phận chưa giải trình: chỉ đề xuất khi có bằng chứng
   if(F&&F.khop)return kq(CN,'F · Tồn đầu sai','Chấp nhận — lệch thuộc kỳ trước (bản chốt khác số BP đếm), KT chỉnh lại số.','',xMot(d.code,ten,dvt)||cl>0?'Hàng 1:1 / dư: anh chọn chỉnh số bán hay để KT xử lý sổ.':'');
   if(F&&F.vb>0&&F.vc===0&&cl>0)return kq(KT,'F · Tồn đầu sai','KT xử lý — BP có đếm kỳ trước mà bản chốt không có.');
-  if(phOK)return kq(CN,'B · Đã có phiếu','Chấp nhận — đã có '+xTaPhieu(PH.r)+'.','','Phiếu đã duyệt mà chênh lệch vẫn còn — soát SAP đã ghi phiếu chưa, kho bên kia có cân không.');
+  if(phOK)return kq(CN,'B · Đã có phiếu','Chấp nhận — đã có '+xTaPhieu(PH.r)+'.','','Phiếu đã duyệt mà chênh lệch vẫn còn — soát SAP đã ghi phiếu chưa, kho bên kia có cân không.',dcLai());
   if(NS)return kq(CN,'B · Hàng về trước chứng từ','Chấp nhận — SAP đã ghi nhập (sau ngày chốt).','','SAP ghi nhập kỳ sau — kỳ sau nhớ trừ để không tính 2 lần.');
   if(phHuy)return kq(CT,'B · Phiếu bị hủy','Chấp nhận khi có chứng từ — '+xTaPhieu(PH.r)+' chưa thành chứng từ.',xSoTheoDoi(sl,ten),'',dcLai());
   return kq(TRA,'G · Chưa giải trình','Trả BP: chưa giải trình '+(thieu?'thiếu':'dư')+' '+sl+'.','Giải trình nguyên nhân '+(thieu?'thiếu':'dư')+' '+sl+' '+ten+' kèm chứng từ.');}
@@ -14454,13 +14465,15 @@ function clXetKT(k,d,o,bc){
   if(n&&x.nhan==='Chấp nhận khi có chứng từ'){x.xem=true;x.hoi=['BP đã kèm '+n+' chứng từ — mở xem, đúng thì chọn Chấp nhận.',x.hoi].filter(Boolean).join(' ');}
   const ls=gtTach(d.gt)||[];if(ls.length&&!gtDu(d,ls)&&gtCon(d,ls)<0)x.xem=true;   // ghi nhiều hơn số lệch: câu phản hồi mang số sai
   if(bc.thieu.length||bc.ngoai)x.xem=true;
+  if(x.loai==='B · Đã có phiếu'&&x.phan_loai!=='dieu_chuyen'){x.xem=true;x.hoi=[x.hoi,'Chọn phân loại "Điều chuyển đi" trước khi lưu — bỏ trống thì số này bị tính vào xuất bán.'].filter(Boolean).join(' ');}
   return x;}
 /* App chốt thay admin (Khoa 22/12/2026) — CHỈ những loại mà đối chiếu 385 dòng anh Khoa kết luận kỳ 11 đều ra "Chấp nhận", cộng luật "dùng ít hơn → nhập kho" anh chốt 22/12.
    Dòng THIẾU hàng không bao giờ tự chốt (trừ hàng giá thành, lệch làm tròn): không thì chọn đúng lý do là xoá được hàng mất. Thêm loại mới phải đối chiếu lại số thật. */
-const CL_TU=['Lệch làm tròn','Hàng giá thành','Bia tươi dư','A · Mã không dùng','B · Đã có phiếu','Dùng ít hơn định lượng'],CL_TU_TEN='App tự chốt';
+/* 24/12/2026 bỏ 'B · Đã có phiếu': loại này đẻ ra dòng điều chuyển Z55 lên SAP nên anh Khoa phải xem */
+const CL_TU=['Lệch làm tròn','Hàng giá thành','Bia tươi dư','A · Mã không dùng','Dùng ít hơn định lượng'],CL_TU_TEN='App tự chốt';
 function clTuDuoc(d){const x=d.dx;if(!x||x.xem||d.nhan||d.pl||x.nhan!=='Chấp nhận'||!CL_TU.includes(x.loai))return false;
   if(x.loai==='Lệch làm tròn'||x.loai==='Hàng giá thành')return true;
-  return d.cl>0&&!!d.gt&&(x.loai!=='B · Đã có phiếu'||x.khop);}
+  return d.cl>0&&!!d.gt;}
 function clTinhDX(k,o){const bc=xBangChung(k);clCanGT(o.ds).forEach(d=>{d.dx=clXetKT(k,d,o,bc);});}
 /* Chạy lúc admin mở kho, trên số vừa tải, trước khi vẽ (không đè chữ đang gõ). Trả số dòng đã chốt / trượt */
 async function clTuChot(k,o){
@@ -14650,6 +14663,25 @@ function clVeDC(host,k,d,o,rows,ve){
 let _z55={ky:null,ds:null,loi:'',kq:null,bo:{}};
 function z55Tat(key){return KHO_TAT[key]||String(key).split('|')[1]||'';}
 function z55NgaySAP(iso){const a=String(iso||'').split('-');return a.length===3?a[2]+'.'+a[1]+'.'+a[0]:'';}
+let _z55Lech={};
+/* Soát từng dòng trước khi cho vào file Z55 (24/12/2026). x.khoa = không cho đưa vào; x.canh = để ngoài, anh tick lại được.
+   daPost: dòng của các file Z55 đã post (agent ghi [kho chuyển, kho nhận, mã, số lượng, ngày]); coBang: kho có bảng chênh lệch kỳ này; coLech(khoá) = mã đó đang có dòng lệch */
+function z55Soat(dong,daPost,coBang,coLech){
+  const dp=(daPost||[]).slice(),con=dp.map(z=>[z[0],z[1],String(z[2]),_rd(z[3])].join('/')),nhom={};
+  dong.forEach(x=>{x.khoa='';
+    if(x.nhan!=='Chấp nhận'){x.khoa=L('Kết luận chưa phải "Chấp nhận" nên bản chốt không tính dòng này');return;}
+    const i=con.indexOf([x.tu,x.den,x.code,_rd(x.sl)].join('/'));
+    if(i>=0){const ngo=dp[i][5];con.splice(i,1);dp.splice(i,1);
+      if(!ngo){x.khoa=L('Đã post lên SAP');return;}
+      x.canh.push(L('Lần đẩy trước đã bấm Post nhưng chưa rõ kết quả — kiểm MB51, có rồi thì để ngoài'));}
+    if(coBang.has(x.den)&&x.kho!==x.den&&!coLech(x.den+'|'+x.code))x.canh.push(L('Kho nhận đang khớp mã này, nhận thêm sẽ thành thiếu')+' '+fmtSL(x.sl));
+    (nhom[[x.tu,x.den,x.code].join('/')]=nhom[[x.tu,x.den,x.code].join('/')]||[]).push(x);});
+  Object.values(nhom).forEach(g=>{if(new Set(g.map(x=>x.kho)).size<2)return;   // hai kho cùng khai một lần chuyển: SAP chỉ được ghi một lần
+    const tong=k=>_rd(g.filter(x=>x.kho===k).reduce((a,x)=>a+x.sl,0)),a=g[0].tu,b=g[0].den;
+    if(Math.abs(tong(a)-tong(b))<5e-4)g.filter(x=>x.kho===b).forEach(x=>x.canh.push(L('Kho chuyển đã khai lần chuyển này rồi — chỉ đưa một dòng')));
+    else g.forEach(x=>x.canh.push(L('Hai kho cùng khai nhưng khác số')+' ('+fmtSL(tong(a))+' / '+fmtSL(tong(b))+') — '+L('chọn đúng một bên')));});
+  return dong;
+}
 async function z55Tai(ky){
   _z55={ky,ds:null,loi:'',kq:_z55.ky===ky?_z55.kq:null,bo:_z55.ky===ky?_z55.bo:{}};
   const r=await layDuTrang(()=>sb.from('cl_dong').select('id,kho_id,plant_code,sloc_code,code,ten_hang,dvt,chenh_lech,giai_trinh,nhan,phan_loai,dc,la_nhom,nhom').eq('period',ky).eq('phan_loai','dieu_chuyen'));
@@ -14664,7 +14696,7 @@ async function z55Tai(ky){
   const codes=[...new Set(dong.map(x=>x.code))];
   if(codes.length){
     /* Đọc đủ trang + chia lô 150 mã (URL không quá dài). Lỗi thì GHI RÕ trên dòng thay vì im lặng mất cảnh báo (18/12/2026). */
-    const cl={};let qLoi=null;
+    const cl=_z55Lech={};let qLoi=null;
     for(let i=0;i<codes.length&&!qLoi;i+=150){const lo=codes.slice(i,i+150);
       const q=await layDuTrang(()=>sb.from('cl_dong').select('id,plant_code,sloc_code,code,chenh_lech').eq('period',ky).in('code',lo));
       if(q.error)qLoi=q.error;
@@ -14674,7 +14706,10 @@ async function z55Tai(ky){
       if(cn!=null){const sau=cn-x.sl;if(Math.abs(sau)>Math.abs(cn)+0.0005)x.canh.push(L('Kho nhận đang lệch')+' '+fmtSL(cn)+', '+L('nhận thêm thành')+' '+fmtSL(sau));}
       if(x.ngay&&kyKhoang(ky)&&(x.ngay<_isoNgay(kyKhoang(ky).tu)||x.ngay>_isoNgay(kyKhoang(ky).den)))x.canh.push(L('Ngày ngoài kỳ'));});}
   dong.sort((a,b)=>(a.ngay||'').localeCompare(b.ngay||'')||a.text.localeCompare(b.text));
-  dong.forEach(x=>{if(!(x.k in _z55.bo))_z55.bo[x.k]=!!x.canh.length;});
+  await csZ55Tai(ky);
+  if(_cs.z55.loi){_z55.loi=L('Chưa đọc được lịch sử đẩy SAP — bấm Tải lại, kẻo đưa lại dòng đã post.');_z55.ds=[];return;}
+  z55Soat(dong,_cs.z55.dc,new Set(clKho.filter(k=>k.period===ky&&!clThu(k)).map(k=>k.plant+'|'+k.sloc)),codes=>codes in _z55Lech);
+  dong.forEach(x=>{if(x.khoa||!(x.k in _z55.bo))_z55.bo[x.k]=!!(x.khoa||x.canh.length);});
   _z55.ds=dong;
 }
 function z55The(v){
@@ -14689,11 +14724,11 @@ function z55The(v){
   const w=el('div','tbl-wrap');const t=el('table','tbl');
   t.innerHTML='<thead><tr><th></th><th>'+escHtml(L('Ngày'))+'</th><th>'+escHtml(L('Kho chuyển'))+'</th><th>'+escHtml(L('Kho nhận'))+'</th><th>'+escHtml(L('Mã'))+'</th><th>'+escHtml(L('Tên hàng'))+'</th><th class="num">'+escHtml(L('SL'))+'</th><th>'+escHtml(L('Text Header'))+'</th><th>'+escHtml(L('Giải trình BP'))+'</th></tr></thead>';
   const tb=el('tbody');
-  ds.forEach(x=>{const tr=el('tr');const c0=el('td');const ck=el('input');ck.type='checkbox';ck.checked=!_z55.bo[x.k];ck.onchange=()=>{_z55.bo[x.k]=!ck.checked;demLai();};c0.appendChild(ck);tr.appendChild(c0);
+  ds.forEach(x=>{const tr=el('tr');const c0=el('td');const ck=el('input');ck.type='checkbox';ck.checked=!_z55.bo[x.k];ck.disabled=!!x.khoa;ck.onchange=()=>{_z55.bo[x.k]=!ck.checked;demLai();};c0.appendChild(ck);tr.appendChild(c0);
     [z55NgaySAP(x.ngay),whName(...x.tu.split('|')),whName(...x.den.split('|')),x.code,x.ten].forEach(v2=>{const td=el('td');td.textContent=v2;tr.appendChild(td);});
     const sl=el('td','num tnum');sl.textContent=fmtSL(x.sl)+' '+x.dvt;tr.appendChild(sl);
     const th=el('td');th.textContent=x.text;tr.appendChild(th);
-    const g=el('td');g.textContent=x.gt;if(x.canh.length){const c=el('div','cell-sub');c.style.color='var(--red)';c.textContent='⚠ '+x.canh.join(' · ');g.appendChild(c);}tr.appendChild(g);
+    const g=el('td');g.textContent=x.gt;if(x.khoa||x.canh.length){const c=el('div','cell-sub');c.style.color=x.khoa?'':'var(--red)';c.textContent=x.khoa?'⛔ '+x.khoa:'⚠ '+x.canh.join(' · ');g.appendChild(c);}tr.appendChild(g);
     tb.appendChild(tr);});
   t.appendChild(tb);w.appendChild(t);b.appendChild(w);
   const bar=el('div','form-row');bar.style.cssText='flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center';
@@ -14708,6 +14743,10 @@ function z55The(v){
 }
 async function z55Dung(ky,dong,btn){
   if(!dong.length){toast(L('Chưa tick dòng nào'));return;}
+  // đọc lại lần cuối: dòng nào vừa post ở máy khác hoặc vừa đổi kết luận thì dừng
+  if(btn)btn.disabled=true;const giu=JSON.stringify(dong.map(x=>[x.k,x.code,x.tu,x.den,x.sl,x.ngay]));await z55Tai(ky);if(btn)btn.disabled=false;
+  const lai=(_z55.ds||[]).filter(x=>!_z55.bo[x.k]);
+  if(_z55.loi||JSON.stringify(lai.map(x=>[x.k,x.code,x.tu,x.den,x.sl,x.ngay]))!==giu){errBox('Chưa dựng được Z55',[_z55.loi||L('Danh sách điều chuyển vừa đổi so với lúc anh mở — xem lại các dòng rồi bấm Dựng.')]);renderView();return;}
   if(!confirm(L('Dựng file Z55')+' '+dong.length+' '+L('dòng')+' · '+L('kỳ')+' '+periodVN(ky)+'?\n'+L('File đặt vào thư mục chờ đẩy SAP trên PC — chưa đẩy lên SAP.')))return;
   let tk='';try{const ss=await sb.auth.getSession();tk=(ss&&ss.data&&ss.data.session&&ss.data.session.access_token)||'';}catch(e){}
   if(btn){btn.disabled=true;btn.textContent=L('Agent đang dựng file…');}
@@ -14790,8 +14829,7 @@ async function csTai(ky){
   let r;try{r=await sb.from('cl_chot').select('*').eq('period',ky);}catch(e){r={error:e};}
   if(r.error){_cs.loi=/cl_chot|42P01|PGRST205|schema cache/i.test(String(r.error.message||'')+' '+String(r.error.code||''))?L('Máy chủ chưa có bảng chốt số — chạy SQL PHẦN 58.'):L('Chưa tải được — kiểm tra mạng rồi bấm lại.');_cs.ds=[];return;}
   _cs.ds=r.data||[];
-  try{const z=await sb.from('sap_lenh').select('ten_file,trang_thai,xong_at').ilike('ten_file','Z55_GiaiTrinh_'+ky+'%');
-    const ls=(z&&z.data)||[];_cs.z55={co:ls.length,post:ls.filter(x=>x.trang_thai==='da_post').length};}catch(e){_cs.z55=null;}
+  await csZ55Tai(ky);
 }
 function chotSoThe(v){
   if(!session||session.role!=='admin')return;
@@ -14802,6 +14840,7 @@ function chotSoThe(v){
   if(_cs.ky!==ky||!_cs.ds){b.appendChild(el('div','list-hint',L('Đang tải…')));csTai(ky).then(()=>{if(laTabCT()&&!clMo)renderView();});return;}
   if(_cs.loi){b.appendChild(el('div','note','<div>'+escHtml(_cs.loi)+'</div>'));return;}
   const z=_cs.z55;
+  if(z&&z.loi)b.appendChild(el('div','note','<div>⚠ '+escHtml(L('Chưa đọc được lịch sử đẩy SAP'))+'</div>'));
   if(z&&z.co&&!z.post){const w=el('div','note');w.innerHTML='<div></div>';w.firstChild.textContent='⚠ '+L('Đã dựng file Z55 kỳ này nhưng chưa post lên SAP — anh đẩy Z55 xong rồi hãy chốt số.');b.appendChild(w);}
   const ch=id=>_cs.ds.find(x=>x.id===id);
   const w=el('div','tbl-wrap');const t=el('table','tbl');
@@ -14844,6 +14883,8 @@ function csVeDong(host,dong){
   t.appendChild(tb);w.appendChild(t);host.appendChild(w);
 }
 async function csChot(khos,btn){
+  if(btn)btn.disabled=true;const okLs=await sapSoMoi(_cs.ky);if(btn)btn.disabled=false;
+  if(!okLs||!xkChoLam(_cs.ky,khos,'Chốt lại số'))return;
   const z=_cs.z55,cu=khos.filter(k=>_cs.ds.find(x=>x.id===k.id)).length;
   if(!confirm(L('Chốt số')+' '+khos.length+' '+L('kho')+' · '+L('kỳ')+' '+periodVN(_cs.ky)+'?'
     +(z&&z.co&&!z.post?'\n\n⚠ '+L('File Z55 kỳ này chưa post lên SAP.'):'')
@@ -14873,21 +14914,27 @@ function csSoSanh(c,sapKho,z55Post){
   const lech=[],codes=Object.keys(m),apM={};
   csApSap(c,sapKho,z55Post).forEach(r=>apM[r.code]=r);   // xem trước chạy đúng hàm áp thật trên bản sao → số xem trước == số áp (PHIEU-20261223-13B)
   codes.forEach(code=>{const r=m[code],s=(sapKho||{})[code],p=apM[code];
-    const zBu=!z55Post?r.z:0;
+    const zBu=csZBu(r,s,z55Post);
     const sDau=s?s.dau:0,sTruoc=_rd((s?s.cuoi:0)+zBu),cDau=r.td,cTruoc=_rd(r.td+r.nhap+r.dc);   // tồn trước xuất bán = SAP cuối (Z57 chưa post)
     const dDau=_rd(sDau-cDau),dTruoc=_rd(sTruoc-cTruoc);
     if(Math.abs(dDau)<5e-4&&Math.abs(dTruoc)<5e-4)return;
     const doi=(t,a,b2)=>Math.abs(a-b2)>5e-4?L(t)+' '+fmtSL(a)+' → '+fmtSL(b2):'',
-      hq=[doi('Hàng 0đ',r.h0,p.h0),doi('Xuất bán',r.xb,p.xb),Math.abs(p.cl)>5e-4||Math.abs(r.cl-p.cl)>5e-4?L('Chênh lệch')+' '+fmtSL(r.cl)+' → '+fmtSL(p.cl):''].filter(Boolean).join(' · ')||L('Không đổi');
+      hq=[z55Post&&r.z&&Math.abs(sTruoc-(cTruoc-r.z))<5e-4?L('Dòng điều chuyển này chưa vào SAP'):'',doi('Hàng 0đ',r.h0,p.h0),doi('Xuất bán',r.xb,p.xb),Math.abs(p.cl)>5e-4||Math.abs(r.cl-p.cl)>5e-4?L('Chênh lệch')+' '+fmtSL(r.cl)+' → '+fmtSL(p.cl):''].filter(Boolean).join(' · ')||L('Không đổi');
     lech.push({code,ten:r.ten||(s&&s.ten)||'',dvt:r.dvt||(s&&s.dvt)||'',cDau,sDau,cTruoc,sTruoc,dTruoc,hq,sau:{h0:p.h0,xb:p.xb,cl:p.cl}});});
   return lech.sort((a,b)=>Math.abs(b.dTruoc)-Math.abs(a.dTruoc));
 }
+/* Phần Z55 cần cộng bù khi so. SAP đã đúng số CÓ Z55 thì thôi bù, dù cờ file nói chưa post (24/12/2026). Đã post mà SAP thiếu dòng này thì không bù, để hiện lệch. */
+function csZBu(r,s,z55Post){
+  if(!r.z)return 0;const co=_rd(r.td+r.nhap+r.dc),cuoi=_rd(s?s.cuoi:0);
+  return z55Post||Math.abs(cuoi-co)<5e-4?0:r.z;
+}
 function csApSap(c,sapKho,z55Post){
   const dong=(c.dong||[]).map(r=>Object.assign({},r)),own=c.plant_code&&c.sloc_code?String(c.plant_code)+'|'+String(c.sloc_code):null;   // kho lấy từ bản chốt để tra CS_0D, không thêm trường vào dong
-  dong.forEach(r=>{const s=(sapKho||{})[r.code]||{dau:0,nhap:0,cuoi:0},zBu=z55Post?0:r.z,cu=[r.td,r.nhap,r.dc];
+  dong.forEach(r=>{const s=(sapKho||{})[r.code]||{dau:0,nhap:0,cuoi:0},zBu=csZBu(r,s,z55Post),cu=[r.td,r.nhap,r.dc];
     r.td=_rd(s.dau);r.nhap=_rd(s.nhap);r.dc=_rd(s.cuoi-s.dau-s.nhap+zBu);csTinhDong(r,own);
     const ap=[r.td,r.nhap,r.dc].map((x,i)=>_rd(x-cu[i]+((r.ap||[])[i]||0)));if(ap.some(x=>x))r.ap=ap;else delete r.ap;   // phần SAP đổi so với lúc chốt — file chốt cuối cộng vào đúng cột
-    if(r.ok){r.loai=String(r.loai||'').replace(/\+am$/,'');if(Math.abs(r.cl)>5e-4)r.loai=r.loai+'+am';}});   // áp lại / SAP quay về số cũ thì nhãn cũng về như cũ
+    if(r.ok){r.loai=String(r.loai||'').replace(/\+am$/,'');if(Math.abs(r.cl)>5e-4)r.loai=r.loai+'+am';}
+    else if(Math.abs(r.cl0||0)<5e-4&&(r.loai==='khop'||r.loai==='giu'))r.loai=Math.abs(r.cl)>5e-4?'giu':'khop';});   // áp lại / SAP quay về số cũ thì nhãn cũng về như cũ
   return dong;
 }
 function mb5bThe(b,ky,khos){
@@ -14906,9 +14953,12 @@ function mb5bThe(b,ky,khos){
   const mb=_cs.mb&&_cs.mb.ky===ky?_cs.mb:null;if(!mb)return;
   const z55Post=!!(_cs.z55&&_cs.z55.post);
   const tt=el('div','cell-sub');tt.style.marginTop='8px';tt.textContent=L('File')+' '+mb.ten_file+' · '+L('lúc')+' '+fmt(mb.luc)+(z55Post?'':' · '+L('Z55 chưa post: phần điều chuyển theo giải trình được cộng bù khi so'));b.appendChild(tt);
+  if(_xk.ds===null){if(!_xk.dang)xkTaiLs().then(()=>{if(laTabCT()&&!clMo)renderView();});b.appendChild(el('div','list-hint',L('Đang tải lịch sử đẩy SAP…')));return;}
   chot.forEach(k=>{const c=_cs.ds.find(x=>x.id===k.id),sapKho=mb.so[k.plant+'|'+k.sloc];
     const box=el('div','cl-dx');box.style.marginTop='8px';
     const h=el('div');const hb=el('b');hb.textContent=whName(k.plant,k.sloc);h.appendChild(hb);box.appendChild(h);
+    const dung=csCu(k)||(xkDaRa(ky,k).length?'Kho này đã post Z57 nên tồn SAP đã trừ xuất kho — không so ở Bước 5 nữa, xem Bước 7.':'');
+    if(dung){const s=el('div','cell-sub');s.textContent=L(dung);box.appendChild(s);b.appendChild(box);return;}
     if(c.chot_at&&new Date(mb.luc)<new Date(c.chot_at)){const s=el('div','cell-sub');s.style.color='var(--red)';s.textContent=L('File MB5B cũ hơn lúc chốt số — chạy lại MB5B để có số sau chốt.');box.appendChild(s);}
     if(!sapKho){const s=el('div','cell-sub');s.style.color='var(--red)';s.textContent=L('File MB5B không có kho này.');box.appendChild(s);b.appendChild(box);return;}
     const lech=csSoSanh(c,sapKho,z55Post);
@@ -14941,8 +14991,9 @@ async function mb5bSo(ky,btn){
   const tk=await _tkAdmin();if(btn){btn.disabled=true;btn.textContent=L('Đang đọc file MB5B…');}
   let r;try{r=await sapAgGoi('/mb5b-so?ky='+encodeURIComponent(ky),{headers:{'Authorization':'Bearer '+tk},cho:60000});}catch(e){r={st:0,j:{}};}
   if(r.st!==200){_cs.mbLoi=(r.j&&r.j.loi)||L('Không gọi được agent trên máy này — mở app trên PC có agent.');}
+  else if(!await sapSoMoi(ky))_cs.mbLoi=L('Chưa đọc được lịch sử đẩy SAP nên chưa so. Bấm lại.');
   else{_cs.mb=r.j;_cs.mbLoi='';
-    for(const c of _cs.ds){const sk=r.j.so[c.plant_code+'|'+c.sloc_code];if(!sk)continue;
+    for(const c of _cs.ds){const sk=r.j.so[c.plant_code+'|'+c.sloc_code],k=clKho.find(x=>x.id===c.id);if(!sk||!k||csCu(k)||xkDaRa(ky,k).length)continue;
       const lech=csSoSanh(c,sk,!!(_cs.z55&&_cs.z55.post));
       try{const ru=await sb.from('cl_chot').update({mb5b:{luc:r.j.luc,file:r.j.ten_file,so_lech:lech.length,lech:lech.slice(0,300)},mb5b_at:new Date().toISOString()}).eq('id',c.id).select('id');
         if(ru.error||!ru.data||!ru.data.length)(_cs.mbLuuLoi=_cs.mbLuuLoi||[]).push(c.plant_code+'-'+c.sloc_code);}catch(e){(_cs.mbLuuLoi=_cs.mbLuuLoi||[]).push(c.plant_code+'-'+c.sloc_code);}}
@@ -14952,6 +15003,9 @@ async function mb5bSo(ky,btn){
 async function mb5bAp(k,c,sapKho,z55Post,n,mb,btn){
   if(!confirm(L('Áp số SAP vào bản chốt')+' '+whName(k.plant,k.sloc)+'?\n'+n+' '+L('mã lệch: tồn đầu / nhập / điều chuyển lấy theo MB5B, xuất bán (dòng chấp nhận) hoặc chênh lệch (dòng giữ) tính lại. Mã khớp lúc đổ không có trong bản chốt — Bước 7 so tồn cuối SAP với kiểm kê của mọi mã.')))return;
   if(btn)btn.disabled=true;
+  const duoc=await sapSoMoi(k.period)&&xkChoLam(k.period,[k],'Áp số SAP vào bản chốt')&&await csKiemTD([{k,c}],'Chưa áp được');
+  if(!duoc){if(btn)btn.disabled=false;return;}
+  if(z55Post!==!!(_cs.z55&&_cs.z55.post)){errBox('Chưa áp được',[L('File Z55 vừa đổi tình trạng post — app đã tính lại bảng so, xem lại rồi bấm Áp.')]);renderView();return;}
   const dong=csApSap(c,sapKho,z55Post);
   let r;try{r=await sb.from('cl_chot').update({dong,ap_sap_by:session.name,ap_sap_at:new Date().toISOString(),mb5b:{luc:mb.luc,file:mb.ten_file,so_lech:0,da_ap:n}}).eq('id',c.id).select('*');}catch(e){r={error:e};}
   if(btn)btn.disabled=false;
@@ -14972,13 +15026,19 @@ function z57The(b,ky,khos){
     w.firstChild.textContent='⚠ '+[chuaSo?chuaSo+' '+L('kho chưa so với MB5B sau chốt'):'',conLech?conLech+' '+L('kho còn mã lệch MB5B chưa áp vào bản chốt'):''].filter(Boolean).join(' · ');b.appendChild(w);}
   // Khoa 15/12/2026: chọn kho dựng Z57 (kho đã post rồi thì bỏ tick sẵn) + ngày ghi sổ khi SAP đã khoá kỳ
   if(_xk.ds===null&&!_xk.dang){xkTaiLs().then(()=>{if(laTabCT()&&!clMo)renderView();});}
-  if(!_z57chon[ky]){_z57chon[ky]={};chot.forEach(({k})=>{if(!xkPostCuaKho(ky,k.plant,k.sloc).length)_z57chon[ky][k.id]=1;});}
-  const ch=_z57chon[ky],ls=el('div');ls.style.cssText='display:flex;flex-direction:column;gap:4px;margin-top:8px';
-  chot.forEach(({k})=>{const lb=el('label','cell-sub');lb.style.cssText='display:flex;gap:8px;align-items:center';
-    const cb=el('input');cb.type='checkbox';cb.id='z57k_'+k.plant+'_'+k.sloc;cb.checked=!!ch[k.id];
-    cb.onchange=()=>{if(cb.checked)ch[k.id]=1;else delete ch[k.id];nut();};lb.appendChild(cb);
-    const ps=xkPostCuaKho(ky,k.plant,k.sloc);
-    lb.appendChild(document.createTextNode(whName(k.plant,k.sloc)+' ('+k.plant+'-'+k.sloc+')'+(ps.length?' — ✓ '+L('đã xuất kho')+' '+xkCT(ps):'')));ls.appendChild(lb);});
+  if(_xk.ds===null){b.appendChild(el('div','list-hint',L('Đang tải lịch sử đẩy SAP…')));return;}
+  if(_xk.loi){const w=el('div','note');w.innerHTML='<div></div>';w.firstChild.textContent='⚠ '+_xk.loi+' '+L('Chưa biết kho nào đã post nên chưa cho dựng Z57.');b.appendChild(w);
+    const rf=el('button','btn btn-ghost btn-sm','↻ '+L('Tải lại'));rf.type='button';rf.onclick=()=>{_xk.ds=null;renderView();};b.appendChild(rf);return;}
+  // Tick tính lại mỗi lần vẽ: kho đã post / đang mở lại thẩm định thì không tick; anh tự tick, bỏ tick thì nhớ theo tình trạng lúc đó
+  if(!_z57chon[ky])_z57chon[ky]={};
+  const nho=_z57chon[ky],khoaTick=k=>k.id+(xkDaRa(ky,k).length?'#p':''),ch={},ls=el('div');ls.style.cssText='display:flex;flex-direction:column;gap:4px;margin-top:8px';
+  chot.forEach(({k})=>{const cu=csCu(k),ps=xkPostCuaKho(ky,k.plant,k.sloc),ng=xkNghiPost(ky,k.plant,k.sloc),kt=khoaTick(k);
+    if(!cu&&(kt in nho?nho[kt]:!ps.length&&!ng.length))ch[k.id]=1;
+    const lb=el('label','cell-sub');lb.style.cssText='display:flex;gap:8px;align-items:center';
+    const cb=el('input');cb.type='checkbox';cb.id='z57k_'+k.plant+'_'+k.sloc;cb.checked=!!ch[k.id];cb.disabled=!!cu;
+    cb.onchange=()=>{nho[kt]=cb.checked?1:0;if(cb.checked)ch[k.id]=1;else delete ch[k.id];nut();};lb.appendChild(cb);
+    lb.appendChild(document.createTextNode(whName(k.plant,k.sloc)+' ('+k.plant+'-'+k.sloc+')'+(ps.length?' — ✓ '+L('đã xuất kho')+' '+xkCT(ps):'')
+      +(ng.length?' — ⚠ '+L('đã bấm Post nhưng chưa rõ kết quả, kiểm MB51 trước'):'')+(cu?' — '+L(cu):'')));ls.appendChild(lb);});
   b.appendChild(ls);
   const bar=el('div','form-row');bar.style.cssText='flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center';
   const ng=el('input','input');ng.id='z57NgayGS';ng.placeholder=L('Ngày ghi sổ — để trống = ngày 25');ng.style.maxWidth='240px';ng.value=_z57ngay[ky]||'';
@@ -14986,19 +15046,35 @@ function z57The(b,ky,khos){
   const bt=el('button','btn btn-primary btn-sm');bt.type='button';
   function nut(){const n=chot.filter(({k})=>ch[k.id]).length;bt.textContent='🛠 '+L('Dựng file Z57 trên máy')+' ('+n+' '+L('kho')+')';bt.disabled=!n;}
   nut();bt.onclick=()=>z57Dung(ky,chot.filter(({k})=>ch[k.id]),bt,chuaSo+conLech,(_z57ngay[ky]||'').trim());bar.appendChild(bt);b.appendChild(bar);
-  b.appendChild(el('div','cell-sub',L('SAP đã khoá sổ kỳ này (xuất bù sau khoá sổ) thì nhập ngày ghi sổ dd.MM.yyyy, ví dụ 01.12.2026 — ngày tạo chứng từ vẫn là ngày 25 của kỳ.')));
+  b.appendChild(el('div','cell-sub',L('SAP đã khoá sổ kỳ này (xuất bù sau khoá sổ) thì nhập ngày ghi sổ dd.MM.yyyy, ngày tạo chứng từ vẫn là ngày 25 của kỳ. Ví dụ')+' '+xkNgayBu(ky)));
   const kq=_z57kq&&_z57kq.ky===ky?_z57kq:null;if(!kq)return;
   const n=el('div','note');n.innerHTML='<div></div>';
   if(!kq.ok)n.firstChild.textContent='⚠ '+(kq.loi||'');
   else{const t=kq.tom||{};
     n.firstChild.textContent='✓ '+L('Đã dựng')+' '+kq.ten_file+': '+t.dong+' '+L('dòng')+' · '+L('nhà hàng')+' '+t.nh+' · '+L('bếp (0đ)')+' '+t.bep+' · '+L('bia lên cáp')+' '+t.cap+' · '+L('hàng tiệc')+' '+t.tiec
       +(t.batch?' · '+t.batch+' '+L('dòng chỉnh theo batch (sheet Batch)'):'')+(t.cho_quyet?' · '+t.cho_quyet+' '+L('dòng chờ anh quyết'):'')
+      +((t.thay||[]).length?'. '+L('Đã cất bản cũ sang thư mục Ban-cu')+': '+t.thay.join(', '):'')
       +(t.thieu_gl?'. '+L('Còn')+' '+t.ma_thieu_gl+' '+L('mã chưa có G/L — mở file, điền G/L (sheet "Hỏi anh G-L" có đề xuất) rồi lưu, agent tự nhận lại.'):'. '+L('Vào Đẩy SAP (ZMM056X) để Simulate / Xuất.'));}
   b.appendChild(n);
+  if(kq.ok&&(kq.tom||{}).mat){const w=el('div','note');w.id='z57Mat';w.style.whiteSpace='pre-line';w.innerHTML='<div></div>';
+    w.firstChild.textContent='⚠ '+kq.tom.mat+' '+L('mã không xuất đủ vì file batch không còn đủ tồn (kho · mã · cần · xuất được)')+':\n'+(kq.tom.mat_ds||[]).slice(0,30).map(z=>'· '+z[0]+' · '+z[1]+' '+(z[2]||'')+' · '+fmtSL(z[4])+' · '+fmtSL(z[5])+' '+(z[3]||'')).join('\n');
+    b.appendChild(w);}
+}
+/* Ngày ghi sổ: trống = 25 của kỳ; xuất bù thì từ ngày 25 tới tối đa 40 ngày sau (agent cũng chặn đúng khoảng này) */
+function xkNgayBu(ky){const a=ky.split('-').map(Number),n=a[1]===12?[a[0]+1,1]:[a[0],a[1]+1];return '01.'+String(n[1]).padStart(2,'0')+'.'+n[0];}
+function xkSaiNgayGS(ky,t){
+  if(!t)return '';
+  const m=/^(\d{2})\.(\d{2})\.(\d{4})$/.exec(t),vd=L('Nhập dạng dd.MM.yyyy, ví dụ')+' '+xkNgayBu(ky)+' — '+L('hoặc để trống để ghi sổ ngày 25.');if(!m)return vd;
+  const d=Date.UTC(+m[3],+m[2]-1,+m[1]),a=ky.split('-').map(Number),n=(d-Date.UTC(a[0],a[1]-1,25))/864e5;
+  if(new Date(d).getUTCDate()!==+m[1]||n<0||n>40)return L('Ngày này không thuộc khoảng ghi sổ của kỳ')+' '+periodVN(ky)+'. '+vd;
+  return '';
 }
 async function z57Dung(ky,chot,btn,canhBao,ngayGS){
-  if(ngayGS&&!/^\d{2}\.\d{2}\.\d{4}$/.test(ngayGS)){errBox('Ngày ghi sổ chưa đúng',[L('Nhập dạng dd.MM.yyyy, ví dụ 01.12.2026 — hoặc để trống để ghi sổ ngày 25.')]);return;}
-  if(!confirm(L('Dựng file Z57')+' '+chot.length+' '+L('kho')+' · '+L('kỳ')+' '+periodVN(ky)+'?'+(ngayGS?'\n'+L('Ngày ghi sổ')+': '+ngayGS:'')+(canhBao?'\n\n⚠ '+L('Còn kho chưa so / chưa áp số MB5B sau chốt.'):'')+'\n'+L('File đặt vào thư mục chờ đẩy SAP trên PC — chưa đẩy lên SAP.')))return;
+  const lg=xkSaiNgayGS(ky,ngayGS);if(lg){errBox('Ngày ghi sổ chưa đúng',[lg]);return;}
+  if(btn)btn.disabled=true;
+  const duoc=await sapSoMoi(ky)&&xkChoLam(ky,chot.map(x=>x.k),'Dựng file Z57')&&await csKiemTD(chot,'Chưa dựng được Z57');
+  if(btn)btn.disabled=false;if(!duoc){renderView();return;}
+  if(!confirm(L('Dựng file Z57')+' '+chot.length+' '+L('kho')+' · '+L('kỳ')+' '+periodVN(ky)+'?'+(ngayGS?'\n'+L('Ngày ghi sổ')+': '+ngayGS+(ngayGS!=='25.'+ky.split('-').reverse().join('.')?'\n⚠ '+L('Ghi sổ sau ngày 25 thì MB5B của kỳ chưa thấy lần xuất này, Bước 7 sẽ chưa khớp.'):''):'')+(canhBao?'\n\n⚠ '+L('Còn kho chưa so / chưa áp số MB5B sau chốt.'):'')+'\n'+L('File đặt vào thư mục chờ đẩy SAP trên PC — chưa đẩy lên SAP.')))return;
   const tk=await _tkAdmin();if(btn){btn.disabled=true;btn.textContent=L('Agent đang dựng file…');}
   const kho=chot.map(({k,c})=>{const w=DATA.warehouses.find(x=>x.plant===k.plant&&x.sloc===k.sloc)||{};
     return {plant:k.plant,sloc:k.sloc,pc:w.pc||'',ten:whName(k.plant,k.sloc),dong:c.dong||[]};});
@@ -15012,10 +15088,52 @@ async function z57Dung(ky,chot,btn,canhBao,ngayGS){
    "Đã xuất kho" = bảng sap_lenh có dòng Z57 trang_thai da_post chứa kho đó trong kỳ (agent post từ app, hoặc anh "Ghi nhận post tay").
    Kỳ của một lần post: tom_tat.ky → tên file XuatKho_Z57_<kỳ>_ → ngày tạo chứng từ đầu tiên. ---- */
 let _xk={ds:null,dang:false,loi:'',ky:null,chot:null},_z57chon={},_z57ngay={};
+/* ---- CỔNG AN TOÀN bước 4–7 (24/12/2026) ----
+   Trước mỗi nút làm đổi bản chốt hoặc dựng file SAP: đọc MỚI lịch sử post. Đọc không được thì DỪNG, không coi như chưa post. */
+async function sapSoMoi(ky){
+  await Promise.all([xkTaiLs(),csZ55Tai(ky)]);
+  if(!_xk.loi&&_cs.z55&&!_cs.z55.loi)return true;
+  errBox('Chưa kiểm được lịch sử đẩy SAP',[L('Chưa biết kho nào đã post nên app dừng lại cho an toàn. Kiểm tra mạng rồi bấm lại.')],String(_xk.loi||(_cs.z55&&_cs.z55.loi)||''));return false;
+}
+async function csZ55Tai(ky){
+  let z;try{z=await sb.from('sap_lenh').select('ten_file,trang_thai,xong_at,tom_tat').ilike('ten_file','Z55_GiaiTrinh_'+ky+'%');}catch(e){z={error:e};}
+  if(z.error){_cs.z55={loi:String(z.error.message||z.error),co:0,post:0,dc:[]};return;}
+  const ls=z.data||[],da=ls.filter(x=>x.trang_thai==='da_post'||x.trang_thai==='post_chua_ro');
+  _cs.z55={loi:'',co:ls.length,post:da.length,dc:da.flatMap(x=>(((x.tom_tat||{}).dc)||[]).map(z=>z.slice(0,5).concat(x.trang_thai==='da_post'?'':'ngo')))};
+}
+/* Post xong mà agent chưa đọc đủ số chứng từ: có thể đã vào SAP → coi như đã post cho tới khi anh kiểm */
+function xkNghiPost(ky,p,s2){return xkPostCuaKho(ky,p,s2).length?[]:(_xk.ngo||[]).filter(x=>x.loai==='Z57'&&xkKyCua(x)===ky&&((x.tom_tat||{}).kho||[]).some(k=>String(k.plant)===p&&String(k.sloc)===s2));}
+function xkDaRa(ky,k){return xkPostCuaKho(ky,k.plant,k.sloc).concat(xkNghiPost(ky,k.plant,k.sloc));}
+/* Gõ đúng chữ mới cho đi tiếp: dùng cho việc làm nhầm là sai số SAP */
+function goChu(t,chu){const v=prompt(t+'\n\n'+L('Gõ')+' '+chu+' '+L('để làm tiếp, bấm Hủy để dừng.'));return String(v||'').trim().toUpperCase()===chu;}
+function xkChoLam(ky,khos,viec){
+  const da=khos.filter(k=>xkDaRa(ky,k).length);if(!da.length)return true;
+  return goChu(L(viec)+'\n\n'+da.length+' '+L('kho đã post Z57 lên SAP')+':\n'+da.slice(0,8).map(k=>'· '+whName(k.plant,k.sloc)+' '+(xkCT(xkDaRa(ky,k))||L('chưa rõ số chứng từ'))).join('\n')+(da.length>8?'\n· …':'')
+    +'\n\n'+L('Làm tiếp là xuất kho hai lần hoặc mất số xuất bán. Chỉ làm khi anh đã HỦY các chứng từ này trên SAP.'),'HUY');
+}
+/* Bản chốt số còn khớp với thẩm định không */
+function csCu(k){return k.tt==='da_chot'?'':'Đang mở lại thẩm định — chốt lại kết luận, rồi chốt số lại ở Bước 4.';}
+/* Đọc lại bảng thẩm định, tính lại rồi so với bản chốt đang giữ: khác kết luận / phân loại / số gốc là bản chốt đã cũ */
+function csKhacTD(k,c,ds){
+  const khoa=r=>JSON.stringify([r.nhan||'',r.pl||'',_rd(r.z),_rd(r.xb0),_rd(r.cl0)]),m={};
+  csTinh(k,ds).forEach(r=>{m[r.code]=khoa(r);});const cu=(c&&c.dong)||[];
+  return cu.length!==Object.keys(m).length||cu.some(r=>m[r.code]!==khoa(r));
+}
+async function csKiemTD(ls,viec){   // ls: [{k,c}] → true nếu mọi kho còn khớp
+  const loi=[];
+  for(let i=0;i<ls.length;i+=5)await Promise.all(ls.slice(i,i+5).map(async({k,c})=>{const ten=whName(k.plant,k.sloc)+': ';
+    try{const o=await clTai(k.id),cu=csCu(clKho.find(x=>x.id===k.id)||k);   // clTai đọc lại cả trạng thái kho
+      if(cu)loi.push(ten+L(cu));
+      else if(csKhacTD(k,c,o.ds))loi.push(ten+L('thẩm định đã đổi sau lần chốt số này — bấm Chốt lại ở Bước 4'));}
+    catch(e){loi.push(ten+L('chưa đọc lại được bảng thẩm định'));}}));
+  if(loi.length)errBox(viec,loi);
+  return !loi.length;
+}
 async function xkTaiLs(){
   _xk.dang=true;
-  try{const r=await sb.from('sap_lenh').select('id,loai,ten_file,tom_tat,trang_thai,ket_qua,so_ct,so_dong,lenh_by,xong_at').eq('trang_thai','da_post');
-    if(r.error){_xk.loi=L('Chưa đọc được lịch sử đẩy SAP')+': '+String(r.error.message||'');_xk.ds=[];}else{_xk.ds=r.data||[];_xk.loi='';}}
+  try{const r=await sb.from('sap_lenh').select('id,loai,ten_file,tom_tat,trang_thai,ket_qua,so_ct,so_dong,lenh_by,xong_at').in('trang_thai',['da_post','post_chua_ro']);
+    if(r.error){_xk.loi=L('Chưa đọc được lịch sử đẩy SAP')+': '+String(r.error.message||'');_xk.ds=[];_xk.ngo=[];}
+    else{_xk.ds=(r.data||[]).filter(x=>x.trang_thai==='da_post');_xk.ngo=(r.data||[]).filter(x=>x.trang_thai!=='da_post');_xk.loi='';}}
   catch(e){_xk.loi=L('Chưa đọc được lịch sử đẩy SAP — kiểm tra mạng.');_xk.ds=[];}
   _xk.dang=false;
 }
@@ -15105,6 +15223,7 @@ function ctNgoai(code,ten){
 function ctHan(ky){const y=+ky.slice(0,4),m=+ky.slice(5,7),y2=m===12?y+1:y,m2=m===12?1:m+1;return y2+'-'+String(m2).padStart(2,'0')+'-25';}
 async function ctTaiZ57(ky){
   try{const z=await sb.from('sap_lenh').select('loai,ten_file,tom_tat,trang_thai,xong_at').eq('trang_thai','da_post');   // gồm cả lần post tay anh ghi nhận
+    if(z.error)throw z.error;
     const ls=((z&&z.data)||[]).filter(x=>x.loai==='Z57'&&xkKyCua(x)===ky);
     _ct.z57={post:ls.length,luc:ls.reduce((a,x)=>x.xong_at&&(!a||x.xong_at>a)?x.xong_at:a,null)};}catch(e){_ct.z57=null;}
 }
@@ -15120,6 +15239,7 @@ function ctTinh(c,sapKho,kkKho){
     return {code,ten:(s&&s.ten)||(ten[code]&&ten[code][0])||(r&&r.ten)||'',dvt:(s&&s.dvt)||(ten[code]&&ten[code][1])||(r&&r.dvt)||'',sap,kk:k,lech:_rd(sap-k)};};
   const laGiu=r=>r&&(r.loai==='giu'||/am/.test(r.loai)||r.loai==='moi');
   const GOI_POST='Lệch phát sinh sau post — soát Z57 (dòng chờ anh quyết, batch hạ số) hoặc chứng từ SAP ghi sau';
+  const GOI_CN='Đã chấp nhận giải trình nhưng không đủ xuất bán để trừ — anh quyết';
   const giuCu=(x,key)=>{const o=cu[key];if(o&&Math.abs((o.sap||0)-x.sap)<5e-4&&Math.abs((o.kk||0)-x.kk)<5e-4)x.chon=o.chon||x.chon;x.ly=(o&&o.ly)||'';return x;};
   const out=[],pb=[],daNhom=new Set(),ho={};
   codes.forEach(code=>{const g=nh[code];if(g&&!ctNgoai(code,mot(code).ten))(ho[g[0]]=ho[g[0]]||[]).push(code);});
@@ -15132,15 +15252,15 @@ function ctTinh(c,sapKho,kkKho){
     if(Math.abs(lechG)<1e-3){pb.push({nhom:g,dvt:u,sap:sapG,kk:kkG,mem:ds});return;}
     const rs=mem.map(cd=>m[cd]).filter(laGiu);
     const goi=rs.length?'Họ hàng giữ chênh lệch sau thẩm định ('+[...new Set(rs.map(r=>r.nhan||'chưa kết luận'))].join(', ')+')':GOI_POST;
-    const chon=rs.length?(rs.every(r=>r.nhan==='KT xử lý')?'kt':'bp'):'';
-    out.push(giuCu({code:'NHOM:'+g,nhom:g,ten:g,dvt:u,sap:sapG,kk:kkG,lech:lechG,goi,chon,mem:ds},'NHOM:'+g));});
+    const nhanCN=rs.length>0&&rs.every(r=>r.nhan==='Chấp nhận'),chon=!rs.length||nhanCN?'':rs.every(r=>r.nhan==='KT xử lý')?'kt':'bp';
+    out.push(giuCu({code:'NHOM:'+g,nhom:g,ten:g,dvt:u,sap:sapG,kk:kkG,lech:lechG,goi:nhanCN?GOI_CN:goi,chon,cn:nhanCN,mem:ds},'NHOM:'+g));});
   codes.forEach(code=>{if(daNhom.has(code))return;const x=mot(code);
     if(Math.abs(x.lech)<5e-4)return;
     const r=m[code];
     if(ctNgoai(code,x.ten)){x.goi='Luồng ngoài (áo mưa / keg / ủng) — theo dõi ngoài SAP, chốt theo số đếm';x.chon='kk';}
     else if(laGiu(r)){const du=Math.abs(x.lech+r.cl)<5e-4;
       x.goi='Giữ chênh lệch sau thẩm định ('+(r.nhan||'chưa kết luận')+')'+(du?'':' · khác chênh lệch đã chốt '+fmtSL(r.cl));
-      x.chon=r.nhan==='KT xử lý'?'kt':'bp';}
+      if(r.nhan==='Chấp nhận'){x.goi=GOI_CN;x.chon='';x.cn=true;}else x.chon=r.nhan==='KT xử lý'?'kt':'bp';}
     else{x.goi=GOI_POST;x.chon='';}
     out.push(giuCu(x,code));});
   return {ds:out.sort((a,b)=>Math.abs(b.lech)-Math.abs(a.lech)),pb};
@@ -15193,6 +15313,7 @@ function ctThe(b,ky,khos){
   chot.forEach(({k,c})=>{const ct=c.chot_ton;if(!ct)return;
     const box=el('div','cl-dx');box.style.marginTop='8px';
     const h=el('div');const hb=el('b');hb.textContent=whName(k.plant,k.sloc);h.appendChild(hb);box.appendChild(h);
+    if(csCu(k)){const s=el('div','cell-sub');s.style.color='var(--red)';s.textContent='⛔ '+L(csCu(k));box.appendChild(s);}
     const tt=el('div','cell-sub');tt.textContent=ct.file+' · '+L('lúc')+' '+fmt(ct.luc)+' · '+ct.file_kk;box.appendChild(tt);
     if(z&&z.luc&&new Date(ct.luc)<new Date(z.luc)){const s=el('div','cell-sub');s.style.color='var(--red)';s.textContent=L('File MB5B cũ hơn lúc post Z57 — chạy lại MB5B sau post.');box.appendChild(s);}
     const cl0=closingByKey(k.plant,k.sloc,ky),daKhoa=!!(ct.ghi_at&&cl0&&cl0.status==='Đã duyệt');
@@ -15283,6 +15404,15 @@ async function ctGhi(k,c,btn){
   const thieuLy=ds.filter(x=>x.chon==='kk'&&!x.ly&&!ctNgoai(x.code,x.ten));
   if(thieuLy.length){errBox('Chưa ghi được',[thieuLy.length+' '+L('mã chốt theo kiểm kê chưa ghi lý do.')+' '+thieuLy.slice(0,5).map(x=>x.code).join(', ')]);return;}
   if(!mangOK){errBox('Chưa ghi được',[L('Cần có mạng — kết nối mạng rồi bấm lại.')]);return;}
+  if(btn)btn.disabled=true;
+  const duoc=await (async()=>{
+    if(!await sapSoMoi(ky)||!await csKiemTD([{k,c}],'Chưa ghi được'))return false;
+    if(ct.so_luc&&c.chot_at&&new Date(ct.so_luc)<new Date(c.chot_at)){errBox('Chưa ghi được',[L('Số đang so lấy từ trước lần chốt số mới nhất — bấm So tồn cuối SAP với kiểm kê lại.')]);return false;}
+    const ps=xkPostCuaKho(ky,p,s),luc=ps.reduce((a,x)=>Math.max(a,+new Date(x.xong_at||0)),0);
+    if(xkNghiPost(ky,p,s).length){errBox('Chưa ghi được',[L('Lần đẩy Z57 của kho này chưa rõ kết quả — kiểm MB51, đúng thì ghi nhận post tay ở Báo cáo xuất kho rồi làm tiếp.')]);return false;}
+    if(luc&&!(+new Date(ct.luc)>luc)){errBox('Chưa ghi được',[L('File MB5B cũ hơn lúc post Z57 — chạy lại MB5B sau post.')]);return false;}
+    return !!ps.length||goChu(L('Chưa thấy Z57 của')+' '+whName(p,s)+' '+L('kỳ')+' '+periodVN(ky)+' '+L('post lên SAP. Ghi bây giờ thì tồn đầu kỳ sau lấy số chưa trừ xuất kho.'),'GHI');})();
+  if(btn)btn.disabled=false;if(!duoc)return;
   const cu=closingByKey(p,s,ky),idCl='CT-'+ky.replace('-','')+'-'+p+'-'+s;
   const tiep=!!(cu&&cu.status==='Đã duyệt'&&cu.id===idCl&&!ct.ghi_at);   // lần trước ghi bản chốt xong mà chưa ghi hết lệch → làm tiếp
   if(cu&&cu.status==='Đã duyệt'&&!tiep){errBox('Kho đã có bản chốt tồn đã duyệt',[L('Kỳ')+' '+periodVN(ky)+' · '+whName(p,s)+' '+L('đã có bản chốt đã duyệt. Xóa bản đó ở Tồn đầu kỳ (admin) rồi ghi lại.')]);return;}
@@ -15305,7 +15435,7 @@ async function ctGhi(k,c,btn){
       if(x.mem){const gtH=[...new Set(x.mem.map(y=>gt[y.code]).filter(Boolean))].join(' | ');
         if(x.chon==='kk'){x.mem.forEach(y=>{if(Math.abs(y.kk)>5e-4)items[y.code]=y.kk;else delete items[y.code];
           explain[y.code]='Tồn chốt lấy theo kiểm kê ('+x.nhom+'): '+fmtSL(y.kk)+' '+(y.dvt||'')+' (SAP '+fmtSL(y.sap)+')'+(x.ly?' — '+x.ly:'')+'.';});return;}
-        const txt='⛔ LỆCH SAP − KIỂM KÊ CẢ HỌ '+x.nhom+(gtH?' do KT không chấp nhận giải trình':'')+' (KT không xuất chi phí): '+(x.lech>0?'BP THIẾU ':'BP DƯ ')+fmtSL(Math.abs(x.lech))+' '+u
+        const txt='⛔ LỆCH SAP − KIỂM KÊ CẢ HỌ '+x.nhom+(gtH&&!x.cn?' do KT không chấp nhận giải trình':'')+' (KT không xuất chi phí): '+(x.lech>0?'BP THIẾU ':'BP DƯ ')+fmtSL(Math.abs(x.lech))+' '+u
           +' (SAP '+fmtSL(x.sap)+', kiểm kê '+fmtSL(x.kk)+' '+u+'). Từng mã: '+x.mem.map(ctMa).join('; ')+'. '+(gtH?'Giải trình của BP: "'+gtH+'". ':'')
           +(x.ly?'Ghi chú KT: '+x.ly+'. ':'')+(x.chon==='kt'?'Kế toán xử lý.':'Yêu cầu BP xử lý: đề xuất / chốt phương án trên app trước hết ngày '+hanVN+'; quá hạn chưa xử lý → đền hàng.');
         x.mem.forEach(y=>explain[y.code]=txt);
@@ -15314,12 +15444,14 @@ async function ctGhi(k,c,btn){
         return;}
       if(x.chon==='kk'){if(Math.abs(x.kk)>5e-4)items[x.code]=x.kk;else delete items[x.code];
         explain[x.code]=(ctNgoai(x.code,x.ten)?'Luồng ngoài (áo mưa / keg / ủng) — theo dõi riêng, không xét chênh lệch kho. ':'')+'Tồn chốt lấy theo kiểm kê: '+fmtSL(x.kk)+' '+u+' (SAP '+fmtSL(x.sap)+')'+(x.ly?' — '+x.ly:'')+'.';return;}
-      const txt='⛔ LỆCH SAP − KIỂM KÊ'+(gt[x.code]?' do KT không chấp nhận giải trình':'')+' (KT không xuất chi phí): '+(x.lech>0?'BP THIẾU ':'BP DƯ ')+fmtSL(Math.abs(x.lech))+' '+u
+      const txt='⛔ LỆCH SAP − KIỂM KÊ'+(gt[x.code]&&!x.cn?' do KT không chấp nhận giải trình':'')+' (KT không xuất chi phí): '+(x.lech>0?'BP THIẾU ':'BP DƯ ')+fmtSL(Math.abs(x.lech))+' '+u
         +' (SAP '+fmtSL(x.sap)+', kiểm kê '+fmtSL(x.kk)+'). '+(gt[x.code]?'Giải trình của BP: "'+gt[x.code]+'". ':'')
         +(x.ly?'Ghi chú KT: '+x.ly+'. ':'')+(x.chon==='kt'?'Kế toán xử lý.':'Yêu cầu BP xử lý: đề xuất / chốt phương án trên app trước hết ngày '+hanVN+'; quá hạn chưa xử lý → đền hàng.');
       explain[x.code]=txt;
       xll.push({id:'XL-'+ky+'-'+p+'-'+s+'-'+x.code,plant_code:p,sloc_code:s,period:ky,code:x.code,ten_hang:x.ten,dvt:u,so_chot:x.sap,so_bp:x.kk,lech:x.lech,gia_tri:null,
         nhan_kt:'Lệch SAP − kiểm kê',ly_do_kt:txt,giai_trinh_bp:gt[x.code]||null,han,trang_thai:x.chon==='kt'?'kt_xu_ly':'cho_bp',tao_boi:session.name});});
+    if(tiep){const a=cu.items||{},khac=[...new Set(Object.keys(a).concat(Object.keys(items)))].filter(m=>Math.abs(_rd(a[m])-_rd(items[m]))>5e-4);
+      if(khac.length){errBox('Số chốt đã khác lần ghi trước',[L('Bản chốt tồn ghi dở lần trước đã duyệt với số khác ở')+' '+khac.length+' '+L('mã')+': '+khac.slice(0,5).join(', ')+'.',L('Xóa bản đó ở Tồn đầu kỳ (admin) rồi bấm Ghi lại, để tồn đầu kỳ sau đúng số mới.')]);return;}}
     const op=banGiamSat(p,s,ky),cmp=compareStock(op?op.items:{},items);
     cmp.diff.concat(cmp.onlyA,cmp.onlyB).forEach(r=>{if(!explain[r.code])explain[r.code]='KT điều chỉnh khi thẩm định / quy đổi: BP đếm '+fmtSL(r.a||0)+', chốt '+fmtSL(r.b||0)+'. Không phải lệch cần xử lý.';});
     let okDuyet=true;
@@ -15329,11 +15461,14 @@ async function ctGhi(k,c,btn){
     closings.unshift(cl);
     okDuyet=!!(await approveClosing(cl,null,true));}
     /* Lệch cần xử lý: thêm mã mới, cập nhật số mã còn chờ bộ phận, gỡ mã không còn lệch mà bộ phận chưa đụng tới */
-    let r0;try{r0=await sb.from('xu_ly_lech').select('id,trang_thai,bp_phuong_an').eq('period',ky).eq('plant_code',p).eq('sloc_code',s);}catch(e){r0={error:e};}
+    let r0;try{r0=await sb.from('xu_ly_lech').select('id,trang_thai,bp_phuong_an,code,lech').eq('period',ky).eq('plant_code',p).eq('sloc_code',s);}catch(e){r0={error:e};}
     if(r0.error)throw new Error(L('chưa đọc được mục lệch cần xử lý')+': '+String(r0.error.message||r0.error));
     const coSan={};(r0.data||[]).forEach(x=>coSan[x.id]=x);
     const moi=xll.filter(x=>!coSan[x.id]),capNhat=xll.filter(x=>coSan[x.id]&&['cho_bp','kt_xu_ly'].includes(coSan[x.id].trang_thai)&&!coSan[x.id].bp_phuong_an);
-    const ids=new Set(xll.map(x=>x.id)),go=(r0.data||[]).filter(x=>!ids.has(x.id)&&x.trang_thai==='cho_bp'&&!x.bp_phuong_an).map(x=>x.id);
+    const ids=new Set(xll.map(x=>x.id)),go=(r0.data||[]).filter(x=>!ids.has(x.id)&&['cho_bp','kt_xu_ly'].includes(x.trang_thai)&&!x.bp_phuong_an).map(x=>x.id);
+    // bộ phận đã ghi phương án (hoặc đã chốt) thì app không tự sửa số — phải báo để anh xem
+    const soMoi={};xll.forEach(x=>soMoi[x.id]=x.lech);
+    const lo=(r0.data||[]).filter(x=>(x.bp_phuong_an||!['cho_bp','kt_xu_ly'].includes(x.trang_thai))&&Math.abs(_rd(x.lech)-_rd(soMoi[x.id]))>5e-4);
     if(moi.length){const r=await sb.from('xu_ly_lech').insert(moi).select('id');if(r.error||(r.data||[]).length!==moi.length)throw new Error(L('chưa ghi được lệch cần xử lý')+': '+String((r.error&&r.error.message)||'0'));}
     for(const x of capNhat){const r=await sb.from('xu_ly_lech').update({so_chot:x.so_chot,so_bp:x.so_bp,lech:x.lech,ly_do_kt:x.ly_do_kt,han:x.han,trang_thai:x.trang_thai}).eq('id',x.id).select('id');
       if(r.error||!(r.data||[]).length)throw new Error(L('chưa cập nhật được lệch')+' '+x.code);}
@@ -15343,6 +15478,7 @@ async function ctGhi(k,c,btn){
     if(!r2.error&&(r2.data||[]).length){const i=_cs.ds.findIndex(x=>x.id===c.id);if(i>=0)_cs.ds[i]=r2.data[0];}
     if(nBp)try{notifyWh(p,s,'Kế toán đã chốt tồn kỳ '+periodVN(ky)+': '+nBp+' mã lệch SAP − kiểm kê cần bộ phận xử lý trước hết ngày '+hanVN+' (Tồn đầu kỳ → Lệch cần xử lý).','lechcl','Lệch kiểm kê cần xử lý',session.name);}catch(e){}
     log('Chốt tồn sau post (bước 7)',whName(p,s)+' · kỳ '+periodVN(ky)+' · '+Object.keys(items).length+' mã · '+xll.length+' mã lệch giao xử lý');
+    if(lo.length)errBox('Đã ghi, còn dòng cần anh xem',[lo.length+' '+L('dòng ở Lệch cần xử lý đã có phương án mà số lệch nay đã khác, app giữ nguyên:')+' '+lo.slice(0,8).map(x=>x.code+' ('+fmtSL(x.lech)+' → '+fmtSL(soMoi[x.id]||0)+')').join(', ')]);
     toast(okDuyet?L('Đã ghi chốt tồn & giao lệch cần xử lý'):L('Đã ghi bản chốt — chưa tự duyệt được, duyệt ở Tồn đầu kỳ'));
   }catch(e){errBox('Chưa ghi trọn',[L('Một phần đã ghi — bấm Ghi lại để làm tiếp. Chi tiết bên dưới.')],String((e&&e.message)||e));}
   finally{if(btn)btn.disabled=false;renderView();}
