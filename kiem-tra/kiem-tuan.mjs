@@ -380,15 +380,15 @@ function kiemXetGiaiTrinh() {
   let sai = [];
   try {
     const X = vm.createContext({});
-    vm.runInContext("const L=s=>s,DATA={warehouses:[]},_bangLoi=[],isScoped=()=>false,CL_NHAN_BS=['Chấp nhận khi có chứng từ','Trả BP – giải trình lại'];let closings=[],submissions=[],receipts=[],trReqs=[];\n" + ['function whName(', 'function periodVN(', 'function kySau(', 'function kyTruoc(', 'function fmtSL(', 'function _kdau(', 'const GT_LY=', 'const GT_COT=', 'const GT_DVT=', 'function gtDvt(', 'function gtLy(', 'function gtSach(', 'function gtSo(', 'function gtNgayVN(', 'function gtPhan(', 'function gtTong(', 'function gtCon(', 'function gtDu(', 'function gtTach(', 'function gtBiTra('].map(lay).join('\n') + src.slice(tu, den)
+    vm.runInContext("const L=s=>s,DATA={warehouses:[]},_bangLoi=[],isScoped=()=>false,CL_NHAN_BS=['Chấp nhận khi có chứng từ','Trả BP – giải trình lại'];let closings=[],submissions=[],receipts=[],trReqs=[];\n" + ['const KY_NGAY_CHOT=', 'const KY_MOC_YMD=', 'function _p2(', 'function _isoNgay(', 'function kyCuaYmd(', 'function periodOfDate(', 'function ngayLapPhieu(', 'function kyPhieuDC(', 'function whName(', 'function periodVN(', 'function kySau(', 'function kyTruoc(', 'function fmtSL(', 'function _kdau(', 'const GT_LY=', 'const GT_COT=', 'const GT_DVT=', 'function gtDvt(', 'function gtLy(', 'function gtSach(', 'function gtSo(', 'function gtNgayVN(', 'function gtPhan(', 'function gtTong(', 'function gtCon(', 'function gtDu(', 'function gtTach(', 'function gtBiTra('].map(lay).join('\n') + src.slice(tu, den)
       + `;globalThis.xet=(gt,cl,ten,dvt,ky,them)=>{trReqs=them&&them.req||[];const k={plant:'1',sloc:'2',period:ky||'2026-12'},d={id:'a',code:'99',nhom:'',ten:ten||'Bột mì',dvt:dvt||'KG',cl,gt,td:5,nhap:0,dc:0,h0:0,xb:20,nhan:them&&them.tra?CL_NHAN_BS[1]:'',yc:'ảnh bill',chotT:them&&them.tra?9:0,gtT:1};
         const bc=xBangChung(k);if(them&&them.thieu)bc.thieu=['receipts'];return [clXet(k,d,[d,{code:'77',cl:3,ten:'X'}],bc).nhan,gtKQ(k,d,{ds:[d,{code:'77',cl:3,ten:'X'}],ct:them&&them.ct?[{dong_id:'a'}]:[]},bc).lop];};
-      globalThis.yc=(gt,cl,ten,dvt,ky,them)=>{trReqs=them&&them.req||[];const k={plant:'1',sloc:'2',period:'2026-12'},d={id:'a',code:'99',nhom:'',ten:'Bột mì',dvt:'KG',cl,gt,td:5,nhap:0,dc:0,h0:0,xb:20,nhan:'',chotT:0,gtT:1};return String(clXet(k,d,[d],xBangChung(k)).yeu_cau||'');};
+      globalThis.mo=(gt,cl,ten,dvt,ky,them)=>{trReqs=them&&them.req||[];const k={plant:'1',sloc:'2',period:'2026-12'},d={id:'a',code:'99',nhom:'',ten:'Bột mì',dvt:'KG',cl,gt,td:5,nhap:0,dc:0,h0:0,xb:20,nhan:'',chotT:0,gtT:1};return clXet(k,d,[d],xBangChung(k)).mo||[];};
       globalThis.tu=(gt,cl,ten,dvt,ky,them)=>{trReqs=them&&them.req||[];const k={plant:'1',sloc:'2',period:'2026-12'},d={id:'a',code:'99',nhom:'',ten:ten||'Bột mì',dvt:dvt||'KG',cl,gt,td:5,nhap:0,dc:0,h0:0,xb:20,laNhom:!!(them&&them.nhom),nhan:them&&them.nhan||'',pl:'',chotT:0,gtT:1},bc=xBangChung(k);if(d.laNhom)d.td=null;
         if(them&&them.thieu)bc.thieu=['receipts'];d.dx=clXetKT(k,d,{ds:[d],ct:[]},bc);return clTuDuoc(d);};`, X);
     const CN = 'Chấp nhận', CT = 'Chấp nhận khi có chứng từ', TRA = 'Trả BP – giải trình lại', DC = 'Đã chuyển cho kho khác: 3 kg · kho: Y (3-4) · ngày: 01/12/2026';
     const req = [{ id: 'DC-1', status: 'Đã duyệt', period: '2026-12', fromPlant: '1', fromSloc: '2', toPlant: '3', toSloc: '4', items: { 99: { qtyReq: 3, qtyOk: 3 } } }];
-    [[['', -3], TRA, 'no'], [['', 0.001], CN, 'ok'], [[DC, -3], CT, 'ct'], [[DC, -3, 0, 0, 0, { ct: 1 }], CT, 'ok'], [[DC + ' · phiếu: DC-1', -3, 0, 0, 0, { req }], CN, 'ok'],
+    [[['', -3], TRA, 'no'], [['', 0.001], CN, 'ok'], [[DC, -3], TRA, 'no'], [[DC, -3, 0, 0, 0, { ct: 1 }], TRA, 'no'], [[DC + ' · phiếu: DC-1', -3, 0, 0, 0, { req }], CN, 'ok'],
       [['Xả vòi bia: 3 lít', -3, 'Bia tươi', 'LIT'], CN, 'ok'], [['Xả vòi bia: 9 lít', -3, 'Bia tươi', 'LIT'], CN, 'ct'], [['Đã bán nhưng chưa có số bán: 1 kg · ghi: POS lỗi', -3], TRA, 'no'],
       [['Dùng ít hơn định lượng: 3 kg · ghi: khách ít dùng', 3], CN, 'ok'], [['Dùng ít hơn định lượng: 3 cái · ghi: khách ít dùng', 3, 'Nước suối', 'CHA'], null, 'ct'],
       [['Dùng ít hơn định lượng: 3 cái · ghi: khách ít dùng, đã nhập kho', 3, 'Nước suối', 'CHA'], CN, 'ok'], ...['chưa nhập kho', 'chưa có phiếu nhập kho', 'sẽ nhập kho sau', 'quên nhập kho', 'chờ nhập kho', 'mai nhập kho'].map(g => [['Dùng ít hơn định lượng: 3 cái · ghi: ' + g, 3, 'Nước suối', 'CHA'], null, 'ct']),
@@ -396,17 +396,24 @@ function kiemXetGiaiTrinh() {
       [['Nhầm với mã hàng khác: 3 kg · mã: 77 X', -3], CN, 'ok'], [['Nhầm với mã hàng khác: 3 kg · mã: 77 X', 3], null, 'ct'],
       [['Số trên sổ chưa đúng: Tồn đầu đúng là 2 kg (sổ ghi 5)', -3], 'KT xử lý', ''],
       [['Kiểm kê đếm sót hoặc ghi nhầm: 3 kg · ghi: sót kho lạnh', -3], 'Không chấp nhận – đền hàng', 'no'], [['Kiểm kê đếm sót hoặc ghi nhầm: 3 kg · ghi: sót kho lạnh', -3, 0, 0, '2026-11'], CN, 'ok'],
-      [[DC, -10, 0, 0, 0, { ct: 1 }], CT, 'ct'], [['Số trên sổ chưa đúng: Tồn đầu đúng là 4 kg (sổ ghi 5)', -10], 'KT xử lý', 'ct'], [['Đã bán nhưng chưa có số bán: 3 kg · ghi: POS lỗi', -3, 0, 0, 0, { tra: 1 }], CN, 'no'],
+      [[DC, -10, 0, 0, 0, { ct: 1 }], TRA, 'no'], [['Số trên sổ chưa đúng: Tồn đầu đúng là 4 kg (sổ ghi 5)', -10], 'KT xử lý', 'ct'], [['Đã bán nhưng chưa có số bán: 3 kg · ghi: POS lỗi', -3, 0, 0, 0, { tra: 1 }], CN, 'no'],
       [['k nhập, kt lại', -3], 'KT xử lý', ''], [['Xả vòi bia: 3 lít', -3, 'Bia tươi', 'LIT', 0, { thieu: 1 }], CN, '']]
       .forEach(([a, nhan, lop]) => { const r = X.xet(...a); if (r[0] !== nhan || r[1] !== lop) sai.push('"' + String(a[0]).slice(0, 40) + '" ' + a[1] + ' → ' + r.join(' / ') + ' (đúng: ' + nhan + ' / ' + lop + ')'); });
     // App chốt thay: chỉ dòng dư đúng loại; dòng thiếu, dòng đã có người chốt, dòng thiếu dữ liệu thì không bao giờ
     const reqDen = [{ ...req[0], fromPlant: '3', fromSloc: '4', toPlant: '1', toSloc: '2' }], KD = 'Mã này không còn dùng: 3 kg', DI = 'Dùng ít hơn định lượng: 3 kg · ghi: khách ít dùng', NH = 'Đã nhận hàng nhưng sổ chưa ghi nhập: 3 kg · phiếu: DC-1';
-    [[[DI, 3], true], [[KD, 3], true], [['nhầm mã, mã này không dùng', -3], false], [[NH, 3, 0, 0, 0, { req: reqDen }], true], [[NH, 3, 0, 0, 0, { req: [{ ...reqDen[0], items: { 99: { qtyReq: 9, qtyOk: 9 } } }] }], false],
+    [[[DI, 3], true], [[KD, 3], true], [['nhầm mã, mã này không dùng', -3], false], [[NH, 3, 0, 0, 0, { req: reqDen }], false], [[NH, 3, 0, 0, 0, { req: [{ ...reqDen[0], items: { 99: { qtyReq: 9, qtyOk: 9 } } }] }], false],
       [[DC + ' · phiếu: DC-1', -3, 0, 0, 0, { req }], false], [['Đã bán nhưng chưa có số bán: 3 kg · ghi: POS lỗi', -3], false], [['Dùng ít hơn định lượng: 2 kg · ghi: khách ít dùng', 3], false], [['', 0.001], true], [['', 3], false], [['', 0, 0, 0, 0, { nhom: 1 }], false],
       [[DI, 3, 0, 0, 0, { nhan: 'KT xử lý' }], false], [[DI, 3, 0, 0, 0, { thieu: 1 }], false]]
       .forEach(([a, dung]) => { if (X.tu(...a) !== dung) sai.push('tự chốt "' + String(a[0]).slice(0, 40) + '" ' + a[1] + ' phải là ' + dung); });
-    // Khoa 23/12/2026: điều chuyển đã số hoá, không còn phiếu giấy; kho đã mở kỳ thì app cũng chặn lập phiếu mới → bằng chứng là sổ theo dõi hàng
-    [[DC, -3], ['chuyển cho bếp mượn 3 kg', -3], ['', -3, 0, 0, 0, { req: [{ ...req[0], status: 'Từ chối' }] }]].forEach(a => { const y = X.yc(...a); if (!/sổ theo dõi hàng/.test(y) || /[Ll]ập (lại )?phiếu điều chuyển/.test(y)) sai.push('điều chuyển "' + a[0].slice(0, 30) + '" phải đòi sổ theo dõi hàng, đang đòi: ' + y); });
+    /* Khoa 24/12/2026: thiếu điều chuyển phải có phiếu TRÊN APP. Phiếu chưa duyệt kịp (period RỖNG như máy chủ thật) thì nhận và mở ra duyệt bù; không có phiếu thì trả lại */
+    const P = (o, q) => [{ ...req[0], status: 'Từ chối', period: null, createdAt: '2026-12-10T03:00:00Z', rejectNote: 'Quá hạn duyệt 48 giờ (hạn 10:00 12/12) — hệ thống tự hủy', items: { 99: { qtyReq: q || 3 } }, ...o }];
+    const lat = { fromPlant: '3', fromSloc: '4', toPlant: '1', toSloc: '2' }, NK = 'Đã nhận hàng nhưng sổ chưa ghi nhập: 3 kg · kho: Y (3-4) · ngày: 10/12/2026', KD2 = 'Đã nhận hàng nhưng sổ chưa ghi nhập: 3 kg · kho: Kho tổng / nhà cung cấp · ngày: 10/12/2026';
+    [[[DC, -3], P(), CN, 'ok', 1], [[DC + ' · phiếu: DC-1', -3], P(), CN, 'ok', 1], [[DC, -3], P({ status: 'Chờ duyệt', rejectNote: '' }), CN, 'ok', 1], [['chuyển cho bếp mượn 3 kg', -3], P(), CN, 'ok', 1],
+      [['chuyển cho bếp mượn 3 kg', -3], [], TRA, 'no', 0], [['chuyển cho bếp, đã có phiếu', -3], [], TRA, 'no', 0], [[DC, -3], P({ rejectNote: 'không đúng' }), null, 'ct', 1], [[DC + ' · phiếu: DC-1', -3], P({}, 5), CN, 'ok', 1], [[DC, -3], P({}, 5), null, 'ct', 0],
+      [[DC + ' · phiếu: DC-1', -3], P({ toSloc: '9' }), null, 'ct', 0], [[DC + ' · phiếu: DC-1', -3], P({ createdAt: '2026-10-10T03:00:00Z' }), null, 'ct', 0], [[DC, -3], P({ toSloc: '9' }), TRA, 'no', 0], [[DC, -3], P().concat(P({ id: 'DC-2', status: 'Đã duyệt', period: '2026-12', rejectNote: '', reason: 'Gửi lại phiếu DC-1' })), CN, 'ok', 0],
+      [[DC.replace(': 3', ': 10'), -10], P({}, 5).concat(P({ id: 'DC-2' }, 5)), CN, 'ok', 2], [[NK, 3], P(lat), CN, 'ok', 1], [[NK, 3], [], TRA, 'no', 0], [[KD2, 3], [], CT, 'ct', 0], [['', -3], P(), TRA, 'no', 0], [[DC, -3, 0, 0, 0, { thieu: 1 }], [], null, '', 0]]
+      .forEach(([a, r, nhan, lop, mo], i) => { const t = [...a]; t[5] = { ...(a[5] || {}), req: r }; const x = X.xet(...t), z = X.mo(...t); if (x[0] !== nhan || x[1] !== lop || (nhan !== TRA && z.length !== mo)) sai.push('phiếu ca ' + (i + 1) + ' "' + a[0].slice(0, 30) + '" → ' + x.join(' / ') + ' · mở ' + z.length + ' (đúng: ' + nhan + ' / ' + lop + ' · ' + mo + ')'); });
+    if (X.tu(DC, -3, 0, 0, 0, { req: P() })) sai.push('dòng phải duyệt bù phiếu mà app lại tự chốt');
   } catch (e) { sai = ['không chạy được: ' + e.message]; }
   if (sai.length) ghi('Lỗi đã biết', 'do', 'Bộ xét giải trình tức thì ra kết quả khác luật: ' + sai.join('; '));
 }
@@ -509,13 +516,32 @@ async function kiem0d() {
   if (sai.length) ghi('Lỗi đã biết', 'do', 'Luật hàng 0đ sai: ' + sai.join('; '));
 }
 
+/* Khoa 24/12/2026: "điều chuyển chỉ được chuyển 1 lần". Phiếu bổ sung hạch toán tay nên không được lọt vào file Z55 hay file SAP cả tháng.
+   Lời hướng dẫn (robot, video, màn giải trình) phải nói đúng luật app đang xét. */
+function kiemMotDuong() {
+  const src = HTML.replace(/\r\n/g, '\n'), sai = [];
+  const lay = a => { const i = src.indexOf('\n' + a); if (i < 0) throw new Error('không thấy ' + a); return src.slice(i + 1).match(/^[\s\S]*?\n(?=(?:async )?(?:function|const|let|var|\/\*))/)[0]; };
+  try {
+    const X = vm.createContext({ toast() {}, log() {}, periodVN: x => x, L: x => x });
+    vm.runInContext('var xuat=null;let trReqs=[],transfers=[];const HEADER_SAP=[[]];const sapTransferRow=t=>[t.id];const XLSX={utils:{aoa_to_sheet:a=>a,book_new:()=>({}),book_append_sheet(w,s){w.s=s;}},writeFile(w){xuat=w.s.length-1;}};' +
+      ['const KY_NGAY_CHOT=', 'const KY_MOC_YMD=', 'function _p2(', 'function _isoNgay(', 'function kyCuaYmd(', 'function periodOfDate(', 'function ngayLapPhieu(', 'function kyPhieuDC(', 'function dcLaDongSoCua(', 'function dcBoSungKy(', 'function dcDuongSap(', 'function exportTransfersSAP('].map(lay).join('\n'), X);
+    const r = vm.runInContext(`trReqs=[{id:'DC-1',status:'Đã duyệt',period:'2026-12',fromPlant:'1',fromSloc:'2',toPlant:'3',toSloc:'4',rejectNote:'Quá hạn · Bổ sung sau giải trình kỳ 2026-12',items:{9:{qtyOk:3},8:{qtyOk:0}}},{id:'DC-2',status:'Đã duyệt',period:'2026-12',fromPlant:'1',fromSloc:'2',toPlant:'5',toSloc:'6',rejectNote:'',items:{9:{qtyOk:3}}}];
+      transfers=[{id:1,period:'2026-12',reason:'xin · DC-1'},{id:2,period:'2026-12',reason:'xin · DC-2'}];exportTransfersSAP('2026-12');
+      const d=(den,code)=>{const z=dcDuongSap({tu:'1|2',den,code},'2026-12');return z.bs.length+'/'+z.app.length;};[xuat,d('3|4','9'),d('3|4','8'),d('5|6','9')].join()`, X);
+    if (r !== '1,1/0,0/0,0/1') sai.push('dòng của phiếu bổ sung có thể lên SAP hai lần (' + r + ')');
+    if (!/if\(d\.bs\.length\)x\.khoa=/.test(lay('async function z55Tai('))) sai.push('file Z55 không còn khóa dòng đã có phiếu bổ sung');
+  } catch (e) { sai.push('không chạy được: ' + e.message); }
+  if (/sổ theo dõi hàng của kho m/.test(src)) sai.push('còn lời cũ "sổ theo dõi hàng" trong khi app đòi phiếu trên app');
+  if (sai.length) ghi('Lỗi đã biết', 'do', 'Điều chuyển sau giải trình: ' + sai.join('; '));
+}
+
 /* TÁI PHÁT 23/12/2026: bia tươi dư của 1901 / Lễ Hội Bia / Beer Plaza phải chỉnh vào cột hàng 0đ, bước Chốt số không được trừ vào xuất bán (bán thường về CC 01). */
 function kiemChotBia() {
   const src = HTML.replace(/\r\n/g, '\n'), sai = [];
   const lay = a => { const i = src.indexOf('\n' + a); if (i < 0) throw new Error('không thấy ' + a); return src.slice(i + 1).match(/^[\s\S]*?\n(?=(?:async )?(?:function|const|let|var|\/\*))/)[0]; };
   try {
     const X = vm.createContext({ L: x => x, fmtSL: x => String(x) });
-    vm.runInContext(['function _kdau(', 'function xKd(', 'function xBiaTuoi(', 'const _rd=', 'const CS_0D=', 'function csPhan(', 'function csL0(', 'function csTinhDong(', 'function csTinh(', 'function csSoSanh(', 'function csApSap('].map(lay).join('\n') + ';globalThis.t=csTinh;globalThis.ap=csApSap;globalThis.ss=csSoSanh;', X);
+    vm.runInContext(['function _kdau(', 'function xKd(', 'function xBiaTuoi(', 'const _rd=', 'const CS_0D=', 'function csPhan(', 'function csL0(', 'function csTinhDong(', 'function csTinh(', 'function csZBu(', 'function csSoSanh(', 'function csApSap('].map(lay).join('\n') + ';globalThis.t=csTinh;globalThis.ap=csApSap;globalThis.ss=csSoSanh;', X);
     // tồn 1000, bán 100, 0đ 700 → sổ còn 200; kiểm kê = 200 + chênh lệch
     const d = (cl, them) => ({ code: '1', ten: '\ufeffBia Wings Dark Lager', dvt: 'LIT', td: 1000, nhap: 0, dc: 0, h0: 700, xb: 100, kk: 200 + cl, cl, nhan: 'Chấp nhận', ...them });
     const c = (kho, x) => { const [plant, sloc] = kho.split('|'), r = X.t({ plant, sloc }, [x])[0]; return [r.xb, r.h0, r.cl].join('/'); };
@@ -584,6 +610,82 @@ function kiemChotBia() {
     if (loi5.length) sai.push('quét lưới: ' + loi5.join(' | '));
   } catch (e) { sai.push('không chạy được: ' + e.message); }
   if (sai.length) ghi('Lỗi đã biết', 'do', 'TÁI PHÁT: chốt số bia tươi sai cột: ' + sai.join('; '));
+}
+
+/* Khoa 24/12/2026: lệch sau chốt tồn quá hạn thì CHƯA khoá, vẫn nhắc nguyên câu. Chạy thật lib/nhac-lech.js với máy chủ giả. */
+async function kiemLechQuaHan() {
+  const that = globalThis.fetch, cu = process.env.SUPABASE_SERVICE_ROLE_KEY, sai = [];
+  try {
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'thu';
+    const { createRequire } = await import('module'), rq = createRequire(import.meta.url), f = rq.resolve('../lib/nhac-lech.js');
+    const chay = async (ngay, khoa) => {
+      delete rq.cache[f]; delete rq.cache[rq.resolve('../lib/nhac-dc.js')]; const sua = [], tin = [];
+      globalThis.fetch = async (u, o = {}) => {
+        u = String(u); const b = o.body ? JSON.parse(o.body) : null; let d = [];
+        if (o.method === 'PATCH') { sua.push(b); d = [{ id: 'a' }]; } else if (o.method === 'POST') { if (/notifications/.test(u)) tin.push(b.message); }
+        else if (/xu_ly_lech/.test(u)) d = [{ id: 'a', plant_code: '1', sloc_code: '2', period: '2026-11', code: '9', gia_tri: 5, lech: 1, han: '2026-12-25', nhac_lan: 3, nhac_cuoi: '2026-12-24' }];
+        return { ok: true, status: 200, json: async () => d, text: async () => JSON.stringify(d) };
+      };
+      const kq = await rq(f).nhacXuLyLech({ appUrl: '', now: Date.parse(ngay + 'T10:00:00Z'), khoa }); return { kq, sua, tin };
+    };
+    const a = await chay('2026-12-25'), b = await chay('2026-12-26'), c = await chay('2026-12-26', true);
+    if (b.kq.denHang || b.sua.some(x => x.trang_thai) || b.kq.nhac !== 1) sai.push('quá hạn mà vẫn tự chuyển đền hàng hoặc thôi nhắc');
+    if (a.tin.length !== 1 || a.tin[0] !== b.tin[0] || !/chuyển ĐỀN HÀNG/.test(b.tin[0])) sai.push('lời nhắc trước và sau hạn phải giữ nguyên');
+    if (c.kq.denHang !== 1 || !c.sua.some(x => x.trang_thai === 'den_hang')) sai.push('bật khoá lại mà không chuyển đền hàng');
+  } catch (e) { sai.push('không chạy được: ' + e.message); }
+  finally { globalThis.fetch = that; if (cu === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY; else process.env.SUPABASE_SERVICE_ROLE_KEY = cu; }
+  if (sai.length) ghi('Lỗi đã biết', 'do', 'Lệch quá hạn: ' + sai.join('; '));
+}
+
+/* TÁI PHÁT 24/12/2026: chuỗi chốt tháng Bước 3 → 7 không được đưa số cũ / số trùng vào SAP. Chạy thật phần tính + soát cổng chặn ở từng nút. */
+function kiemChotThang() {
+  const src = HTML.replace(/\r\n/g, '\n'), sai = [], can = (d, c) => { if (!d) sai.push(c); };
+  const lay = a => { const i = src.indexOf('\n' + a); if (i < 0) throw new Error('không thấy ' + a); return src.slice(i + 1).match(/^[\s\S]*?\n(?=(?:async )?(?:function|const|let|var|\/\*))/)[0]; };
+  try {
+    const X = vm.createContext({ L: x => x, fmtSL: x => String(x), maAoMua: () => new Set(), clKho: [], trReqs: [] });
+    vm.runInContext(['function _kdau(', 'function xKd(', 'function xBiaTuoi(', 'const _rd=', 'const CS_0D=', 'function csPhan(', 'function csL0(', 'function csTinhDong(', 'function csTinh(', 'function csZBu(', 'function csSoSanh(', 'function csApSap(', 'function csKhacTD(', 'function csCu(',
+      'function z55Soat(', 'function ctNgoai(', 'function ctTinh(', 'function xkKyCua(', 'function xkPostCuaKho(', 'function xkNghiPost(', 'function xkDaRa(', 'function xkNgayBu(', 'function xkSaiNgayGS('].map(lay).join('\n').replace(/^let _z55Lech.*$/m, '')
+      + "\nlet _xk={ds:[],ngo:[]};const periodVN=x=>x,kyCuaYmd=(y,m,d)=>{if(d>=26){m++;if(m>12){m=1;y++;}}return y+'-'+String(m).padStart(2,'0');};globalThis.F={csTinh,csSoSanh,csApSap,csKhacTD,csCu,z55Soat,ctTinh,xkPostCuaKho,xkDaRa,xkSaiNgayGS,xkNgayBu,dat:x=>{_xk=x;}};", X);
+    const F = X.F, k = { plant: '1', sloc: '2' }, d = (cl, them) => ({ code: '1', ten: 'Bột mì', dvt: 'KG', td: 100, nhap: 0, dc: 0, h0: 0, xb: 40, kk: 60 + cl, cl, nhan: 'Chấp nhận', ...them });
+    // 1. Z55: file đã post thì tồn SAP đã trừ sẵn, dù cờ trên app còn cũ cũng không được trừ lần hai
+    const c1 = { plant_code: '1', sloc_code: '2', dong: F.csTinh(k, [d(-10, { pl: 'dieu_chuyen', dcZ55: [{ code: '1', tu: '1|2', den: '3|4', sl: 10 }] })]) }, sap = cuoi => ({ 1: { dau: 100, nhap: 0, cuoi } });
+    can(!F.csSoSanh(c1, sap(90), true).length && !F.csSoSanh(c1, sap(100), false).length, 'Z55 post rồi / chưa post đều phải khớp bản chốt');
+    can(!F.csSoSanh(c1, sap(90), false).length && F.csApSap(c1, sap(90), false)[0].xb === c1.dong[0].xb, 'Z55 đã vào SAP mà cờ còn cũ: điều chuyển bị trừ hai lần');
+    can(F.csSoSanh(c1, sap(100), true).length === 1, 'Z55 đã post mà SAP thiếu dòng này phải hiện lệch');
+    // 2. Mã khớp lúc chốt (gom họ), SAP đổi làm nó lệch thì phải hiện là đang giữ chênh lệch; SAP về số cũ thì hết
+    const c2 = { plant_code: '1', sloc_code: '2', dong: F.csTinh(k, [d(0, { nhan: '' })]) }, a2 = F.csApSap(c2, sap(105), true);
+    can(c2.dong[0].loai !== 'khop' || (a2[0].loai === 'giu' && Math.abs(a2[0].cl) > 1e-3), 'SAP làm mã đang khớp thành lệch mà không hiện');
+    can(F.csApSap({ ...c2, dong: a2 }, sap(100), true)[0].loai === c2.dong[0].loai, 'SAP về số cũ mà nhãn không về như cũ');
+    // 3. Bản chốt cũ so với thẩm định
+    can(!F.csKhacTD(k, c1, [d(-10, { pl: 'dieu_chuyen', dcZ55: [{ code: '1', tu: '1|2', den: '3|4', sl: 10 }] })]), 'thẩm định không đổi mà báo bản chốt cũ');
+    can(F.csKhacTD(k, c1, [d(-10, { pl: 'khac' })]) && F.csKhacTD(k, c1, [d(-10, { nhan: 'KT xử lý' })]) && F.csKhacTD(k, c1, [d(-8, { pl: 'dieu_chuyen', dcZ55: [{ code: '1', tu: '1|2', den: '3|4', sl: 10 }] })]), 'thẩm định đổi phân loại / kết luận / số mà bản chốt không báo cũ');
+    can(F.csCu({ tt: 'mo_lai' }) && !F.csCu({ tt: 'da_chot' }), 'kho mở lại thẩm định phải bị chặn');
+    // 4. Soát dòng trước khi vào file Z55
+    const z = (kho, them) => ({ k: Math.random(), kho, tu: '1|2', den: '3|4', code: '9', sl: 5, nhan: 'Chấp nhận', canh: [], ...them }), so = (ds, post, bang, lech) => F.z55Soat(ds, post || [], new Set(bang || []), lech || (() => true));
+    can(so([z('1|2', { nhan: 'KT xử lý' })])[0].khoa, 'dòng không "Chấp nhận" vẫn vào được Z55');
+    const p2 = so([z('1|2'), z('1|2', { sl: 6 })], [['1|2', '3|4', '9', 5, '2026-12-01']]);
+    can(p2[0].khoa && !p2[1].khoa, 'dòng Z55 đã post vẫn vào được file mới');
+    const p3 = so([z('1|2'), z('3|4')]); can(!p3[0].canh.length && p3[1].canh.length, 'hai kho cùng khai một lần chuyển phải chỉ lấy một dòng');
+    can(so([z('1|2'), z('3|4', { sl: 7 })]).every(x => x.canh.length), 'hai kho khai khác số phải để anh chọn');
+    can(so([z('1|2')], [], ['3|4'], () => false)[0].canh.length, 'kho nhận đang khớp mà không cảnh báo');
+    can(!so([z('1|2')], [['1|2', '3|4', '9', 5, '', 'ngo']])[0].khoa && so([z('1|2')], [['1|2', '3|4', '9', 5, '', 'ngo']])[0].canh.length, 'dòng Z55 chưa rõ kết quả phải cảnh báo');
+    // 5. Kho đã post: kể cả lần chưa rõ kết quả
+    const ls = { loai: 'Z57', ten_file: 'XuatKho_Z57_2026-12_x.xlsx', tom_tat: { kho: [{ plant: '1', sloc: '2' }] } };
+    F.dat({ ds: [ls], ngo: [] }); can(F.xkDaRa('2026-12', k).length === 1 && !F.xkDaRa('2026-11', k).length, 'không nhận ra kho đã post Z57');
+    F.dat({ ds: [], ngo: [ls] }); can(F.xkDaRa('2026-12', k).length === 1, 'lần post chưa rõ kết quả bị coi như chưa post');
+    // 6. Bước 7: chấp nhận mà không đủ xuất bán để trừ thì để anh quyết, không tự giao về bộ phận
+    const c7 = { dong: F.csTinh(k, [d(90)]) }, t7 = F.ctTinh(c7, { 1: { dau: 100, nhap: 0, cuoi: 60 } }, { kk: { 1: 150 } }).ds[0];
+    can(t7 && t7.cn && !t7.chon && !/không chấp nhận/i.test(t7.goi), 'dòng đã chấp nhận bị giao về bộ phận ở Bước 7');
+    // 7. Ngày ghi sổ
+    can(F.xkNgayBu('2026-12') === '01.01.2027' && !F.xkSaiNgayGS('2026-12', '') && !F.xkSaiNgayGS('2026-12', '01.01.2027') && !F.xkSaiNgayGS('2026-12', '25.12.2026'), 'ngày ghi sổ đúng mà bị chặn');
+    can(['01.12.2026', '01.01.2026', '31.02.2027', '1.1.2027', '10.02.2027'].every(x => F.xkSaiNgayGS('2026-12', x)), 'ngày ghi sổ sai mà không chặn');
+  } catch (e) { sai.push('không chạy được: ' + e.message); }
+  // 8. Mỗi nút làm đổi số SAP / bản chốt phải đọc MỚI lịch sử post trước, đọc không được thì dừng
+  const than = a => { const i = src.indexOf('\n' + a); return i < 0 ? '' : src.slice(i, src.indexOf('\n}\n', i)); };
+  for (const [f, ds] of [['async function csChot(', ['sapSoMoi(', 'xkChoLam(']], ['async function mb5bAp(', ['sapSoMoi(', 'xkChoLam(', 'csKiemTD(']], ['async function mb5bSo(', ['sapSoMoi(']], ['async function z57Dung(', ['sapSoMoi(', 'xkChoLam(', 'csKiemTD(']], ['async function ctGhi(', ['sapSoMoi(', 'csKiemTD(', 'xkNghiPost(', 'xkPostCuaKho(']]])
+    for (const x of ds) if (!than(f).includes(x)) sai.push(f.replace('async function ', '') + ' thiếu cổng ' + x);
+  can(/trung/.test(than('async function sapLenh(')) && /da_huy/.test(than('async function sapLenh(')), 'Đẩy SAP không hỏi khi agent báo trùng lần đã post');
+  if (sai.length) ghi('Lỗi đã biết', 'do', 'TÁI PHÁT: chuỗi chốt tháng Bước 3 → 7: ' + sai.join('; '));
 }
 
 /* Trợ lý robot (2312-08): chỉ được chạy trên máy người dùng. Gọi máy chủ lúc hiện lên hay lặp theo giờ là cả trăm máy cùng gọi, dễ chạm trần Vercel / Supabase. */
@@ -664,7 +766,7 @@ function kiemTroLy() {
 // ------------------------------------------------------------------ chạy
 const NHAN = { ok: '✅', vang: '🟡', do: '🔴' };
 // Mỗi hạng mục chạy riêng: một hạng mục hỏng không được làm mất kết quả các hạng mục khác.
-const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Lỗi đã biết', kiemChotBia], ['Trợ lý', kiemTroLy], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
+const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Lỗi đã biết', kiemMotDuong], ['Lỗi đã biết', kiemChotBia], ['Lỗi đã biết', kiemChotThang], ['Lỗi đã biết', kiemLechQuaHan], ['Trợ lý', kiemTroLy], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
   .concat(OFFLINE ? [] : [['Máy chủ', kiemMayChu], ['CSDL', kiemCsdl], ['Số liệu', kiemSoLieu]]);
 for (const [ten, f] of VIEC) {
   try { await f(); }
