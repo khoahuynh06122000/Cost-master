@@ -592,6 +592,8 @@ function kiemTroLy() {
   else {
     const cam = (js + noi).match(/\bfetch\s*\(|XMLHttpRequest|sendBeacon|new WebSocket|EventSource|\bsb\s*\.|['"`]\/api\//);
     if (cam) sai.push('robot gọi máy chủ: ' + cam[0]);
+    // TÁI PHÁT 23/12/2026: robot dựng lúc app ẩn sau màn PIN nên khung vẽ kẹt 300×150, hiện ra bị ép méo
+    if (!/new ResizeObserver\(\(\)=>R\.co\(\)\)/.test(js) || !/doiCo\.observe\(cv\)/.test(js)) sai.push('TÁI PHÁT: khung vẽ robot không tự đo lại, sẽ méo sau màn PIN');
     if (/setInterval/.test(noi)) sai.push('phần nối vào app có vòng lặp theo giờ');
     try {
       const w = {}; vm.runInNewContext(js, { window: w, document: undefined, console });

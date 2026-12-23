@@ -3305,10 +3305,12 @@ window.RobotMini=function(cv,o){
       S.yawD=Math.max(-1,Math.min(1,kx))*.50;S.pitD=Math.max(-1,Math.min(1,ky))*.28;},
     chay(b,n){nhip=n||60;if(giam()){bat=false;hinh();return;}if(b===bat)return;bat=b;truoc=0;if(b&&!raf)raf=requestAnimationFrame(vong);},
     buoc(s){for(let i=0;i<s*60;i++)buoc(1/60);hinh();},                                                // chỉ dùng khi thử
-    huy(){bat=false;cancelAnimationFrame(raf);const x=gl.getExtension('WEBGL_lose_context');if(x)x.loseContext();}
+    huy(){bat=false;if(doiCo)doiCo.disconnect();cancelAnimationFrame(raf);const x=gl.getExtension('WEBGL_lose_context');if(x)x.loseContext();}
   };
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();hong=true;});
   cv.addEventListener('webglcontextrestored',()=>{try{dung();hong=false;hinh();}catch(e){}});
+  /* dựng lúc app còn ẩn (màn PIN) thì chưa đo được khung; hiện ra hay đổi cỡ là đo lại ngay, không thì hình bị ép méo */
+  const doiCo=window.ResizeObserver?new ResizeObserver(()=>R.co()):null;if(doiCo)doiCo.observe(cv);
   R.co();hinh();return R;
 };
 
@@ -3715,7 +3717,7 @@ function gan(o){
   const nhin=e=>{if(document.hidden)return;R.nhin(e.clientX,e.clientY);if(!mo)thuc();};window.addEventListener('pointermove',nhin,{passive:true});window.addEventListener('pointerdown',nhin,{passive:true});
   N.addEventListener('pointerenter',e=>{if(e.pointerType==='touch'||mo)return;R.chao(2000);bong(bongN,cauChao());});N.addEventListener('pointerleave',()=>bongN.classList.remove('co'));
   const an=()=>document.hidden?R.chay(false):thuc();document.addEventListener('visibilitychange',an);
-  const ne=()=>{if(!o.tranh||mo||document.hidden)return;let d=18;document.querySelectorAll(o.tranh).forEach(e=>{const r=e.getBoundingClientRect();if(r.width&&r.height&&r.height<innerHeight/2&&r.bottom>innerHeight-96&&r.top<innerHeight&&r.right>innerWidth-96)d=Math.max(d,Math.round(innerHeight-r.top+10));});if(d!==ne.d){ne.d=d;G.style.setProperty('--day',d+'px');}};const cuaNe=setInterval(ne,700);ne();
+  const ne=()=>{if(document.hidden)return;R.co();if(!o.tranh||mo)return;let d=18;document.querySelectorAll(o.tranh).forEach(e=>{const r=e.getBoundingClientRect();if(r.width&&r.height&&r.height<innerHeight/2&&r.bottom>innerHeight-96&&r.top<innerHeight&&r.right>innerWidth-96)d=Math.max(d,Math.round(innerHeight-r.top+10));});if(d!==ne.d){ne.d=d;G.style.setProperty('--day',d+'px');}};const cuaNe=setInterval(ne,700);ne();
   const co=()=>{R.co();ne();};window.addEventListener('resize',co);
   // đang gõ ở màn khác (đếm kho, ghi nhập) thì ẩn nút robot cho khỏi che ô số
   const go1=()=>{const a=document.activeElement;G.classList.toggle('an',!mo&&!!a&&!G.contains(a)&&(a.isContentEditable||a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&!/^(checkbox|radio|button|submit|file|range)$/.test(a.type))));};const go2=()=>setTimeout(go1,60);document.addEventListener('focusin',go1);document.addEventListener('focusout',go2);
@@ -3787,7 +3789,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='2312-08';
+const APP_VER='2312-09';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
