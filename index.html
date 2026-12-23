@@ -3073,7 +3073,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='2312-06';
+const APP_VER='2312-07';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -13583,13 +13583,31 @@ const _rd=x=>Math.round((Number(x)||0)*1000)/1000;
 const CS_0D={'1035|2007':1,'2329|1000':0,'1048|2025':0};
 const CS_LOAI={h0:['Chỉnh hàng 0đ','ok'],'z55+h0':['Z55 + chỉnh hàng 0đ','ok'],'tiec+h0':['Tiệc + chỉnh hàng 0đ','ok'],khop:['Khớp sẵn','ok'],xb:['Chỉnh xuất bán','ok'],z55:['Điều chuyển Z55','ok'],'z55+xb':['Z55 + chỉnh xuất bán','ok'],tiec:['Tiệc / chi phí','ok'],
   'tiec+xb':['Tiệc + chỉnh xuất bán','ok'],giu:['Giữ chênh lệch','amber'],am:['Xuất bán sẽ âm — giữ chênh lệch','red'],'z55+am':['Z55, phần còn lại giữ','red'],
-  'tiec+am':['Tiệc, phần còn lại giữ','red'],moi:['Mã SAP mới — BP không đếm','red']};
-function csTinhDong(r){   // tính lại xb / cl của một dòng chốt theo loại đã định (dùng cả lúc áp số SAP)
-  const base=_rd(r.td+r.nhap+r.dc-r.h0-r.tiec+(r.kh||0));   // tồn trước xuất bán (kh = cột khác của file: xả vòi, bia lên cáp…)
-  if(r.ok&&r.v0){const h=_rd(base+r.h0-r.xb-r.kk),c=h<-5e-4?r.h00:Math.max(0,h);r.cl=h<-5e-4?_rd(c-h):0;r.h0=c;}
-  else if(r.ok){let xb=_rd(base-r.kk);
-    if(xb<-5e-4){r.xb=r.xb0;r.cl=_rd(r.kk-(base-r.xb));}else{r.xb=Math.max(0,xb);r.cl=0;}}
-  else r.cl=_rd(r.kk-(base-r.xb));
+  'tiec+am':['Tiệc, phần còn lại giữ','red'],moi:['Mã SAP mới — BP không đếm','red'],
+  'h0+xb':['Hàng 0đ về 0 + chỉnh xuất bán','ok'],'z55+h0+xb':['Z55 + hàng 0đ về 0 + chỉnh xuất bán','ok'],'tiec+h0+xb':['Tiệc + hàng 0đ về 0 + chỉnh xuất bán','ok']};
+/* Hàm thuần chia phần lệch của một dòng CHẤP NHẬN, luôn tính từ số GỐC lúc chốt (h00 / xb0) nên áp số SAP bao nhiêu lần cũng ra một kết quả (PHIEU-20261223-13B).
+   S = td+nhap+dc−tiec+kh−kk (= h0+xb khi hết lệch), D = S−h00−xb0: D > 0 thiếu, D < 0 dư. Trả {h0,xb,cl}.
+   · l0 = 1 (Beer Plaza): dư lẫn thiếu đều vào 0đ; 0đ âm thì giữ nguyên, cl = −D.
+   · l0 = 0 (1901, Lễ Hội Bia): thiếu → xuất bán (0đ không vượt h00); dư → 0đ giảm tối đa về 0, phần dư còn lại trừ xuất bán; xuất bán âm thì giữ nguyên h00 / xb0, cl = −D nguyên khối.
+   · còn lại: cả phần lệch vào xuất bán; xuất bán âm thì giữ nguyên, cl = −D. */
+function csPhan(S,h00,xb0,l0){
+  const D=_rd(S-h00-xb0),giu={h0:h00,xb:xb0,cl:_rd(-D)};
+  if(Math.abs(D)<5e-4)return{h0:h00,xb:xb0,cl:0};
+  if(l0===1){const h=_rd(h00+D);return h<-5e-4?giu:{h0:Math.max(0,h),xb:xb0,cl:0};}
+  if(l0===0&&D<0){const h=_rd(h00+D);if(h>=-5e-4)return{h0:Math.max(0,h),xb:xb0,cl:0};
+    const x=_rd(xb0+h);return x<-5e-4?giu:{h0:0,xb:Math.max(0,x),cl:0};}
+  const x=_rd(xb0+D);return x<-5e-4?giu:{h0:h00,xb:Math.max(0,x),cl:0};
+}
+function csL0(r,own){   // luật 0đ của dòng: own = 'plant|sloc'; bản chốt cũ không rõ kho thì dòng v0 coi như Beer Plaza (như trước)
+  if(!own)return r.v0?1:null;
+  return xBiaTuoi(r.ten,r.dvt)&&(own in CS_0D)?CS_0D[own]:null;
+}
+function csTinhDong(r,own){   // tính lại h0 / xb / cl của một dòng chốt (dùng lúc áp số SAP và lúc xem trước)
+  if(!r.ok){r.cl=_rd(r.kk-(_rd(r.td+r.nhap+r.dc-r.h0-r.tiec+(r.kh||0))-r.xb));return r;}   // dòng giữ: chỉ chênh lệch đổi (kh = cột khác của file: xả vòi, bia lên cáp…)
+  const l0=csL0(r,own),h00=r.h00!=null?r.h00:r.h0,xb0=r.xb0!=null?r.xb0:r.xb;
+  const p=csPhan(_rd(r.td+r.nhap+r.dc-r.tiec+(r.kh||0)-r.kk),h00,xb0,l0);
+  r.h0=p.h0;r.xb=p.xb;r.cl=p.cl;
+  if(l0!=null){r.h00=h00;if(Math.abs(p.h0-h00)>5e-4)r.v0=true;}
   return r;
 }
 function csTinh(k,ds){
@@ -13607,12 +13625,13 @@ function csTinh(k,ds){
     if(kl.pl==='dieu_chuyen'){(kl.dcZ55||[]).forEach(x=>{if(String(x.code)!==String(d.code))return;const s=n(x.sl);if(x.tu===own)r.z-=s;if(x.den===own)r.z+=s;});
       if(r.z){r.dc=_rd(r.dc+r.z);r.cl=_rd(r.cl-r.z);loai='z55';}}
     if(kl.pl==='tiec'&&r.cl<0){r.tiec=_rd(-r.cl);r.cl=0;loai='tiec';}
-    const l0=xBiaTuoi(d.ten,d.dvt)?CS_0D[own]:null,h=_rd(r.h0-r.cl);
-    if(Math.abs(r.cl)>=5e-4&&(l0===1||(l0===0&&r.cl>0&&h>=-5e-4))){
-      if(h>=-5e-4){r.h00=r.h0;r.h0=Math.max(0,h);r.cl=0;r.ok=true;r.v0=true;loai=loai?loai+'+h0':'h0';}else loai=loai?loai+'+am':'am';}
-    else if(Math.abs(r.cl)>=5e-4){const xb=_rd(r.xb-r.cl);
-      if(xb>=-5e-4){r.xb=Math.max(0,xb);r.cl=0;r.ok=true;loai=loai?loai+'+xb':'xb';}else loai=loai?loai+'+am':'am';}
-    else{r.ok=true;if(l0===1){r.h00=r.h0;r.v0=true;}}   // Beer Plaza: SAP đổi về sau cũng chỉnh ở 0đ, bán thường giữ nguyên
+    const l0=csL0(r,own),them=x=>{loai=loai?loai+'+'+x:x;};
+    if(Math.abs(r.cl)>=5e-4){const p=csPhan(_rd(r.td+r.nhap+r.dc-r.tiec+r.kh-r.kk),r.h0,r.xb,l0);   // cùng hàm với lúc áp số SAP
+      if(Math.abs(p.cl)>=5e-4)them('am');
+      else{const c0=Math.abs(p.h0-r.h0)>5e-4,cx=Math.abs(p.xb-r.xb)>5e-4;r.ok=true;
+        if(l0!=null){r.h00=r.h0;if(c0||l0===1)r.v0=true;}
+        r.h0=p.h0;r.xb=p.xb;r.cl=0;them(c0&&cx?'h0+xb':c0?'h0':'xb');}}
+    else{r.ok=true;if(l0!=null){r.h00=r.h0;if(l0===1)r.v0=true;}}   // bia 3 kho: giữ h00 để SAP đổi về sau tính đúng luật 0đ; Beer Plaza bán thường giữ nguyên
     r.loai=loai||'khop';out.push(r);});
   return out;
 }
@@ -13702,25 +13721,24 @@ async function csChot(khos,btn){
 function csSoSanh(c,sapKho,z55Post){
   const m={};(c.dong||[]).forEach(r=>m[r.code]=r);
   // Chỉ so mã CÓ trong bản chốt (mã lệch lúc đổ). Mã khớp lúc đổ không có trong bản chốt — Bước 7 so tồn cuối SAP với kiểm kê của mọi mã (Khoa 15/12/2026).
-  const lech=[],codes=Object.keys(m);
-  codes.forEach(code=>{const r=m[code],s=(sapKho||{})[code];
+  const lech=[],codes=Object.keys(m),apM={};
+  csApSap(c,sapKho,z55Post).forEach(r=>apM[r.code]=r);   // xem trước chạy đúng hàm áp thật trên bản sao → số xem trước == số áp (PHIEU-20261223-13B)
+  codes.forEach(code=>{const r=m[code],s=(sapKho||{})[code],p=apM[code];
     const zBu=!z55Post?r.z:0;
     const sDau=s?s.dau:0,sTruoc=_rd((s?s.cuoi:0)+zBu),cDau=r.td,cTruoc=_rd(r.td+r.nhap+r.dc);   // tồn trước xuất bán = SAP cuối (Z57 chưa post)
     const dDau=_rd(sDau-cDau),dTruoc=_rd(sTruoc-cTruoc);
     if(Math.abs(dDau)<5e-4&&Math.abs(dTruoc)<5e-4)return;
-    let hq='';
-    if(r.ok&&r.v0)hq=L('Hàng 0đ')+' '+fmtSL(r.h0)+' → '+fmtSL(Math.max(0,_rd(r.h0+dTruoc)));
-    else if(r.ok)hq=L('Xuất bán')+' '+fmtSL(r.xb)+' → '+fmtSL(Math.max(0,_rd(r.xb+dTruoc)));
-    else hq=L('Chênh lệch')+' '+fmtSL(r.cl)+' → '+fmtSL(_rd(r.cl-dTruoc));
-    lech.push({code,ten:r.ten||(s&&s.ten)||'',dvt:r.dvt||(s&&s.dvt)||'',cDau,sDau,cTruoc,sTruoc,dTruoc,hq});});
+    const doi=(t,a,b2)=>Math.abs(a-b2)>5e-4?L(t)+' '+fmtSL(a)+' → '+fmtSL(b2):'',
+      hq=[doi('Hàng 0đ',r.h0,p.h0),doi('Xuất bán',r.xb,p.xb),Math.abs(p.cl)>5e-4||Math.abs(r.cl-p.cl)>5e-4?L('Chênh lệch')+' '+fmtSL(r.cl)+' → '+fmtSL(p.cl):''].filter(Boolean).join(' · ')||L('Không đổi');
+    lech.push({code,ten:r.ten||(s&&s.ten)||'',dvt:r.dvt||(s&&s.dvt)||'',cDau,sDau,cTruoc,sTruoc,dTruoc,hq,sau:{h0:p.h0,xb:p.xb,cl:p.cl}});});
   return lech.sort((a,b)=>Math.abs(b.dTruoc)-Math.abs(a.dTruoc));
 }
 function csApSap(c,sapKho,z55Post){
-  const dong=(c.dong||[]).map(r=>Object.assign({},r));
+  const dong=(c.dong||[]).map(r=>Object.assign({},r)),own=c.plant_code&&c.sloc_code?String(c.plant_code)+'|'+String(c.sloc_code):null;   // kho lấy từ bản chốt để tra CS_0D, không thêm trường vào dong
   dong.forEach(r=>{const s=(sapKho||{})[r.code]||{dau:0,nhap:0,cuoi:0},zBu=z55Post?0:r.z,cu=[r.td,r.nhap,r.dc];
-    r.td=_rd(s.dau);r.nhap=_rd(s.nhap);r.dc=_rd(s.cuoi-s.dau-s.nhap+zBu);csTinhDong(r);
+    r.td=_rd(s.dau);r.nhap=_rd(s.nhap);r.dc=_rd(s.cuoi-s.dau-s.nhap+zBu);csTinhDong(r,own);
     const ap=[r.td,r.nhap,r.dc].map((x,i)=>_rd(x-cu[i]+((r.ap||[])[i]||0)));if(ap.some(x=>x))r.ap=ap;else delete r.ap;   // phần SAP đổi so với lúc chốt — file chốt cuối cộng vào đúng cột
-    if(r.ok&&Math.abs(r.cl)>5e-4&&!/am/.test(r.loai))r.loai=r.loai+'+am';});
+    if(r.ok){r.loai=String(r.loai||'').replace(/\+am$/,'');if(Math.abs(r.cl)>5e-4)r.loai=r.loai+'+am';}});   // áp lại / SAP quay về số cũ thì nhãn cũng về như cũ
   return dong;
 }
 function mb5bThe(b,ky,khos){
