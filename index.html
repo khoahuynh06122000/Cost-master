@@ -13609,7 +13609,7 @@ function csTinh(k,ds){
       if(h>=-5e-4){r.h00=r.h0;r.h0=Math.max(0,h);r.cl=0;r.ok=true;r.v0=true;loai=loai?loai+'+h0':'h0';}else loai=loai?loai+'+am':'am';}
     else if(Math.abs(r.cl)>=5e-4){const xb=_rd(r.xb-r.cl);
       if(xb>=-5e-4){r.xb=Math.max(0,xb);r.cl=0;r.ok=true;loai=loai?loai+'+xb':'xb';}else loai=loai?loai+'+am':'am';}
-    else{r.ok=true;}
+    else{r.ok=true;if(l0===1){r.h00=r.h0;r.v0=true;}}   // Beer Plaza: SAP đổi về sau cũng chỉnh ở 0đ, bán thường giữ nguyên
     r.loai=loai||'khop';out.push(r);});
   return out;
 }

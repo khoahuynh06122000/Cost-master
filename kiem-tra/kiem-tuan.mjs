@@ -526,6 +526,8 @@ function kiemChotBia() {
     const d1 = X.t({ plant: '1035', sloc: '2007' }, [d(30)]), d2 = X.ap({ dong: d1 }, { 1: { dau: 1000, nhap: 50, cuoi: 1050 } }, true);
     if (F.b({ dong: d1 }) === F.b({ dong: d2 })) sai.push('áp số SAP đổi hàng 0đ mà file chốt cuối không báo cũ');
     if (JSON.stringify(d2[0].ap) !== '[0,50,0]') sai.push('áp số SAP không ghi phần nhập đổi cho file chốt cuối');
+    const z = X.ap({ dong: X.t({ plant: '1035', sloc: '2007' }, [d(-30, { pl: 'dieu_chuyen', dcZ55: [{ code: '1', tu: B, den: '3|4', sl: 30 }] })]) }, { 1: { dau: 1000, nhap: 5, cuoi: 975 } }, true)[0];
+    if ([z.xb, z.h0, z.cl].join('/') !== '100/705/0') sai.push('Beer Plaza đi hết Z55 rồi SAP thêm 5 phải vào 0đ (ra ' + [z.xb, z.h0, z.cl].join('/') + ')');
     if (ap(-900) !== '100/700/930') sai.push('áp số SAP làm 0đ âm thì phải giữ chênh lệch (ra ' + ap(-900) + ')');
   } catch (e) { sai.push('không chạy được: ' + e.message); }
   if (sai.length) ghi('Lỗi đã biết', 'do', 'TÁI PHÁT: chốt số bia tươi sai cột: ' + sai.join('; '));
