@@ -522,6 +522,10 @@ function kiemChotBia() {
       ['điều chuyển một phần', c(B, d(-30, { pl: 'dieu_chuyen', dcZ55: [{ code: '1', tu: B, den: '3|4', sl: 10 }] })), '100/720/0']]) if (ra !== mong) sai.push(t + ' (ra ' + ra + ', đúng ' + mong + ')');
     const ap = (nhap) => { const r = X.ap({ dong: X.t({ plant: '1035', sloc: '2007' }, [d(30)]) }, { 1: { dau: 1000, nhap, cuoi: 1000 + nhap } }, true)[0]; return [r.xb, r.h0, r.cl].join('/'); };
     if (ap(50) !== '100/720/0') sai.push('áp số SAP: SAP thêm 50 phải vào 0đ (ra ' + ap(50) + ')');
+    const F = vm.createContext({ nkHash: x => x }); vm.runInContext(lay('function ctBam(') + ';globalThis.b=ctBam', F);
+    const d1 = X.t({ plant: '1035', sloc: '2007' }, [d(30)]), d2 = X.ap({ dong: d1 }, { 1: { dau: 1000, nhap: 50, cuoi: 1050 } }, true);
+    if (F.b({ dong: d1 }) === F.b({ dong: d2 })) sai.push('áp số SAP đổi hàng 0đ mà file chốt cuối không báo cũ');
+    if (JSON.stringify(d2[0].ap) !== '[0,50,0]') sai.push('áp số SAP không ghi phần nhập đổi cho file chốt cuối');
     if (ap(-900) !== '100/700/930') sai.push('áp số SAP làm 0đ âm thì phải giữ chênh lệch (ra ' + ap(-900) + ')');
   } catch (e) { sai.push('không chạy được: ' + e.message); }
   if (sai.length) ghi('Lỗi đã biết', 'do', 'TÁI PHÁT: chốt số bia tươi sai cột: ' + sai.join('; '));
