@@ -440,17 +440,58 @@ async function kiem0d() {
   const html = HTML.replace(/\r\n/g, '\n'), sai = [];
   const cat = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); if (i < 0 || j < 0) throw new Error('không thấy ' + a); return html.slice(i, j); };
   try {
-    const X = new Function(`let kho0d={},file0d={},vai=false,session={};const hop=[],k0dOK=true,isViewer=()=>vai,L=x=>x,errBox=t=>hop.push(t),fmtSL=x=>String(x);
-      ${cat('function k0dCan(', "/* Mẫu tên sheet: '{M}'")}
-      return {hop,chan:(mau,f,v)=>{vai=!!v;kho0d={'1|2':{bat:true,mau}};file0d=f?{'12|1|2':f}:{};return kkChan0d('1','2','12');}};`)();
+    const X = new Function(`let kho0d={},file0d={},vai=false,session={},mangOK=false,clKho=[],may={},trut=false;const ls={},hop=[],k0dOK=true,F0D_COT='',clThu=()=>false,f0dDuocMien=()=>false,k0dMap=x=>x,f0dMap=x=>x,escHtml=x=>x,isViewer=()=>vai,f0dDocCua=()=>null,localStorage={getItem:k=>ls[k]||null,setItem:(k,v)=>{ls[k]=v}},
+      sb={from:t=>{const q={select:()=>q,eq:()=>q,then:r=>r(trut?{error:{}}:{data:may[t]||[]})};return q;}},L=x=>x,errBox=t=>hop.push(t),fmtSL=x=>String(x);
+      ${cat('function k0dNho(', "/* Mẫu tên sheet: '{M}'")}
+      return {hop,chan:(mau,f,v)=>{vai=!!v;kho0d={'1|2':{bat:true,mau}};file0d=f?{'12|1|2':f}:{};return kkChan0d('1','2','12');},
+        ngoaiTuyen:(kho,file)=>{vai=false;mangOK=false;kho0d=kho;file0d=file;k0dNho();kho0d={};file0d={};k0dNapNho();return kkChan0d('1','2','12');},
+        hoi:async(kho,m,tr)=>{vai=false;mangOK=true;trut=!!tr;kho0d=kho;file0d={};may=m;hop.length=0;let lai=0;kkChan0d('1','2','12',()=>{lai++;});await new Promise(r=>setTimeout(r,0));return lai+'|'+hop.length;},
+        dan:(ds)=>{clKho=ds;vai=false;return f0dGhiDuoc('1','2','12');}};`)();
     const M = 'nhập: Tổng lít bia lên cáp; Tổng lít bia combo 0đ', so = (a, b) => ({ kiem: { so: { 'Tổng lít bia lên cáp': a, 'Tổng lít bia combo 0đ': b } } });
     [['ghi số, chưa ghi gì', M, null, true], ['ghi số, thiếu một ô', M, so(5), true], ['ghi số, đủ hai ô', M, so(5, 7), false], ['ghi số, ô kia ghi rõ 0', M, so(5, 0), false], ['ghi số, số âm', M, so(5, -1), true], ['ghi số mà chỉ có file', M, { coFile: true }, true],
       ['nạp file, chưa có', 'tháng {M}', null, true], ['nạp file, đã có', 'tháng {M}', { coFile: true }, false], ['nạp file mà chỉ ghi số', '', so(5, 7), true], ['được miễn', M, { mien: true }, false]]
       .forEach(([t, mau, f, c]) => { if (X.chan(mau, f) !== c) sai.push(t + ' phải ' + (c ? 'chặn' : 'cho gửi')); });
     if (X.chan(M, null, true)) sai.push('kế toán gửi thay không bị chặn');
+    const K = { '1|2': { bat: true, mau: M } }, D = { id: '12|1|2', ...so(5, 7) };
+    if (X.ngoaiTuyen(K, {}) !== true || X.ngoaiTuyen(K, { '12|1|2': D }) !== false) sai.push('mở app lúc mất sóng phải giữ đúng luật 0đ');
+    for (const [t, kho, m, tr, dung] of [['máy khác vừa ghi đủ: tự gửi tiếp', K, { kho_0d: [K['1|2']], file_0d: [D] }, 0, '1|0'], ['thiếu thật: báo 1 lần', K, { kho_0d: [K['1|2']] }, 0, '0|1'],
+      ['chưa biết danh sách, kho không bắt buộc: gửi tiếp', {}, {}, 0, '1|0'], ['chưa biết danh sách mà hỏi trượt: không cho lọt', {}, {}, 1, '0|1']])
+      { const r = await X.hoi(kho, m, tr); if (r !== dung) sai.push(t + ' (ra ' + r + ')'); }
+    if (!X.dan([]) || X.dan([{ period: '12', plant: '1', sloc: '2' }])) sai.push('bộ phận sửa số 0đ được tới khi đổ chênh lệch, không hơn');
   } catch (e) { sai.push('không chạy được: ' + e.message); }
   if ((html.match(/&&kkChan0d\(/g) || []).length < 2) sai.push('có đường gửi kiểm kê không qua luật 0đ');
-  if (!/else if\(!Object\.keys\(kho0d\)\.length\)\{try\{kho0d=JSON\.parse\(localStorage[^\n]*?k0dOK=Object/.test(html)) sai.push('danh sách kho 0đ tải trượt mà không dùng bản đã nhớ trên máy');
+  if (!/else k0dNapNho\(\);/.test(html) || !/k0dNapNho\(\);[^\n]*\n  dangNgoaiTuyen=true/.test(html)) sai.push('tải trượt / mở lúc mất sóng mà không dùng bản luật 0đ đã nhớ trên máy');
+  if (!/const LOI_KHONG_GHI=[^\n]*Chưa ghi số hàng 0đ/.test(html)) sai.push('hộp nhắc ghi số 0đ bị ghi thành lỗi app');
+  try {   // TÁI PHÁT 23/12/2026: mở app lúc mất sóng không được nhảy về kỳ cũ đã duyệt
+    const kho = {}, Y = new Function('localStorage', `let session={wh:[{plant:'1',sloc:'2'}]},countLists={'1|2|2026-10':{items:{}},'1|2|2026-11':{items:{}},'1|2|2026-09':{items:{}}},openingStock={},plantMaterials={},submissions=[],closings=[];const DATA={materials:[]},SNAP_LS='s',console={warn(){}},curPeriod=()=>'2026-12',kyTruoc=()=>'2026-11',periodLocked=(p,s,k)=>k!=='2026-09';
+      ${cat('function snapSave(', '\nfunction ')};snapSave();`);
+    Y({ setItem: (k, v) => { kho[k] = v; } });
+    if (Object.keys(JSON.parse(kho.s).countLists).join() !== '1|2|2026-11,1|2|2026-09') sai.push('bản nhớ lúc mất sóng giữ sổ mở của kỳ đã duyệt → kho đếm vào kỳ cũ');
+  } catch (e) { sai.push('snapSave: ' + e.message); }
+  /* Khoa 23/12/2026: file 0đ hay gộp nhiều tháng / nhiều năm — chỉ được lấy đúng sheet của kỳ, không bao giờ lấy tạm sheet khác */
+  try {
+    const c = { window: {}, setTimeout, console }; vm.createContext(c);
+    vm.runInContext([...HTML.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)].map(x => x[1]).find(b => /sheet_to_json/.test(b) && b.length > 3e5 && !/const APP_VER/.test(b)), c);
+    vm.runInContext(cat('function vnNorm(', '/* Chống chèn HTML') + ';let truoc=null;const L=x=>x,escHtml=x=>x,fmtSL=String,_rd=x=>Math.round((Number(x)||0)*1000)/1000,kyTruoc=()=>"2026-11",periodVN=x=>x,f0dCua=()=>truoc;'
+      + cat('const F0D_DOC=', '/* Bảng số cho bộ phận xem') + ';this.X=XLSX;this.doc=f0dDoc;this.dat=x=>{truoc=x};', c);
+    const X = c.X, ng = [...Array(20)].map((_, i) => String(i + 1)), dau = ['STT', 'MÃ HÀNG', 'TÊN HÀNG HOÁ', 'ĐƠN VỊ', 'ĐƠN GIÁ'];
+    const bang = (n, cuoi) => [['BẢNG THEO DÕI'], [...dau, ...ng, cuoi], [1, '10168107', 'BIA GOLDEN BRIDGE', 'Lit', 9, ...ng.map(() => n), n * 20], [2, null, 'BIA TIME GATE', 'Lit', 9, ...ng.map(() => 1), 20], ['Thành tiền', null, null, null, null, 99999]];
+    const wb = (ds, an) => { const w = X.utils.book_new(); ds.forEach(([t, r]) => X.utils.book_append_sheet(w, X.utils.aoa_to_sheet(r), t)); w.Workbook = { Sheets: ds.map(([t]) => ({ name: t, Hidden: (an || []).includes(t) ? 1 : 0 })) }; return X.read(X.write(w, { type: 'array', bookType: 'xlsx' }), { type: 'array' }); };
+    const bo = (t, n) => [['KHÁCH LÊN CÁP ' + t, bang(n, 'TỔNG')], ['CB KÈM BIA ' + t, bang(n + 1, 'TỔNG')], ['XẢ VÒI ' + t, bang(n + 2, 'TỔNG')]];
+    const tong = r => r.loi ? 'LỖI' : r.dong.map(x => x.cot[0] + x.ma.slice(-3) + '=' + x.sl).join(',');
+    const d19 = (w) => tong(c.doc(w, '2329', '1000', '2026-12')), dung = 'K107=140,K490=20,C107=160,C490=20,X107=180,X490=20';
+    const mua = (t, n) => [t, [...bang(n, null).slice(0, 4), [], [...dau, 'Tồn đầu', 'Nhập', 'Xuất', 'Tồn cuối', 'Tồn đầu', 'Nhập', 'Xuất', 'Tồn cuối'], [1, 10079504, 'Giấy ăn', 'Gói', 9, 500, 440, n, 1, 2, 3, n, 4]]];
+    const d4 = w => tong(c.doc(w, '2228', '2001', '2026-12'));
+    for (const [t, ra, mong] of [
+      ['1901 gộp T10+T11+T12: đúng số T12', d19(wb([...bo('THÁNG 10', 1), ...bo('THÁNG 11', 3), ...bo('THÁNG 12', 7)])), dung],
+      ['1901 chỉ có T11', d19(wb(bo('THÁNG 11', 3))), 'LỖI'], ['1901 T12 năm ngoái', d19(wb(bo('THÁNG 12.2025', 3))), 'LỖI'], ['1901 có T1 và T2, không có T12', d19(wb([...bo('THÁNG 1', 3), ...bo('T2', 5)])), 'LỖI'],
+      ['1901 hai sheet cùng T12', d19(wb([...bo('THÁNG 12', 7), ['KHÁCH LÊN CÁP T12 (2)', bang(9, 'TỔNG')]])), 'LỖI'], ['1901 sheet T12 đang ẩn', d19(wb([...bo('THÁNG 12', 7), ...bo('THÁNG 11', 3)], ['XẢ VÒI THÁNG 12'])), 'LỖI'],
+      ['1901 đổi tên T11 thành T12 mà quên thay số', d19(wb([...bo('THÁNG 11', 7), ...bo('THÁNG 12', 7)])), 'LỖI'],
+      ['Bốn Mùa nhiều năm: đúng 12.2026', d4(wb([mua('Tháng 12.2025', 2), mua('Tháng 11.2026', 3), mua('tháng 12 2026', 5)])), 'N107=100,N=20,V504=10'],
+      ['Bốn Mùa không ghi năm', d4(wb([mua('Tháng 12', 5)])), 'LỖI'], ['Bốn Mùa chỉ có 12.2025', d4(wb([mua('Tháng 12.2025', 5)])), 'LỖI']]) if (ra !== mong) sai.push(t + ' (ra ' + ra + ')');
+    c.dat({ kiem: { dong: c.doc(wb(bo('THÁNG 12', 7)), '2329', '1000', '2026-12').dong } });
+    if (d19(wb(bo('THÁNG 12', 7))) !== 'LỖI') sai.push('số giống hệt kỳ trước phải chặn');
+  } catch (e) { sai.push('đọc file 0đ: ' + e.message); }
   if (sai.length) ghi('Lỗi đã biết', 'do', 'Luật hàng 0đ sai: ' + sai.join('; '));
 }
 

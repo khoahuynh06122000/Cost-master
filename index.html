@@ -3972,6 +3972,7 @@ function snapDung(o){
   if(typeof countZones!=='undefined')countZones=o.countZones||{};
   transfers=[];receipts=[];trReqs=[];shifts=[];spotChecks=[];notifications=[];profiles=[];auditLog=[];
   (o.mats||[]).forEach(m=>{if(!masterByCode[m.code]){masterByCode[m.code]=m;DATA.materials.push(m);}});
+  k0dNapNho();   // mở app lúc mất sóng vẫn phải giữ luật hàng 0đ
   dangNgoaiTuyen=true;mangOK=false;
 }
 
@@ -5995,11 +5996,12 @@ async function dbLoadAll(){
     }catch(e){console.warn('xu_ly_lech',e&&e.message);}
     try{const k0=await _pK0;
       if(thieuBang(k0))k0dOK=false;
-      else if(tot(k0,'kho_0d')){k0dOK=true;kho0d={};(k0.data||[]).forEach(r=>{kho0d[r.plant_code+'|'+r.sloc_code]=k0dMap(r);});try{localStorage.setItem('kk_kho0d_v1',JSON.stringify(kho0d));}catch(e){}}
-      else if(!Object.keys(kho0d).length){try{kho0d=JSON.parse(localStorage.getItem('kk_kho0d_v1')||'{}')||{};k0dOK=Object.keys(kho0d).length>0;}catch(e){}}   // tải trượt mà để trống thì kho bắt buộc 0đ lại gửi được
+      else if(tot(k0,'kho_0d')){k0dOK=true;kho0d={};(k0.data||[]).forEach(r=>{kho0d[r.plant_code+'|'+r.sloc_code]=k0dMap(r);});}
+      else k0dNapNho();   // tải trượt mà để trống thì kho bắt buộc 0đ lại gửi được
       const f0=await _pF0;
       if(thieuBang(f0))k0dOK=false;
-      else if(tot(f0,'file_0d')){file0d={};(f0.data||[]).forEach(r=>{file0d[r.id]=f0dMap(r);});_f0Moc=_mocMax(f0.data,_f0Moc);}
+      else if(tot(f0,'file_0d')){file0d={};(f0.data||[]).forEach(r=>{file0d[r.id]=f0dMap(r);});_f0Moc=_mocMax(f0.data,_f0Moc);if(!k0.error)k0dNho();}
+      else k0dNapNho();
       const ck=await _pCk;
       if(thieuBang(ck)){clOK=false;clKho=[];}
       else if(tot(ck,'cl_kho')){clOK=true;clKho=(ck.data||[]).map(clkMap);_clMoc=_mocMax(ck.data,_clMoc);_clCache={};}
@@ -11956,6 +11958,11 @@ function clkMap(r){return {id:r.id,period:r.period,plant:r.plant_code,sloc:r.slo
   dayT:+new Date(r.day_at||0),guiT:+new Date(r.gui_at||0)};}
 const F0D_COT='id,period,plant_code,sloc_code,ten_file,kich_thuoc,kiem_tra,nop_by,nop_at,mien,mien_by,mien_ly_do,mien_at,updated_at';
 const CLK_COT='id,period,plant_code,sloc_code,trang_thai,han,so_dong,nguon,day_by,day_at,gui_by,gui_at,updated_at';
+/* Nhớ trên máy: kho nào bắt buộc 0đ + kho nào đã nạp / đã ghi. Tải trượt hoặc mở app lúc mất sóng thì dùng bản này,
+   không được coi như "không kho nào bắt buộc" (23/12/2026). */
+function k0dNho(){try{localStorage.setItem('kk_kho0d_v2',JSON.stringify({kho:kho0d,file:file0d}));}catch(e){}}
+function k0dNapNho(){try{const o=JSON.parse(localStorage.getItem('kk_kho0d_v2')||'null');if(!o)return;
+  if(!Object.keys(kho0d).length)kho0d=o.kho||{};Object.keys(o.file||{}).forEach(i=>{if(!file0d[i])file0d[i]=o.file[i];});}catch(e){}}
 function k0dCan(p,s){const k=kho0d[p+'|'+s];return !!(k0dOK&&k&&k.bat);}
 function f0dCua(p,s,per){return file0d[per+'|'+p+'|'+s]||null;}
 /* Kho không có file mà phải GHI SỐ (Lễ Hội Bia: tổng lít bia lên cáp + tổng lít bia combo 0đ xuất về bếp — Khoa 23/12/2026):
@@ -12032,7 +12039,7 @@ async function f0dNap(p,s,per,file,btn){
       :L('Hệ thống chưa nhận file. Thử lại sau ít phút hoặc liên hệ kế toán.')],m);
     return;
   }
-  file0d[row.id]=f0dMap(res.data[0]);
+  file0d[row.id]=f0dMap(res.data[0]);k0dNho();
   log('Nạp file hàng 0đ',whName(p,s)+' · kỳ '+periodVN(per)+' · '+file.name);
   toast(L('Đã nạp file hàng 0đ — giờ gửi được số kiểm kê'));
   renderView();
@@ -12049,7 +12056,7 @@ async function f0dLuuSo(p,s,per,nhap,btn){
   let res;try{res=await sb.from('file_0d').upsert([row],{onConflict:'id'}).select(F0D_COT);}catch(e){res={error:e};}
   finally{if(btn)btn.disabled=false;}
   if(res.error||!(res.data||[]).length){errBox('Chưa lưu được',[L('Hệ thống chưa nhận. Thử lại sau ít phút.')],String((res.error&&res.error.message)||''));return;}
-  file0d[row.id]=f0dMap(res.data[0]);delete _f0dNhap[row.id];
+  file0d[row.id]=f0dMap(res.data[0]);delete _f0dNhap[row.id];k0dNho();
   log('Ghi số hàng 0đ',whName(p,s)+' · kỳ '+periodVN(per)+' · '+f0dSoVN(p,s,per));
   toast(L('Đã lưu số hàng 0đ — giờ gửi được số kiểm kê'));renderView();
 }
@@ -12070,7 +12077,7 @@ async function f0dMien(p,s,per,bat){
   const row={id:per+'|'+p+'|'+s,period:per,plant_code:p,sloc_code:s,mien:!!bat,mien_by:bat?session.name:null,mien_ly_do:bat?(ly||null):null,mien_at:bat?now:null,updated_at:now};
   let res;try{res=await sb.from('file_0d').upsert([row],{onConflict:'id'}).select(F0D_COT);}catch(e){res={error:e};}
   if(res.error||!(res.data||[]).length){errBox('Chưa lưu được',[L('Hệ thống chưa nhận. Thử lại sau ít phút.')],String((res.error&&res.error.message)||''));return;}
-  file0d[row.id]=f0dMap(res.data[0]);
+  file0d[row.id]=f0dMap(res.data[0]);k0dNho();
   log(bat?'Miễn file hàng 0đ':'Bỏ miễn file hàng 0đ',whName(p,s)+' · kỳ '+periodVN(per)+(ly?' · '+ly:''));
   toast(bat?L('Kho này gửi được kiểm kê không cần file 0đ'):L('Đã bỏ miễn'));renderView();
 }
@@ -12192,7 +12199,7 @@ async function clF0DongBo(){
     if(k0dOK){const tu=kyTruoc(kyTruoc(curPeriod()));
       let q=sb.from('file_0d').select(F0D_COT).gte('period',tu);if(_f0Moc)q=q.gt('updated_at',_f0Moc);
       const r=await q;
-      if(!r.error&&(r.data||[]).length){r.data.forEach(x=>{file0d[x.id]=f0dMap(x);});_f0Moc=_mocMax(r.data,_f0Moc);doi=true;}}
+      if(!r.error&&(r.data||[]).length){r.data.forEach(x=>{file0d[x.id]=f0dMap(x);});_f0Moc=_mocMax(r.data,_f0Moc);k0dNho();doi=true;}}
   }catch(e){console.warn('cl/0d dong bo',e&&e.message);}
   finally{_clDbChay=false;}
   if(doi){try{renderNav();}catch(e){}
