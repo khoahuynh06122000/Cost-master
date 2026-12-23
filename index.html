@@ -12072,7 +12072,8 @@ function f0dTimSheet(wb,tu,per,nam){
   const y=String(per).slice(0,4),m=Number(String(per).slice(5)),an=((wb.Workbook||{}).Sheets)||[],t0=vnNorm(tu);
   return (wb.SheetNames||[]).filter((n,i)=>{if((an[i]||{}).Hidden)return false;
     const t=vnNorm(n),na=/20\d\d(?!\d)/.exec(t),th=/(?:thang|t)[.\-_]?0?(\d{1,2})(?!\d)/.exec(na?t.slice(0,na.index)+' '+t.slice(na.index+4):t);   // "tháng 12 2026" cũng đọc được
-    return t.includes(t0)&&!!th&&Number(th[1])===m&&(na?na[0]===y:!nam);});
+    const n2=na?null:/(?:thang|t)[.\-_]?0?\d{1,2}[.\-_/](\d{2})(?!\d)/.exec(t);   // "T.12.25" = tháng 12 năm 2025
+    return t.includes(t0)&&!!th&&Number(th[1])===m&&(na?na[0]===y:n2?n2[1]===y.slice(2):!nam);});
 }
 function f0dNgayO(x){if(typeof x==='number'&&x>40000&&x<60000)return new Date(Math.round((x-25569)*864e5)).toISOString().slice(0,10);
   const m=/^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s*$/.exec(String(x==null?'':x));return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):null;}
