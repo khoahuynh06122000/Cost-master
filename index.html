@@ -3935,6 +3935,8 @@ function snapSave(){
     const cuaMinh=k=>khoa.some(x=>k===x||k.indexOf(x+'|')===0);
     const loc=o=>{const r={};Object.keys(o||{}).forEach(k=>{if(cuaMinh(k))r[k]=o[k];});return r;};
     const cl=loc(countLists),op=loc(openingStock);
+    /* Phiếu chỉ nhớ 2 kỳ gần nhất → sổ mở của kỳ cũ ĐÃ DUYỆT phải bỏ theo, không thì lúc mất sóng nó thành "đang mở" và kho đếm vào kỳ cũ (23/12/2026) */
+    Object.keys(cl).forEach(k=>{const a=k.split('|');if(a[2]&&a[2]<truoc&&periodLocked(a[0],a[1],a[2]))delete cl[k];});
     // Gom đúng những mã màn đếm cần đọc tên
     const can=new Set();
     Object.values(cl).forEach(x=>Object.keys(x.items||{}).forEach(c=>can.add(c)));
