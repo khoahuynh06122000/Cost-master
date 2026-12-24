@@ -524,11 +524,12 @@ function kiemMotDuong() {
   try {
     const X = vm.createContext({ toast() {}, log() {}, periodVN: x => x, L: x => x });
     vm.runInContext('var xuat=null;let trReqs=[],transfers=[];const HEADER_SAP=[[]];const sapTransferRow=t=>[t.id];const XLSX={utils:{aoa_to_sheet:a=>a,book_new:()=>({}),book_append_sheet(w,s){w.s=s;}},writeFile(w){xuat=w.s.length-1;}};' +
-      ['const KY_NGAY_CHOT=', 'const KY_MOC_YMD=', 'function _p2(', 'function _isoNgay(', 'function kyCuaYmd(', 'function periodOfDate(', 'function ngayLapPhieu(', 'function kyPhieuDC(', 'function dcLaDongSoCua(', 'function dcBoSungKy(', 'function dcDuongSap(', 'function exportTransfersSAP('].map(lay).join('\n'), X);
-    const r = vm.runInContext(`trReqs=[{id:'DC-1',status:'Đã duyệt',period:'2026-12',fromPlant:'1',fromSloc:'2',toPlant:'3',toSloc:'4',rejectNote:'Quá hạn · Bổ sung sau giải trình kỳ 2026-12',items:{9:{qtyOk:3},8:{qtyOk:0}}},{id:'DC-2',status:'Đã duyệt',period:'2026-12',fromPlant:'1',fromSloc:'2',toPlant:'5',toSloc:'6',rejectNote:'',items:{9:{qtyOk:3}}}];
-      transfers=[{id:1,period:'2026-12',reason:'xin · DC-1'},{id:2,period:'2026-12',reason:'xin · DC-2'}];exportTransfersSAP('2026-12');
+      ['const KY_NGAY_CHOT=', 'const KY_MOC_YMD=', 'function _p2(', 'function _isoNgay(', 'function kyCuaYmd(', 'function periodOfDate(', 'function ngayLapPhieu(', 'function kyPhieuDC(', 'function dcLaDongSoCua(', 'function dcBoSungKy(', 'const DC_HT_TAG=', 'function dcDaHT(', 'function dcDuongSap(', 'function exportTransfersSAP('].map(lay).join('\n'), X);
+    const r = vm.runInContext(`trReqs=[{id:'DC-1',status:'Đã duyệt',period:'2026-12',fromPlant:'1',fromSloc:'2',toPlant:'3',toSloc:'4',rejectNote:'Quá hạn · Bổ sung sau giải trình kỳ 2026-12',items:{9:{qtyOk:3},8:{qtyOk:0}}},{id:'DC-2',status:'Đã duyệt',period:'2026-12',fromPlant:'1',fromSloc:'2',toPlant:'5',toSloc:'6',rejectNote:'',items:{9:{qtyOk:3}}},{id:'DC-3',status:'Đã duyệt',period:'2026-12',fromPlant:'7',fromSloc:'8',toPlant:'5',toSloc:'6',rejectNote:'Đã hạch toán SAP (Agent 24/12 18:05 · CT 4901000001)',items:{9:{qtyOk:3}}}];
+      transfers=[{id:1,period:'2026-12',reason:'xin · DC-1'},{id:2,period:'2026-12',reason:'xin · DC-2'},{id:3,period:'2026-12',reason:'xin · DC-3'}];exportTransfersSAP('2026-12');
       const d=(den,code)=>{const z=dcDuongSap({tu:'1|2',den,code},'2026-12');return z.bs.length+'/'+z.app.length;};[xuat,d('3|4','9'),d('3|4','8'),d('5|6','9')].join()`, X);
-    if (r !== '1,1/0,0/0,0/1') sai.push('dòng của phiếu bổ sung có thể lên SAP hai lần (' + r + ')');
+    if (r !== '1,1/0,0/0,0/1') sai.push('dòng của phiếu bổ sung hoặc phiếu đã chuyển SAP có thể lên SAP hai lần (' + r + ')');
+    for (const f of ['async function reopenTransferReq(', 'async function deleteTransferReq(', 'async function deleteTransferRow(']) if (!/dcChanSAP\(/.test(lay(f))) sai.push(f.slice(15, -1) + ' không còn chặn phiếu đã lên SAP');
     if (!/if\(d\.bs\.length\)x\.khoa=/.test(lay('async function z55Tai('))) sai.push('file Z55 không còn khóa dòng đã có phiếu bổ sung');
   } catch (e) { sai.push('không chạy được: ' + e.message); }
   if (/sổ theo dõi hàng của kho m/.test(src)) sai.push('còn lời cũ "sổ theo dõi hàng" trong khi app đòi phiếu trên app');
