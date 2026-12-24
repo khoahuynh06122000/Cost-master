@@ -705,10 +705,10 @@ function kiemPhimThat(b, M, app, gon, sai) {
       const m = c.match(/^(menu|man|bam|chi|go|chon|tep|ky|xa) ?([^=|]*)/); if (!m || !man) return xau(i, 'lệnh hỏng ' + c);
       if (m[1] === 'man') return mo(m[2], i);
       if (m[1] === 'xa') return;
-      if (m[1] === 'menu') return M.vo.includes('data-n="' + m[2] + '"') || xau(i, 'menu không có mục ' + m[2]);
+      if (m[1] === 'menu') return (M.vo[man.v || 'nv'] || '').includes((/^sb\w+$/.test(m[2]) ? 'id="' : 'data-n="') + m[2] + '"') || xau(i, 'menu không có mục ' + m[2]);
       const h = man.h + (man.p || ''), v = h.match(new RegExp('<(\\w+)[^>]*data-v="(?:[^"]* )?' + m[2] + '(?: [^"]*)?"[^>]*>([\\s\\S]*?)</\\1>|data-v="(?:[^"]* )?' + m[2] + '(?: [^"]*)?"'));
       if (!v) return xau(i, 'màn không có chỗ ' + m[2]);
-      if (m[1] === 'bam' && v[1] === 'button') { const chu = gon(v[2].replace(/<[^>]+>/g, ' ').replace(/[(\d][\s\S]*$/, '')); if (chu && !app.includes(chu)) xau(i, 'nút không còn trong app: ' + chu); }
+      if (m[1] === 'bam' && v[1] === 'button') { const chu = gon((v[2].split(/<[^>]+>/).map(t => t.replace(/&amp;/g, '&')).find(t => /\p{L}/u.test(t)) || '').replace(/([(\d]|KK-)[\s\S]*$/, ''));   /* dòng chữ đầu của nút; phần sau là chú thích */ if (chu && !app.includes(chu)) xau(i, 'nút không còn trong app: ' + chu); }
     });
   });
 }
@@ -741,6 +741,14 @@ function kiemTroLy() {
     const ngoai = src.replace(js, '').replace(noi, '');
     for (const n of ['Chênh lệch cần giải trình', 'Lưu dòng này', 'Gửi kế toán', 'Thêm lý do cho phần còn lại', 'Giống dòng vừa ghi', 'Phiếu trên app có thể là lý do', 'Dòng chưa xong tiếp theo', 'Chụp ảnh / chọn file', 'Cần bổ sung', 'Gửi bổ sung', 'Cần chứng từ', 'Chưa đủ số lượng', 'Chưa đủ, sẽ bị trả lại', 'Còn dòng ghi dở', 'Xem từng mã trong nhóm', 'Nhầm với mã hàng khác', 'Đủ thông tin'])
       if (!new RegExp(n + '[^\'"`\\n]{0,60}[\'"`](?!\\s*:)').test(ngoai)) sai.push('trên màn không còn chữ "' + n + '"');
+    // TÁI PHÁT 24/12/2026: robot còn dạy "quên PIN thì đăng nhập lại rồi tự đặt mã mới", trong khi app bắt quản trị duyệt trước
+    try {
+      const w = {}; vm.runInNewContext(js, { window: w, document: undefined, console });
+      const hd = JSON.stringify([w.TroLyKienThuc.lay('quen_pin'), w.TroLyBai.find(b => b.id === 'quen_pin')]);
+      if (!/duyệt/.test(hd) || !/anh Khoa/.test(hd)) sai.push('TÁI PHÁT: hướng dẫn quên PIN không nói phải chờ quản trị duyệt');
+      const kho = w.TroLyKienThuc.KHO.map(k => k.id + JSON.stringify([k.dap, k.buoc, k.luu])).join('\n') + JSON.stringify(w.TroLyBai);
+      if (/DC-\d{4}/.test(kho)) sai.push('hướng dẫn dùng mã phiếu kiểu cũ DC-…');
+    } catch (e) { sai.push('không đọc được hướng dẫn quên PIN: ' + e.message); }
     // Video vẽ lại màn app: chữ trên từng nút, câu hỏi trỏ tới đoạn nào, lệnh bấm vào đâu đều phải có thật
     try {
       const w = {}; vm.runInNewContext(js, { window: w, document: undefined, console });
