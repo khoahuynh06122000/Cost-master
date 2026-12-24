@@ -2,7 +2,7 @@
 //
 // Vì sao ở máy chủ: lưu mã băm PIN trên máy người dùng thì ai cầm máy cũng thử hết 1.000.000 tổ hợp offline được.
 // Ở đây máy chủ giữ mã băm (bảng user_pin, RLS bật, KHÔNG policy nào — chỉ khóa service role đọc/ghi được),
-// đếm số lần sai, sai 5 lần thì KHÓA; muốn đặt lại phải vừa đăng nhập bằng MẬT KHẨU (trong 10 phút).
+// đếm số lần sai, sai 5 lần thì KHÓA; muốn đặt lại phải được admin duyệt và vừa đăng nhập bằng MẬT KHẨU (trong 10 phút).
 //
 // RÀ BẢO MẬT 16/11/2026 (Khoa: "PIN là lớp thứ 2, không được lộ cửa sau"):
 //  1. GIÀNH LƯỢT THỬ TRƯỚC KHI SO PIN. Bản cũ đọc so_sai → so → ghi so_sai+1: gửi 100 yêu cầu song song thì cả 100
@@ -139,6 +139,11 @@ const xuLy = async (req, res) => {
     if (!pinHopLe(b.pin)) return res.status(400).json({ error: 'PIN phải đủ 6 số' });
     if (row && moi && !laAdmin && !duocDat) return res.status(403).json({ error: 'can_duyet' });
     if (row && !vuaDungMatKhau(c)) return res.status(403).json({ error: 'can_mat_khau' });
+    /* lượt duyệt dùng MỘT lần: phải giành được nó (xoá cho_den còn y như vừa đọc) rồi mới ghi PIN, gửi song song thì chỉ một yêu cầu qua */
+    if (row && moi && !laAdmin) {
+      const g = await supa('user_pin?user_id=eq.' + uid + '&cho_den=eq.' + encodeURIComponent(row.cho_den) + '&select=user_id', { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ cho_den: null }) });
+      if (!g || !g.length) return res.status(403).json({ error: 'can_duyet' });
+    }
     const salt = crypto.randomBytes(16).toString('hex');
     await supa('user_pin?on_conflict=user_id', {
       method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
