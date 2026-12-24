@@ -70,7 +70,9 @@ function kiemRaoApi() {
     ['api/ocr.js', ['phienMoPin(req)', 'traAo(']],
     ['api/push-send.js', ['phienMoPin(req)', 'traAo(', "require('../lib/web-push')"]],
     ['api/set-password.js', ['phienMoPin(req)', 'traAo(']],
-    ['api/pin.js', ['tkHoatDong(', 'traAo(', 'moPin(b, token)', "if (row && moi && !laAdmin && !duocDat) return res.status(403).json({ error: 'can_duyet' })"]],   // TÁI PHÁT 24/12: quên PIN không được tự đặt lại bằng mật khẩu
+    ['lib/pin-kiem.js', ["'&so_sai=gt.0&hash=eq.'"]],   // TÁI PHÁT 24/12: PIN cũ không được mở khoá lại lúc admin vừa duyệt
+    ['lib/pin-xin.js', ['  await dongPhien();\n']],   // TÁI PHÁT 24/12: đóng phiên trước rồi mới duyệt
+    ['api/pin.js', ['tkHoatDong(', 'traAo(', 'moPin(b, token)', "if (row && moi && !laAdmin && !duocDat) return res.status(403).json({ error: 'can_duyet' })", '&cho_den=eq.']],   // TÁI PHÁT 24/12: quên PIN không được tự đặt lại bằng mật khẩu
     ['lib/pin-xin.js', ['if (!laAdmin) return', 'phienMoPin(req)', 'traAo(']],
     ['api/ky.js', ['tkHoatDong(', 'traAo(', 'moPin(b, tk)', 'phienMoPin(req)']],
     ['api/het-han-dc.js', ['dungCron(req)']],
@@ -533,7 +535,10 @@ function kiemMotDuong() {
       transfers=[{id:1,period:'2026-12',reason:'xin · DC-1'},{id:2,period:'2026-12',reason:'xin · DC-2'},{id:3,period:'2026-12',reason:'xin · DC-3'}];exportTransfersSAP('2026-12');
       const d=(den,code)=>{const z=dcDuongSap({tu:'1|2',den,code},'2026-12');return z.bs.length+'/'+z.app.length;};[xuat,d('3|4','9'),d('3|4','8'),d('5|6','9')].join()`, X);
     if (r !== '1,1/0,0/0,0/1') sai.push('dòng của phiếu bổ sung hoặc phiếu đã chuyển SAP có thể lên SAP hai lần (' + r + ')');
-    for (const f of ['async function reopenTransferReq(', 'async function deleteTransferReq(', 'async function deleteTransferRow(']) if (!/dcChanSAP\(/.test(lay(f))) sai.push(f.slice(15, -1) + ' không còn chặn phiếu đã lên SAP');
+    for (const f of ['async function reopenTransferReq(', 'async function deleteTransferReq(', 'async function deleteTransferRow(']) if (!/await dcChanSAP\(/.test(lay(f))) sai.push(f.slice(15, -1) + ' không còn chặn phiếu đã lên SAP');
+    // TÁI PHÁT 24/12: màn mở từ trước 18h mang bản phiếu cũ, đánh dấu tay đè mất số chứng từ agent vừa ghi / mở lại được phiếu đã lên SAP
+    if (!/await dcDocLaiHT\(\[r\]\)/.test(lay('async function dcChanSAP(')) || !/await dcDocLaiHT\(\[r\]\)/.test(lay('async function dcDanhDauHT(')) || !/eq\('reject_note',cu\)/.test(lay('async function dcDanhDauHT('))) sai.push('dấu đã chuyển SAP không còn hỏi lại máy chủ trước khi ghi');
+    if (!/else if\(sap\.length\)x\.khoa=/.test(lay('async function z55Tai('))) sai.push('file Z55 không còn khóa dòng có phiếu đã chuyển SAP');
     if (!/if\(d\.bs\.length\)x\.khoa=/.test(lay('async function z55Tai('))) sai.push('file Z55 không còn khóa dòng đã có phiếu bổ sung');
   } catch (e) { sai.push('không chạy được: ' + e.message); }
   if (/sổ theo dõi hàng của kho m/.test(src)) sai.push('còn lời cũ "sổ theo dõi hàng" trong khi app đòi phiếu trên app');

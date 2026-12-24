@@ -3390,7 +3390,7 @@ window.RobotDuPhong=function(cv,o){
 const BP=['nhan_vien','bep_truong','giam_sat'],KT=['ketoan_vien','ketoan_dl','admin'];
 const KHO=[
  {id:'gioi_thieu',hoi:'App này dùng để làm gì?',tu:'bat dau tu dau|khong biet lam gi|khong biet lam gi tiep|app kho qua|kho dung qua|khong biet dung|app la gi|gioi thieu app|app nay la app gi|moi vao lam chua biet app|huong dan su dung app|cach dung app|nguoi moi|bat dau tu dau',
-  dap:['App ghi lại mọi thứ vào kho và ra kho của nhà hàng, bếp. Cuối kỳ mình đếm lại, app tính ra đã dùng bao nhiêu và chỗ nào đang lệch.','Việc hằng ngày là ghi nhập, xin hàng, hủy. Việc cuối kỳ là kiểm kê rồi giải trình chênh lệch.'],phim:'gioithieu',lq:['excel_app','kiem_ke','giai_trinh']},
+  dap:['App ghi lại mọi thứ vào kho và ra kho của nhà hàng, bếp. Cuối kỳ mình đếm lại, app tính ra đã dùng bao nhiêu và chỗ nào đang lệch.','Việc hằng ngày là xin hàng, hủy và xem lại hàng về. Việc cuối kỳ là kiểm kê rồi giải trình chênh lệch.'],phim:'gioithieu',lq:['excel_app','kiem_ke','giai_trinh']},
  {id:'kiem_ke',hoi:'Kiểm kê tháng làm thế nào?',tu:'kiem ke sao|kiem ke the nao|kiem ke nhu nao|cach kiem ke|dem kho|nhap so kiem ke|gui kiem ke|lam kiem ke|kk thang|hoan thanh va gui|dem hang cuoi thang|kiem ke o dau|vo dau de dem|chua kiem ke',
   buoc:['Vào Kiểm kê, xem dòng kho và kỳ trên đầu đã đúng chưa. Sai thì bấm Đổi kho / kỳ.','Gõ số đếm thực tế từng mã. Dùng bộ lọc "Chưa nhập" để dò mã còn sót.','Bấm Hoàn thành & Gửi. Phiếu chuyển sang Chờ duyệt.'],
   luu:'Anh/chị đếm theo hàng thật trong kho giúp em, không điền cho khớp cột Đầu kỳ nhé. Lưu nháp được bất cứ lúc nào.',nut:['Mở Kiểm kê','kiemke'],vai:BP,phim:'kiem_ke',lq:['sua_so','hang_0d','khong_gui_duoc']},
@@ -3463,7 +3463,7 @@ const KHO=[
   dap:['Vào Nhận hàng từ kho tổng, kéo xuống bảng dưới cùng, bấm Xóa ở dòng sai rồi nhập lại.'],nut:['Mở Nhận hàng','dieuchuyen','nk','dieuchuyenDash'],vai:BP,phim:'nhap_sai',lq:['nhap_kho']},
  {id:'quet_anh',hoi:'Quét ảnh phiếu không được?',tu:'quet anh loi|quet khong duoc|khoa gemini|khoa ai|api key|lay khoa o dau|cai dat ai|het luot quet|khai khoa',
   dap:['Quét ảnh phiếu dùng để đối chiếu với số SAP đã đẩy về, không cộng thêm vào tồn.','Muốn quét phải có khóa Gemini riêng của mình. Miễn phí, khai một lần dùng mọi máy.'],buoc:['Mở aistudio.google.com/apikey, đăng nhập Gmail, bấm Create API key rồi sao chép.','Vào Nhập kho & ĐC, chọn Cài đặt AI quét ảnh, dán khóa rồi bấm Lưu khóa.'],
-  luu:'Báo hết lượt thì đợi hoặc gõ tay, nạp Excel. Không gửi khóa cho người khác.',nut:['Mở Cài đặt AI','dieuchuyen','ai','dieuchuyenDash'],vai:BP,phim:'quet_anh',lq:['nhap_kho']},
+  luu:'Báo hết lượt thì đợi rồi thử lại. Hàng kho tổng đã có SAP tự đẩy vào app, anh/chị không gõ tay nữa ạ. Không gửi khóa cho người khác.',nut:['Mở Cài đặt AI','dieuchuyen','ai','dieuchuyenDash'],vai:BP,phim:'quet_anh',lq:['nhap_kho']},
  {id:'gan_gemini',hoi:'Gắn Gemini để hỏi được nhiều hơn?',tu:'gan gemini|cam gemini|cam api|gan api|cam mcp|gan mcp|mcp|api gemini|them ai|bat ai|lam sao de thong minh hon|cach gan khoa|cai gemini',
   dap:['Gemini là trợ lý AI của Google. Gắn vào rồi thì em hiểu được nhiều kiểu hỏi hơn và trả lời thêm được câu ngoài phần hướng dẫn. Miễn phí, làm một lần khoảng 2 phút.'],
   buoc:['Mở trang aistudio.google.com/apikey, đăng nhập bằng Gmail của mình.','Bấm Create API key, chọn dự án nào cũng được, rồi sao chép dãy chữ hiện ra.','Quay lại app, mở phần cài khóa, dán vào ô Khóa Gemini rồi bấm lưu.','Quay lại đây hỏi em như bình thường.'],
@@ -3498,7 +3498,7 @@ const KHO=[
  {id:'mat_mang',hoi:'Đang đếm mà mất mạng thì sao?',tu:'mat mang|mat song|khong co mang|rot mang|mang yeu|mat wifi|khong co wifi|offline|phieu cho gui',
   dap:['Cứ đếm tiếp, số lưu nháp trên máy sau mỗi lần gõ. Bấm gửi lúc mất sóng thì phiếu nằm hàng chờ.','Có mạng lại thì mở app lên và để mở một lát, app tự gửi.'],luu:'Còn phiếu chờ gửi thì anh/chị khoan đăng xuất nhé, đăng xuất là mất phiếu chờ trên máy đó.',phim:'mat_mang',lq:['kiem_ke','khong_gui_duoc']},
  {id:'quen_pin',hoi:'Quên mã PIN thì làm sao?',tu:'quen pin|sai pin|pin bi khoa|ma pin|doi pin|quen ma pin|cap lai pin|xin pin|dat lai pin',
-  dap:['Mã PIN phải xin anh Khoa cấp lại, không ai tự đặt lại được. Làm vậy để người khác không vào được tài khoản của mình.'],buoc:['Ở màn nhập mã PIN, bấm Quên mã PIN rồi đồng ý gửi yêu cầu. Nhập sai 5 lần bị khóa cũng làm như vậy.','Chờ anh Khoa duyệt. Cần gấp thì gọi anh Khoa.','Duyệt rồi thì bấm Kiểm tra lại, đăng nhập bằng email và mật khẩu, rồi đặt mã PIN mới 6 số.'],
+  dap:['Mã PIN phải xin anh Khoa cấp lại, không ai tự đặt lại được. Làm vậy để người khác không vào được tài khoản của mình.'],buoc:['Ở màn nhập mã PIN, bấm Quên mã PIN rồi đồng ý gửi yêu cầu. Nhập sai 5 lần bị khóa thì bấm Gửi yêu cầu cấp lại mã PIN.','Chờ anh Khoa duyệt. Cần gấp thì gọi anh Khoa.','Duyệt rồi thì bấm Kiểm tra lại, đăng nhập bằng email và mật khẩu, rồi đặt mã PIN mới 6 số.'],
   luu:'Mỗi lần duyệt chỉ đặt lại được một lần, trong 24 giờ.',phim:'quen_pin',lq:['quen_mk']},
  {id:'quen_mk',hoi:'Quên mật khẩu thì làm sao?',tu:'quen mat khau|doi mat khau|khong dang nhap duoc|dang nhap khong duoc|pass|quen pass|quen mat ma',
   dap:['Ở màn đăng nhập, bấm Quên mật khẩu?, app gửi link đặt lại về email. Không thấy thư thì tìm trong mục thư rác, hoặc gọi anh Khoa.','Đang đăng nhập mà muốn đổi thì mở menu, bấm nút chìa khóa ở cột bên phải.'],phim:'quen_mk',lq:['quen_pin']},
@@ -3685,7 +3685,7 @@ window.TroLyBai=[
  ['Điền họ tên, email và mật khẩu ít nhất 6 ký tự. Rồi chọn điểm bán và kho mình làm.','dk_f','go ten=Nguyễn Văn A|Họ tên thật ; go em=ban@sunworld.vn|Email của mình ; go mk=matkhau|Ít nhất 6 ký tự ; chon db=Nhà hàng Beer Plaza|Điểm bán mình làm ; man dk_kho ; chi kho|Tick kho mình phụ trách'],
  ['Bấm Đăng ký rồi chờ anh Khoa duyệt. Duyệt xong mới vào được app ạ.','dk_kho','bam dk|Gửi đăng ký ; man dk_cho ; chi t|Đang chờ duyệt']]},
 {id:'quen_pin',nhom:'Tài khoản & cài app',ten:'Quên mã PIN',ngoai:1,o:['Màn nhập mã PIN'],lam:'Quên mã PIN thì phải xin anh Khoa cấp lại, không ai tự đặt lại được, để người khác khỏi vào tài khoản của mình ạ.',sd:['Đoán mã PIN nhiều lần','Gửi yêu cầu, chờ anh Khoa duyệt'],b:[
- ['Ở màn nhập mã PIN, bấm Quên mã PIN, rồi đồng ý gửi yêu cầu. Nhập sai 5 lần bị khóa thì cũng làm như vậy.','pin','bam q|Gửi yêu cầu cho anh Khoa ; man pin_xin ; chi bao|Yêu cầu đã gửi'],
+ ['Ở màn nhập mã PIN, bấm Quên mã PIN, rồi đồng ý gửi yêu cầu. Nhập sai 5 lần bị khóa thì bấm Gửi yêu cầu cấp lại mã PIN.','pin','bam q|Gửi yêu cầu cho anh Khoa ; man pin_xin ; chi bao|Yêu cầu đã gửi'],
  ['Cần gấp thì gọi anh Khoa. Anh xác nhận đúng là mình rồi mới duyệt, sau đó mình bấm Kiểm tra lại.','pin_xin','bam q|Xem đã được duyệt chưa ; man pin_duoc ; chi bao|Đã được duyệt'],
  ['Đăng nhập lại bằng email và mật khẩu, để app chắc chắn đúng chủ tài khoản.','pin_duoc','bam q|Đăng nhập lại ; man mk ; go e=ban@sunworld.vn|Email của mình ; go m=matkhau|Mật khẩu ; bam dn|Vào app'],
  ['App cho đặt mã PIN mới, 6 số. Mỗi lần anh Khoa duyệt chỉ đặt lại được một lần, và chỉ trong 24 giờ ạ.','pin_dat','chi so|Chọn 6 số dễ nhớ']]},
@@ -3728,7 +3728,7 @@ window.TroLyBai=[
 ];
 })();
 /* Mục lục giọng thu sẵn (thu-tieng.py tự sinh): khoá câu -> dài mấy ms */
-window.TroLyTieng={"10av620aq1582":3816,"10oq7l21vjdzqq":6240,"10voqt6162lofq":4752,"1155jr410a17ww":3888,"12wujq6sblpg0":4560,"14913e21lifuto":3024,"154cb481sv79n4":3768,"15dapajtjaeav":6024,"16ye5ts1xu29yk":7488,"17h1b5lkqvy4t":4368,"17vcgvzh3ez8x":4464,"1868efv192eocx":4896,"1al3dr4mybgx0":5880,"1artqw01w6ta7m":3864,"1av884fymc755":7656,"1b3ypq910b9aq5":7128,"1c1nut0xdtsdc":4488,"1crwbbi1k9rrxs":7848,"1ebr62e3wcr5e":4992,"1eesjx1vhmoz5":3168,"1eudructqpqdw":4416,"1fe1pnb1xlr7nj":3768,"1gt1thcziijqy":5088,"1gv6g4b8hyym7":7104,"1hu2kob1sc4jxb":4320,"1i6l7nm1wetp3s":3624,"1i95fyl21deu5":6576,"1ib34sd14vnqol":3192,"1ifknh312dnvgp":6096,"1ihh5hd1jg8z6x":3912,"1jidm1r1t8x8lt":4464,"1k1dl567xpa4i":6696,"1kyauf1wvqph":6864,"1lanjh81sop29m":6960,"1me6wct1bh9hhl":4728,"1mfe0v21ldonye":6024,"1mi0g68f0xxky":7464,"1mzzz6xtvlevn":6864,"1n4y0rjw72imz":6600,"1n9qr8r1p9tjv7":3912,"1nvogz61snrs9a":5784,"1o4rk511r4cw2z":3120,"1ofz2gnz73h35":4176,"1ojiw77v1ggq9":4200,"1onfdwe18386fc":6432,"1ouc6ra1elcuak":6264,"1pivcki1tey4gm":6144,"1pkyc8e1nmi65q":6408,"1rgmwx01xq6wi6":5760,"1skr3usxglx1e":5664,"1t1luvj1pl93gd":7032,"1tnzc3i1uz4y2i":6432,"1updpot7qeqh5":6360,"1uym6hj1cnlkuj":5448,"1vo6je8t6eq9o":4032,"1vsjfrkf317n8":4776,"1xn8ijj4tyxw7":5688,"1y0f4e98em4wl":5472,"1yxe89natvyh7":3600,"2nxkgd1qgt7ct":5088,"3blydshhn30k":7200,"3igjj6vavzl8":4752,"4xc5rodwzctu":4776,"5q9qko1ic65c8":3552,"6076hl4ondqr":5568,"66ypvuj5ll2e":4680,"6krb3n1opdcnv":4008,"6yeg051dl4bl":5352,"8ig6c4tcsrgw":6624,"8usls3u2pzcb":5304,"90kau7zrjftp":3840,"a7bcyx16jntzd":4032,"awistn1vu9izx":3480,"bduolonx6kc6":5184,"bp1rh2do6u8w":6528,"ci30q21dm0vf4":3024,"d2frcn1494fxx":6264,"de1p7i1tagjgq":3960,"drmr571ha8oj":2568,"ejis2e10fcfl0":5496,"ejzrbd1mkuphh":2880,"eqmh5n1fmycpn":5808,"f0kifohcl1sm":2952,"g2y0kudg3b0i":3528,"g43sv71u0ax91":4512,"h887b813hlwv2":3720,"hxl0107mpg98":3960,"hzb3t1i3swkp":6216,"i5j5hfelhqt1":3504,"i8s3cb1fteaof":4320,"jmmbj11x16i85":4728,"ki7jr019eu1s4":4224,"luc6gvzda26v":4680,"nd94zf1vrzkxz":5352,"njhaqkmrhpje":3936,"nla2apthahc9":5832,"no9hsl1p9ynj1":6744,"ol7skt1rrnp8p":6504,"pqviz8vucov":5616,"pyhrvg1ofvxga":3960,"qroh7d1kwbs6d":4320,"rwykvd10g0f2n":3624,"udaalu1g8iybg":3792,"uqqv1uuvpb1y":3720,"uzmjpz6kuy5b":4440,"v2u3k0g6k2ms":7152,"w5jj7wbm0mm0":4080,"xhfny6104i4h4":7632,"xhvt00i4kb0c":6648,"xnhgze5tb7cs":4008,"ydnoy51q73laz":6144,"yl5624cjiqcc":5952,"z67a0rn7h0u9":6168,"zqjz7h17zwu1r":5640};
+window.TroLyTieng={"102xd5a18oojym":6936,"123zbk51n2dd73":4296,"12t5n3a1d1wp7a":6768,"132hlfht5mhyv":4368,"13nprpbod6iqj":8016,"13p2t2117nmy0f":3168,"13xxkng1rm40tc":9720,"14xgztb1r27vgx":4488,"15a8yfc1lnaiww":4872,"15dapajtjaeav":6024,"15ykrkd1g4q4xh":5472,"16ye5ts1xu29yk":7488,"16ztglg1kxbno0":5784,"17adqj81ed8vjw":8016,"17gj3od151zhq7":7464,"17h1b5lkqvy4t":4368,"1868efv192eocx":4896,"186oyqzaveiv5":7776,"19byvvwrg9wb2":4632,"19djxbzdsq1ob":6312,"1a7an4a1qc9if0":3600,"1aikekwiont7e":8016,"1artqw01w6ta7m":3864,"1awfm9w11ircfk":5952,"1b5pfjkg3yesy":6408,"1bsqh1j1tj786p":5808,"1c1g5hc12wn65m":3648,"1cba04pqynt8h":3936,"1dcmrvr1xv48sz":6408,"1di2mnwrvkzge":6816,"1eesjx1vhmoz5":3168,"1euwyec1ckqc6u":4872,"1f594771310dsr":7752,"1f7g1ax15yo6v9":6624,"1fe1pnb1xlr7nj":3768,"1ftry5sb3cm20":6192,"1g51wzd12b3nsf":5328,"1h0mm59oqtjr9":7320,"1hnsbni17h4bg":8040,"1hu2kob1sc4jxb":4320,"1i0uu2e1df0ue":5304,"1i44eqh8z4ztz":6552,"1i95fyl21deu5":6576,"1jbgiw9gf95ld":6240,"1jidm1r1t8x8lt":4464,"1k4qlax159oa0t":6000,"1kifoe6158yjtq":5736,"1kwe0i11b6t9k7":6096,"1lanjh81sop29m":6960,"1nv7qa61mz0g54":4896,"1nvogz61snrs9a":5784,"1o3n5mujuxbw":3408,"1ofz2gnz73h35":4176,"1ojs58w10n92ms":4896,"1pakz2m14k2352":3672,"1pkyc8e1nmi65q":6408,"1pqxmne41ycx0":7872,"1r5gyha1keksa":5976,"1rb90e91f6ub8h":4440,"1rkbykn15a2crn":6744,"1ropwqt9atliv":8088,"1rpo1ua192ow9i":5784,"1skr3usxglx1e":5664,"1t1luvj1pl93gd":7032,"1t3fuj317l3rkf":7392,"1t77pxa7y2zy":5976,"1ttsng31f7wvgd":7176,"1u9d2741sro5um":3816,"1ua1dznsh85rt":3792,"1updpot7qeqh5":6360,"1upvuccqxwbh6":6216,"1uym6hj1cnlkuj":5448,"1v4nzps1pa8ane":5256,"1w2j4b61awrn80":7920,"1wd9nof105joxb":7392,"1xi0l8c1031hoa":6648,"1xn8ijj4tyxw7":5688,"1ymrm55a68kvh":4800,"1yvlwfx18erlhf":5112,"36uvsnwbyg01":7008,"3l9kmkv8k5zw":5592,"3pk2s61trt0uq":8112,"4rhwqig465h8":5544,"59y0f3x1pv2n":6792,"5gn7gy8c38gq":4824,"5pwar81pgczx2":4632,"5zf4uewneqos":6864,"6dd5gjttcm1":6336,"6hgd9k1er5v0w":4872,"75r8uh1qprm6p":4896,"7eqknc1ch5ips":3672,"7lxtkh1i1fdgl":4632,"7pg3361x4fda2":7920,"878hga1uhqghs":6480,"8ckj1a109nui2":4656,"8zzo6nw8xdrj":4272,"96a5ug13kjmio":3960,"9alhh41pgtivg":6696,"auqh13hcl1s5":3024,"avlw6g1vrv19m":3840,"bycj4tp9s8kz":5520,"d01lrw1v33c0y":5136,"d5ipq016n38p6":6720,"drmr571ha8oj":2568,"e2udj7msuwkt":7416,"ejis2e10fcfl0":5496,"eld9pf1s6irn7":6648,"f350ccwsk27e":7032,"fftrcn13axh9l":6936,"fpvysrbmhnkx":4536,"g3mtz91mozk2n":7800,"gpjaobr8n86j":6360,"h0ya8012su6pi":7536,"iw4xsyz5tyqa":7152,"k0w3nq9x5eec":5160,"km69bhbcx7zv":4896,"l613uh1sdfvvz":5928,"lm32n5w7ml21":4656,"lrxoiibaekkm":3600,"lwwjod18eff5v":5400,"maot681wvacgw":4824,"ncpxtsu26b3y":6144,"nqnnq416x4g8e":6528,"od8vaonzkrli":6264,"powraj1qw8fl3":3840,"pqviz8vucov":5616,"pyhrvg1ofvxga":3960,"q7zfd7g6sqz5":7560,"qo90vhsf4qj1":4656,"qroh7d1kwbs6d":4320,"rwykvd10g0f2n":3624,"s553am10dtlvu":5280,"skvu3o1tdx1r4":7056,"trqdv8q26fa8":7368,"u0x3w7122t9p9":6960,"u9rdzv1gc0sev":6144,"udp4eg7fk6pw":4080,"udpf6i1pz9ml4":6648,"uqqv1uuvpb1y":3720,"v2u3k0g6k2ms":7152,"vgr5m51r0qg4r":6096,"x1t173taojx1":6288,"x6j3nj1pwzgop":4152,"ydnoy51q73laz":6144,"yl5624cjiqcc":5952,"z67a0rn7h0u9":6168,"zqjz7h17zwu1r":5640};
 /* VIDEO HƯỚNG DẪN chạy thẳng trong khung chat — vẽ bằng HTML/CSS nên nét căng, không phải tải file, sửa chữ là xong.
    TroLyPhim(host,{canh, vai, xong(), dong(), robot}) -> {dat(dung), toi(i), huy(), neo}; xem() và nhay(ms) chỉ dùng khi thử
    canh: '*' = hết các mục của vai · 'giai_trinh' = một bài · 'giai_trinh:3-4' = chỉ cắt bước 3 tới 4. Nội dung từng bài ở bai-video.js.
@@ -3891,7 +3891,7 @@ if(tron&&(b.o||b.sd))r.unshift({id:b.id,nhom:b.nhom,ten:b.ten,that:T,buoc:'',ms:
 const TAT='kk_tl_tat_tieng';let amC=null,daBao=false;   /* daBao: đã nhắc máy không có giọng Việt, chỉ nhắc một lần mỗi lượt mở app */
 const DOC=[[/aistudio\.google\.com\/apikey/g,'Google AI Studio'],[/Create API key/g,'nút tạo khóa, Create API key'],[/0đ/g,'không đồng'],[/ĐC/g,'điều chuyển'],[/MH chính/g,'màn hình chính'],[/\b1901\b/g,'một chín không một'],[/THỰC NHẬN/g,'thực nhận'],[/&/g,'và'],[/ \/ /g,', '],[/\//g,' '],[/[›☰“”]/g,'']];   /* chữ viết trên màn -> chữ để đọc thành tiếng */
 /* Giọng thu sẵn: /tieng/<khoá>.mp3, khoá suy từ câu đọc (thu-tieng.py thu, tieng.js là mục lục). Chỉ tải khi có người xem và đang bật loa.
-   CHỈ MỘT giọng nữ Hoài Mỹ cho mọi câu (Khoa chốt 23/12/2026): không mượn giọng của máy. Mất mạng hay thiếu file thì chỉ còn phụ đề. */
+   CHỈ MỘT giọng thu sẵn cho mọi câu, giọng 1 Khoa chọn 24/12/2026: không mượn giọng của máy. Mất mạng hay thiếu file thì chỉ còn phụ đề. */
 const docCau=c=>DOC.reduce((t,x)=>t.replace(x[0],x[1]),c).trim(),khoaCau=c=>{let a=2166136261,b=5381;for(const x of docCau(c)){const n=x.codePointAt(0);a=Math.imul(a^n,16777619)>>>0;b=(Math.imul(b,33)+n)>>>0;}return a.toString(36)+b.toString(36);};
 const TEP={};let loaPhat=null;const taiCau=c=>{const k=khoaCau(c);if(!(window.TroLyTieng||{})[k])return null;return TEP[k]||(TEP[k]=fetch('/tieng/'+k+'.mp3').then(r=>{if(!r.ok)throw new Error('tiếng '+r.status);return r.blob();}).then(b=>URL.createObjectURL(b)).catch(e=>{delete TEP[k];throw e;}));};
 /* iPhone chỉ cho phát tiếng nếu loa được mở ngay trong cú bấm, nên phát một mẩu im lặng trước */
@@ -4396,7 +4396,7 @@ Object.assign(TXT.en,{"Đã tự gắn": "Auto-linked", "tài khoản với nhâ
 Object.assign(TXT.en,{"Nhân viên này đang gắn với tài khoản": "This employee is linked to account", "Danh bạ có": "The directory has", "người cùng tên — bấm đúng người để gắn:": "people with this name — click the right one to link:", "Danh bạ có tên gần giống (khác dấu) — bấm nếu đúng người:": "Similar name in the directory (different accents) — click if it's the right person:", "Không có trong danh bạ Vp Bà Nà — thường là thời vụ, sinh viên thực tập, đã nghỉ việc hoặc làm ở địa điểm khác.": "Not in the Ba Na office directory — usually seasonal staff, interns, people who left, or another work location."});
 Object.assign(TXT.en,Object.fromEntries(Object.entries({"không tính admin": "admins excluded", "Kế toán": "Accounting", "Chưa gán điểm bán / kho": "No outlet / store assigned"}).filter(([k])=>!(k in TXT.en))));
 Object.assign(TXT.en,Object.fromEntries(Object.entries({"Nguồn": "Source", "Admin khai tay (ngoài MySun)": "Entered by admin (outside MySun)", "✎ Sửa thông tin": "✎ Edit details", "🗑 Xóa hồ sơ khai tay": "🗑 Delete manual profile", "Xóa hồ sơ": "Delete profile", "Tài khoản app gắn với hồ sơ này sẽ bỏ gắn.": "App accounts linked to it will be unlinked.", "Đã xóa": "Deleted", "Khai thông tin & duyệt": "Enter details & approve", "Chưa khai được": "Cannot add yet", "Tài khoản admin của anh/chị chưa gắn với nhân viên trong danh bạ — gắn trước để hồ sơ khai tay nằm dưới anh/chị trong sơ đồ vị trí.": "Your admin account is not linked to a directory employee — link it first so manual profiles sit under you in the position chart.", "Sửa hồ sơ khai tay": "Edit manual profile", "Khai thông tin & duyệt ngoài MySun": "Enter details & approve outside MySun", "Quản lý trực tiếp": "Direct manager", "Họ tên": "Full name", "Email công ty": "Company email", "Chức danh": "Job title", "Hủy": "Cancel", "Lưu": "Save", "Lưu & gắn tài khoản": "Save & link account", "Nhập họ tên.": "Enter the full name.", "Nhập email công ty hợp lệ.": "Enter a valid company email.", "Nhập số điện thoại hợp lệ.": "Enter a valid phone number.", "Email không phải đuôi công ty (@banahills.com.vn / @sungroup.com.vn). Vẫn lưu?": "This is not a company email (@banahills.com.vn / @sungroup.com.vn). Save anyway?", "Đã lưu": "Saved", "Đã khai và gắn tài khoản": "Profile added and account linked", "Máy chủ chưa nhận hồ sơ — thử lại sau, hoặc báo kỹ thuật.": "The server did not accept the profile — try again later or contact support.", "Chưa xóa được": "Could not delete", "Máy chủ chưa nhận việc xóa — thử lại sau.": "The server did not accept the deletion — try again later."}).filter(([k])=>!(k in TXT.en))));
-Object.assign(TXT.en,Object.fromEntries(Object.entries({"Đã nhập sai 5 lần.": "Wrong PIN entered 5 times.", "Mã PIN đang bị khóa": "PIN is locked", "Đăng nhập lại bằng mật khẩu để đặt mã PIN mới.": "Sign in again with your password to set a new PIN.", "Đăng nhập lại bằng mật khẩu": "Sign in again with password", "Sai mã PIN 5 lần — đăng nhập lại bằng mật khẩu để đặt mã PIN mới.": "Wrong PIN 5 times — sign in again with your password to set a new PIN.", "Cần đăng nhập lại bằng mật khẩu để đặt mã PIN mới.": "Sign in again with your password to set a new PIN.", "Không kết nối được máy chủ — kiểm tra mạng rồi thử lại.": "Cannot reach the server — check the network and try again.", "Chưa lưu được mã PIN — thử lại.": "Could not save the PIN — try again.", "Chưa kiểm được mã PIN — thử lại.": "Could not check the PIN — try again."}).filter(([k])=>!(k in TXT.en))));
+Object.assign(TXT.en,Object.fromEntries(Object.entries({"Lượt duyệt đã quá 24 giờ, gửi lại yêu cầu.": "The approval expired after 24 hours. Send a new request.", "Phiếu đã chuyển SAP": "Slip already posted to SAP", "chuyển thêm thì lập phiếu bổ sung": "create a supplementary slip to transfer more", "Đã nhập sai 5 lần.": "Wrong PIN entered 5 times.", "Mã PIN đang bị khóa": "PIN is locked", "Đăng nhập lại bằng mật khẩu để đặt mã PIN mới.": "Sign in again with your password to set a new PIN.", "Đăng nhập lại bằng mật khẩu": "Sign in again with password", "Sai mã PIN 5 lần — đăng nhập lại bằng mật khẩu để đặt mã PIN mới.": "Wrong PIN 5 times — sign in again with your password to set a new PIN.", "Cần đăng nhập lại bằng mật khẩu để đặt mã PIN mới.": "Sign in again with your password to set a new PIN.", "Không kết nối được máy chủ — kiểm tra mạng rồi thử lại.": "Cannot reach the server — check the network and try again.", "Chưa lưu được mã PIN — thử lại.": "Could not save the PIN — try again.", "Chưa kiểm được mã PIN — thử lại.": "Could not check the PIN — try again."}).filter(([k])=>!(k in TXT.en))));
 Object.assign(TXT.en,Object.fromEntries(Object.entries({"Mở":"Open"}).filter(([k])=>!(k in TXT.en))));
 Object.assign(TXT.en,Object.fromEntries(Object.entries({"Tài khoản này chưa gắn với nhân viên trong danh bạ.": "This account is not linked to a directory employee.", "Chưa vào sơ đồ": "Not in chart", "Tất cả tài khoản điểm bán đã có điểm bán / kho.": "Every outlet account has an outlet / store.", "Thu nhỏ": "Zoom out", "Phóng to": "Zoom in", "Về 100%": "Reset to 100%", "Phòng Kế toán F&B": "F&B Accounting", "Chưa có giám sát / nhân viên nào được gán điểm bán.": "No supervisor / staff assigned to an outlet yet.", "cả điểm bán": "whole outlet"}).filter(([k])=>!(k in TXT.en))));
 Object.assign(TXT.en,Object.fromEntries(Object.entries({"Chưa kết nối mạng":"No network connection","Mở app cần kết nối mạng để kiểm mã PIN. Bật Wi-Fi hoặc 4G rồi bấm Thử lại — số đã đếm vẫn còn nguyên trong máy.":"Opening the app needs a network connection to check your PIN. Turn on Wi-Fi or 4G, then tap Try again — your counts are still saved on this device.","Chưa kết nối mạng — bật Wi-Fi hoặc 4G rồi nhập lại mã PIN.":"No network — turn on Wi-Fi or 4G, then enter your PIN again.","Chưa kết nối mạng — bật Wi-Fi hoặc 4G rồi đặt lại mã PIN.":"No network — turn on Wi-Fi or 4G, then set your PIN again.","Thử lại":"Try again"}).filter(([k])=>!(k in TXT.en))));
@@ -7744,7 +7744,7 @@ function pinUI(mode){
   return new Promise(res=>{
     _pinRes=res;_pinMode=mode;_pinBuf='';_pinB1='';_pinBan=mode==='khoa'||mode==='mang';
     const st=$('#pinStage');if(st)st.className='pin-stage';
-    pinBao(pinCanDuyet()&&_pinSt.xin&&mode!=='dat'?'Đã gửi yêu cầu, đang chờ quản trị duyệt.':mode==='khoa'?(pinCanDuyet()?'Đã nhập sai 5 lần.':_pinDatLai?'Quản trị đã cho đặt lại mã PIN.':'Đã nhập sai 5 lần.'):'',mode==='khoa'&&!_pinDatLai&&!_pinSt.xin);
+    pinBao(pinCanDuyet()&&_pinSt.xin&&mode!=='dat'?'Đã gửi yêu cầu, đang chờ quản trị duyệt.':mode==='khoa'?(pinCanDuyet()?(_pinDatLai?'Lượt duyệt đã quá 24 giờ, gửi lại yêu cầu.':'Đã nhập sai 5 lần.'):_pinDatLai?'Quản trị đã cho đặt lại mã PIN.':'Đã nhập sai 5 lần.'):'',mode==='khoa'&&!_pinDatLai&&!_pinSt.xin);
     pinVeDau();pinVe();
     const tuLogin=!!($('#authLogin')&&!$('#authLogin').classList.contains('hidden')&&$('#login')&&!$('#login').classList.contains('hidden'));
     if(tuLogin&&!_itDong()){
@@ -12056,7 +12056,7 @@ function dcDemTrung(){
 /* XÓA MỘT DÒNG SỔ (chỉ admin) — xóa theo id nên không đụng dòng khác.
    Dùng khi sổ bị ghi trùng, hoặc cần gỡ một dòng ghi nhầm. */
 async function deleteTransferRow(t,laTrung){
-  {const _s=(trReqs||[]).find(x=>x&&dcDaHT(x)&&dcLaDongSoCua(t,x.id));if(_s&&dcChanSAP(_s))return false;}
+  {const _s=(trReqs||[]).find(x=>x&&dcLaDongSoCua(t,x.id));if(_s&&await dcChanSAP(_s))return false;}
   {const _p=(trReqs||[]).find(x=>x&&dcLaDongSoCua(t,x.id));if(_p&&dcDaChot(_p)){errBox('Phiếu kế toán đã chốt tháng',['Dòng sổ này thuộc phiếu <b>'+_p.id+'</b> đã được kế toán chốt — không xóa được.'],'Phiếu: '+_p.id);return false;}}
   if(!session||session.role!=='admin'){toast('Chỉ admin mới xóa được dòng sổ');return false;}
   if(t.id==null){errBox('Không xóa được dòng này',[
@@ -14699,7 +14699,15 @@ function dcDongSAP(r){const h=dcTinHT(r);if(!h||!session||!['admin','ketoan_vien
   const d=el('div','note');d.dataset.sap=h.agent?'agent':'tay';d.style.cssText='background:var(--green-bg);border-color:var(--green-line);color:var(--green)';
   d.textContent='✓ '+L('Đã chuyển SAP')+' · '+(h.agent?h.chi:L('đánh dấu tay')+(h.chi?' · '+h.chi:''));return d;}
 /* Phiếu đã nằm trên SAP: mở lại / xóa trên app là lệch với SAP và có thể chuyển lần hai */
-function dcChanSAP(r){if(!dcDaHT(r))return false;
+/* Hỏi lại máy chủ dấu SAP mới nhất: màn mở từ trước 18h không biết agent vừa chuyển phiếu. false = không hỏi được */
+async function dcDocLaiHT(ds){
+  for(let i=0;i<ds.length;i+=100){let q;try{q=await sb.from('transfer_requests').select('id,reject_note').in('id',ds.slice(i,i+100).map(r=>r.id));}catch(e){q={error:e};}
+    if(q.error)return false;
+    const m=new Map((q.data||[]).map(x=>[x.id,x.reject_note||'']));ds.forEach(r=>{if(m.has(r.id))r.rejectNote=m.get(r.id);});}
+  return true;}
+async function dcChanSAP(r){
+  if(!(await dcDocLaiHT([r]))){errBox('Chưa kiểm được phiếu',['Chưa hỏi được máy chủ phiếu <b>'+escHtml(r.id)+'</b> đã chuyển SAP hay chưa, nên app dừng lại. Kiểm tra mạng rồi bấm lại.'],'Phiếu: '+r.id);return true;}
+  if(!dcDaHT(r))return false;
   errBox('Phiếu đã chuyển lên SAP',['Phiếu <b>'+escHtml(r.id)+'</b> đã có chứng từ trên SAP nên không mở lại hay xóa được.','Cần hủy thì làm chứng từ ngược trên SAP trước.'],String(r.rejectNote||''));return true;}
 /* MỘT LẦN CHUYỂN CHỈ ĐI MỘT ĐƯỜNG VÀO SAP (Khoa 24/12/2026: "chuyển 2 lần thì sai data").
    Phiếu bổ sung → anh hạch toán tay theo danh sách này; dòng giải trình tương ứng bị khóa trong file Z55 (dcDuongSap). */
@@ -14723,10 +14731,11 @@ function dcVeBoSung(card,ds,ky){
 }
 async function dcDanhDauHT(r,co){
   if(!session||session.role!=='admin'||!mangOK){if(!mangOK)errBox('Cần có mạng để đánh dấu',[L('Kết nối mạng rồi bấm lại.')]);return false;}
+  if(!(await dcDocLaiHT([r]))){errBox('Chưa đánh dấu được phiếu',['Phiếu <b>'+escHtml(r.id)+'</b> chưa đổi gì. Kiểm tra mạng rồi bấm lại.'],'Phiếu: '+r.id);return false;}
   const t0=dcTinHT(r);if(co?t0:!t0)return true;
   if(!co&&t0.agent){errBox('Phiếu này do agent chuyển',['Phiếu <b>'+escHtml(r.id)+'</b> đã có chứng từ thật trên SAP nên không bỏ dấu được.'],String(r.rejectNote||''));return false;}
   const cu=String(r.rejectNote||''),g=new Date(),note=co?(cu?cu+' · ':'')+DC_HT_TAG+' ('+String(session.name||'admin').replace(/[()]/g,'')+' '+_p2(g.getDate())+'/'+_p2(g.getMonth()+1)+' '+_p2(g.getHours())+':'+_p2(g.getMinutes())+')':cu.replace(DC_HT_RE,'');
-  let u;try{u=await sb.from('transfer_requests').update({reject_note:note}).match({id:r.id,status:'Đã duyệt'}).select('id');}catch(e){u={error:e};}
+  let u;try{u=sb.from('transfer_requests').update({reject_note:note}).match({id:r.id,status:'Đã duyệt'});u=await (cu?u.eq('reject_note',cu):u.or('reject_note.is.null,reject_note.eq.')).select('id');   /* chỉ ghi khi ghi chú còn y như vừa đọc, không đè số chứng từ agent vừa ghi */}catch(e){u={error:e};}
   if(u.error||!(u.data||[]).length){errBox('Chưa đánh dấu được phiếu',['Phiếu <b>'+escHtml(r.id)+'</b> chưa đổi gì. '+(u.error?'Kiểm tra mạng rồi bấm lại.':'Phiếu vừa đổi ở nơi khác hoặc đã chốt tháng, tải lại trang để xem.')],String((u.error&&(u.error.message||u.error))||''));return false;}
   r.rejectNote=note;log(co?'Đánh dấu đã hạch toán SAP':'Bỏ dấu đã hạch toán SAP',r.id);return true;
 }
@@ -14887,8 +14896,11 @@ async function z55Tai(ky){
   await csZ55Tai(ky);
   if(_cs.z55.loi){_z55.loi=L('Chưa đọc được lịch sử đẩy SAP — bấm Tải lại, kẻo đưa lại dòng đã post.');_z55.ds=[];return;}
   z55Soat(dong,_cs.z55.dc,new Set(clKho.filter(k=>k.period===ky&&!clThu(k)).map(k=>k.plant+'|'+k.sloc)),codes=>codes in _z55Lech);
-  dong.forEach(x=>{if(x.khoa)return;const d=dcDuongSap(x,ky),ma=l=>l.map(r=>r.id).join(', ');
+  {const ph=[...new Set(dong.flatMap(x=>{const d=dcDuongSap(x,ky);return d.bs.concat(d.app);}))];
+    if(ph.length&&!(await dcDocLaiHT(ph))){_z55.loi=L('Chưa kiểm được phiếu nào đã chuyển SAP — bấm Tải lại, kẻo chuyển hai lần.');_z55.ds=[];return;}}
+  dong.forEach(x=>{if(x.khoa)return;const d=dcDuongSap(x,ky),ma=l=>l.map(r=>r.id).join(', '),sap=d.app.filter(dcDaHT);
     if(d.bs.length)x.khoa=L('Đi theo phiếu bổ sung')+' '+ma(d.bs)+' — '+L('anh hạch toán ở danh sách phiếu bổ sung, không vào file này để khỏi chuyển hai lần');
+    else if(sap.length)x.khoa=L('Phiếu đã chuyển SAP')+': '+ma(sap)+' — '+L('chuyển thêm thì lập phiếu bổ sung');
     else if(d.app.length)x.canh.push(L('Trên app đã có phiếu')+' '+ma(d.app)+' — '+L('kiểm MB51, phiếu này đã hạch toán tay rồi thì để ngoài'));});
   dong.forEach(x=>{if(x.khoa||!(x.k in _z55.bo))_z55.bo[x.k]=!!(x.khoa||x.canh.length);});
   _z55.ds=dong;
@@ -18215,7 +18227,7 @@ async function goiKy(body){
 function cauLoiKy(j){
   return ({pin_sai:'Mã PIN không đúng'+(j.conLai!=null?' — còn '+j.conLai+' lần thử':''),
     pin_sai_dang:'Mã PIN phải đủ 6 số',ban_tranh:'Đang có nhiều lần thử cùng lúc — đợi vài giây rồi thử lại',
-    pin_khoa:'Sai mã PIN 5 lần — mã PIN đã bị khoá. Đăng nhập lại rồi bấm Gửi yêu cầu cấp lại mã PIN, quản trị duyệt xong mới đặt được mã mới.',
+    pin_khoa:'Sai mã PIN 5 lần — mã PIN đã bị khoá. Đăng nhập lại rồi làm theo hướng dẫn trên màn mã PIN.',
     pin_chua_co:'Tài khoản chưa có mã PIN — đăng nhập lại để đặt mã PIN.',
     chua_gan_danh_ba:'Tài khoản chưa được gắn với nhân viên trong danh bạ, nên chữ ký chưa có họ tên và mã NV. Nhờ admin gắn ở mục Danh bạ rồi ký lại.',
     chua_co_mau:'Anh/Chị chưa tạo chữ ký điện tử.',khong_quyen:'Tài khoản này không được ký ô này của phiếu.',
@@ -18431,7 +18443,7 @@ function moVeChuKy(opt){
       let k;try{k=await pinApi('kiem',pin.value);}catch(e){if(/^pin_ma/.test(e.maLoi||'')){bT.disabled=false;pin.value='';loi.textContent=cauLoiKy({loi:e.maLoi});return;}k={loi:1,mang:laLoiMang(e)};}
       bT.disabled=false;
       if(k&&k.dung){pinDaKiem=pin.value;buocVe();return;}
-      if(k&&k.khoa){alert('Sai mã PIN 5 lần — mã PIN đã bị khoá. Đăng nhập lại rồi bấm Gửi yêu cầu cấp lại mã PIN, quản trị duyệt xong mới đặt được mã mới.');H.dong();pinDangXuat();return;}
+      if(k&&k.khoa){alert('Sai mã PIN 5 lần — mã PIN đã bị khoá. Đăng nhập lại rồi làm theo hướng dẫn trên màn mã PIN.');H.dong();pinDangXuat();return;}
       pin.value='';pin.focus();
       loi.textContent=k&&k.conLai!=null?'Mã PIN không đúng — còn '+k.conLai+' lần thử':k&&k.mang?'Chưa kết nối mạng — thử lại khi có mạng.':'Chưa kiểm được mã PIN — thử lại.';
     };
@@ -19229,7 +19241,7 @@ async function _approveTransferReq(r,qtys){
 // MỞ LẠI phiếu đã duyệt (chỉ admin) — dùng khi phiếu bị đánh dấu duyệt mà sổ chưa ghi được.
 // Dọn luôn các dòng sổ của phiếu (nếu có) để duyệt lại không bị ghi hai lần.
 async function reopenTransferReq(r){
-  if(dcChanSAP(r))return;
+  if(await dcChanSAP(r))return;
   if(dcDaChot(r)){errBox('Phiếu kế toán đã chốt tháng',['Phiếu <b>'+r.id+'</b> đã được kế toán chốt (đóng dấu) — không mở lại, sửa hay xóa được nữa.'],'Phiếu: '+r.id);return;}
   if(session.role!=='admin'){toast('Chỉ admin mới mở lại được phiếu');return;}
   const rows=await dcDongSoMayChu(r.id);
@@ -19237,6 +19249,7 @@ async function reopenTransferReq(r){
   if(!confirm('MỞ LẠI PHIẾU '+r.id+'\n\nPhiếu về trạng thái Chờ duyệt để người có quyền duyệt lại.\n'
     +(rows.length?rows.length+' dòng đã ghi trong sổ điều chuyển của phiếu này sẽ bị XÓA để duyệt lại không ghi trùng.\n':'Sổ điều chuyển hiện không có dòng nào của phiếu này.\n')
     +'\nSố lượng trong phiếu giữ nguyên. Bấm OK để mở lại.'))return;
+  if(await dcChanSAP(r))return;   // hộp hỏi để lâu, agent có thể vừa chuyển
   let cleaned=0;const _xoa=[];
   for(const t of rows){const del=await dbDel('transfers',t.id!=null?{id:t.id}:{reason:t.reason,code:t.code,period:t.period});if(del.ok&&del.count){cleaned+=del.count;_xoa.push(t.id);}}
   transfers=transfers.filter(t=>!(t.id!=null&&_xoa.indexOf(t.id)>=0));
@@ -19320,7 +19333,7 @@ async function dcDongSoMayChu(id){
 }
 // XÓA HẲN phiếu (chỉ admin) — kèm mọi dòng sổ do phiếu này sinh ra
 async function deleteTransferReq(r){
-  if(dcChanSAP(r))return;
+  if(await dcChanSAP(r))return;
   if(dcDaChot(r)){errBox('Phiếu kế toán đã chốt tháng',['Phiếu <b>'+r.id+'</b> đã được kế toán chốt (đóng dấu) — không mở lại, sửa hay xóa được nữa.'],'Phiếu: '+r.id);return;}
   if(session.role!=='admin'){toast('Chỉ admin mới xóa được phiếu');return;}
   const rows=await dcDongSoMayChu(r.id);
@@ -19333,6 +19346,7 @@ async function deleteTransferReq(r){
   t+='KHÔNG BỊ ẢNH HƯỞNG:\n- Nhật ký (audit log) giữ nguyên và ghi thêm 1 dòng về lần xóa này.\n- Thông báo đã gửi cho các kho vẫn còn.\n\n';
   t+='KHÔNG THỂ HOÀN TÁC.'+(r.status==='Đã duyệt'?'\n\n⚠ Phiếu này ĐÃ DUYỆT — nếu chỉ muốn duyệt lại thì bấm Cancel rồi dùng "↩ Mở lại phiếu".':'')+'\n\nBấm OK để xóa.';
   if(!confirm(t))return;
+  if(await dcChanSAP(r))return;   // hộp hỏi để lâu, agent có thể vừa chuyển
   let cleaned=0;
   for(const x of rows){const del=await dbDel('transfers',x.id!=null?{id:x.id}:{reason:x.reason,code:x.code,period:x.period});if(del.ok&&del.count)cleaned+=del.count;}
   if(rows.length&&cleaned<rows.length){
