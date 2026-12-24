@@ -71,7 +71,7 @@ function kiemRaoApi() {
     ['api/push-send.js', ['phienMoPin(req)', 'traAo(', "require('../lib/web-push')"]],
     ['api/set-password.js', ['phienMoPin(req)', 'traAo(']],
     ['lib/pin-kiem.js', ["'&so_sai=gt.0&hash=eq.'"]],   // TÁI PHÁT 24/12: PIN cũ không được mở khoá lại lúc admin vừa duyệt
-    ['lib/pin-xin.js', ['  await dongPhien();\n']],   // TÁI PHÁT 24/12: đóng phiên trước rồi mới duyệt
+    ['lib/pin-xin.js', ['await dongPhien();']],   // TÁI PHÁT 24/12: đóng phiên trước rồi mới duyệt
     ['api/pin.js', ['tkHoatDong(', 'traAo(', 'moPin(b, token)', "if (row && moi && !laAdmin && !duocDat) return res.status(403).json({ error: 'can_duyet' })", '&cho_den=eq.']],   // TÁI PHÁT 24/12: quên PIN không được tự đặt lại bằng mật khẩu
     ['lib/pin-xin.js', ['if (!laAdmin) return', 'phienMoPin(req)', 'traAo(']],
     ['api/ky.js', ['tkHoatDong(', 'traAo(', 'moPin(b, tk)', 'phienMoPin(req)']],
