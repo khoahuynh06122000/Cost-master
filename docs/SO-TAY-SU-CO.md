@@ -3,7 +3,7 @@
 > File này do bot **tự xuất** từ bảng `so_tay` + `su_co` sau mỗi lượt kiểm (8h, 17h). **Đừng sửa tay** — sửa trong app:
 > *Sự cố hệ thống → Sổ tay & bài học* (chỉ admin). Bài học có **dấu hiệu nhận diện** thì bot tự báo ♻️ TÁI PHÁT khi lỗi quay lại.
 
-Cập nhật: 06:56 24/12/2026 · 10 hướng dẫn · 98 bài học · 7 sự cố 30 ngày
+Cập nhật: 06:53 25/12/2026 · 10 hướng dẫn · 103 bài học · 6 sự cố 30 ngày
 
 ## Mục lục
 - [Hướng dẫn xử lý](#hướng-dẫn-xử-lý)
@@ -12,21 +12,13 @@ Cập nhật: 06:56 24/12/2026 · 10 hướng dẫn · 98 bài học · 7 sự c
 
 ## Hướng dẫn xử lý
 
-### Bộ phận báo lỗi đã sửa rồi mà vẫn gặp
-
-- **Mức:** 🟡 NHẸ
-- **Triệu chứng:** BP báo đúng lỗi đã sửa; câu chữ trên màn khác với bản hiện tại.
-- **Kiểm tra:** Hỏi số "Phiên bản" cuối thanh bên; so với APP_VER mới nhất. Tin tóm tắt 8h có mục "Phiên bản" liệt kê ai còn bản cũ.
-- **Xử lý:** Điện thoại: vuốt tắt hẳn app rồi mở lại. Máy tính: Ctrl+Shift+R. Vẫn không lên thì xem Vercel đã deploy xong chưa (1–2 phút sau khi đẩy).
-- **Chặn tái phát:** Mỗi lần đẩy phải tăng APP_VER. Bật thông báo cho bộ phận mẫu "phiên bản app" khi có bản sửa quan trọng.
-
-### Hàng đợi chờ gửi kẹt / chip "Mất mạng" không tắt
+### Quét ảnh nhập kho không chạy
 
 - **Mức:** 🟠 NẶNG
-- **Triệu chứng:** Chip mất mạng còn hiện dù có sóng; phiếu "(chờ gửi)" nằm nhiều ngày.
-- **Kiểm tra:** Bấm chip để xem hàng đợi; Lỗi ghi nhận 24 giờ có lỗi máy chủ từ chối không (mục bị từ chối 3 lần thì kẹt).
-- **Xử lý:** Mục bị máy chủ từ chối: đọc lý do, sửa dữ liệu rồi gửi lại hoặc nhờ BP nhập lại phần đó. KHÔNG xoá dữ liệu app trên máy BP khi còn mục chờ gửi.
-- **Chặn tái phát:** Mọi lệnh ghi phải phân biệt lỗi MẠNG (xếp hàng đợi) với lỗi MÁY CHỦ TỪ CHỐI (báo ngay).
+- **Triệu chứng:** BP báo quét ảnh lỗi; tin "Hàm máy chủ /api/ocr lỗi liên tục".
+- **Kiểm tra:** Nhờ BP bấm "📋 Sao chép chi tiết lỗi". Đọc mã: chưa có khóa → khai khóa; Gemini 400/401/403 → khóa sai; 429 → hết lượt ngày; 503 → Google quá tải; 504 → ảnh quá nhiều / quá lâu.
+- **Xử lý:** Bật thông báo cho bộ phận mẫu "quét ảnh" (tạm nhập Excel / gõ tay). Sửa theo đúng mã lỗi ở trên.
+- **Chặn tái phát:** Không ghi cứng tên model Gemini; giữ cơ chế tự tìm model và giới hạn 54 giây trong api/ocr.js.
 
 ### Cần quay lại bản trước gấp
 
@@ -36,13 +28,13 @@ Cập nhật: 06:56 24/12/2026 · 10 hướng dẫn · 98 bài học · 7 sự c
 - **Xử lý:** Vercel → Deployments → bản chạy ổn → Promote to Production. Nếu bản lỗi có chạy SQL mới: chạy câu hoàn tác ghi kèm trong SQL-tong-hop.sql. Bật thông báo cho bộ phận.
 - **Chặn tái phát:** Bản có SQL: ghi sẵn câu hoàn tác và dấu hiệu phải quay bản trước khi đẩy.
 
-### Phiếu đã duyệt mà sổ thiếu dòng
+### Bộ phận báo lỗi đã sửa rồi mà vẫn gặp
 
-- **Mức:** 🔴 KHẨN
-- **Triệu chứng:** Tin S1 "Phiếu đã duyệt mà sổ thiếu dòng" kèm danh sách mã chưa vào sổ.
-- **Kiểm tra:** App → Nhập kho & ĐC → Toàn bộ phiếu yêu cầu → tìm mã phiếu; đối chiếu SL thực giao với sổ.
-- **Xử lý:** Chèn đúng dòng còn thiếu, sao chép ngày / kho / lý do từ dòng anh em cùng phiếu (có điều kiện not exists để không chèn trùng).
-- **Chặn tái phát:** Khớp mã phiếu bằng đuôi chính xác (dcLaDongSoCua), không dùng includes / like '%…%' — phiếu -2 dính phiếu gốc.
+- **Mức:** 🟡 NHẸ
+- **Triệu chứng:** BP báo đúng lỗi đã sửa; câu chữ trên màn khác với bản hiện tại.
+- **Kiểm tra:** Hỏi số "Phiên bản" cuối thanh bên; so với APP_VER mới nhất. Tin tóm tắt 8h có mục "Phiên bản" liệt kê ai còn bản cũ.
+- **Xử lý:** Điện thoại: vuốt tắt hẳn app rồi mở lại. Máy tính: Ctrl+Shift+R. Vẫn không lên thì xem Vercel đã deploy xong chưa (1–2 phút sau khi đẩy).
+- **Chặn tái phát:** Mỗi lần đẩy phải tăng APP_VER. Bật thông báo cho bộ phận mẫu "phiên bản app" khi có bản sửa quan trọng.
 
 ### Người dùng quên PIN / PIN bị khoá
 
@@ -51,6 +43,30 @@ Cập nhật: 06:56 24/12/2026 · 10 hướng dẫn · 98 bài học · 7 sự c
 - **Kiểm tra:** Không cần kiểm gì thêm — khoá là đúng thiết kế.
 - **Xử lý:** Người dùng bấm "Đăng nhập lại bằng mật khẩu" rồi đặt PIN mới. Quên cả mật khẩu: "Quên mật khẩu?" hoặc admin cấp lại mật khẩu.
 - **Chặn tái phát:** Không tắt khoá 5 lần sai; không lưu PIN dạng đọc được ở bất kỳ đâu.
+
+### Hàng đợi chờ gửi kẹt / chip "Mất mạng" không tắt
+
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Chip mất mạng còn hiện dù có sóng; phiếu "(chờ gửi)" nằm nhiều ngày.
+- **Kiểm tra:** Bấm chip để xem hàng đợi; Lỗi ghi nhận 24 giờ có lỗi máy chủ từ chối không (mục bị từ chối 3 lần thì kẹt).
+- **Xử lý:** Mục bị máy chủ từ chối: đọc lý do, sửa dữ liệu rồi gửi lại hoặc nhờ BP nhập lại phần đó. KHÔNG xoá dữ liệu app trên máy BP khi còn mục chờ gửi.
+- **Chặn tái phát:** Mọi lệnh ghi phải phân biệt lỗi MẠNG (xếp hàng đợi) với lỗi MÁY CHỦ TỪ CHỐI (báo ngay).
+
+### Phiếu đã duyệt mà sổ thiếu dòng
+
+- **Mức:** 🔴 KHẨN
+- **Triệu chứng:** Tin S1 "Phiếu đã duyệt mà sổ thiếu dòng" kèm danh sách mã chưa vào sổ.
+- **Kiểm tra:** App → Nhập kho & ĐC → Toàn bộ phiếu yêu cầu → tìm mã phiếu; đối chiếu SL thực giao với sổ.
+- **Xử lý:** Chèn đúng dòng còn thiếu, sao chép ngày / kho / lý do từ dòng anh em cùng phiếu (có điều kiện not exists để không chèn trùng).
+- **Chặn tái phát:** Khớp mã phiếu bằng đuôi chính xác (dcLaDongSoCua), không dùng includes / like '%…%' — phiếu -2 dính phiếu gốc.
+
+### Sổ điều chuyển ghi trùng
+
+- **Mức:** 🔴 KHẨN
+- **Triệu chứng:** Tin S1 "Sổ điều chuyển bị ghi trùng"; kho nguồn bị trừ hai lần.
+- **Kiểm tra:** App → Nhập kho & ĐC → Theo dõi sổ điều chuyển: dòng có nhãn "ghi trùng".
+- **Xử lý:** Admin xoá đúng dòng thừa (nút 🗑 trên dòng ghi trùng). KHÔNG mở lại rồi duyệt lại phiếu — làm vậy ghi lại cả phiếu với ngày mới.
+- **Chặn tái phát:** Nút duyệt phải khoá trong lúc ghi; ghi sổ một lệnh cả phiếu; kiểm phiếu đã duyệt / sổ đã có dòng trước khi ghi.
 
 ### Không gửi được phiếu: "JWT expired" / phiên hết hạn
 
@@ -76,33 +92,54 @@ Cập nhật: 06:56 24/12/2026 · 10 hướng dẫn · 98 bài học · 7 sự c
 - **Xử lý:** Lỗi build: sửa rồi đẩy lại. Cần gấp: Vercel → bản trước đó → Promote to Production (quay lại bản chạy được).
 - **Chặn tái phát:** Trước khi đẩy luôn chạy kiểm cú pháp (ck.js) cho index.html và node --check cho api/*.js.
 
-### Quét ảnh nhập kho không chạy
-
-- **Mức:** 🟠 NẶNG
-- **Triệu chứng:** BP báo quét ảnh lỗi; tin "Hàm máy chủ /api/ocr lỗi liên tục".
-- **Kiểm tra:** Nhờ BP bấm "📋 Sao chép chi tiết lỗi". Đọc mã: chưa có khóa → khai khóa; Gemini 400/401/403 → khóa sai; 429 → hết lượt ngày; 503 → Google quá tải; 504 → ảnh quá nhiều / quá lâu.
-- **Xử lý:** Bật thông báo cho bộ phận mẫu "quét ảnh" (tạm nhập Excel / gõ tay). Sửa theo đúng mã lỗi ở trên.
-- **Chặn tái phát:** Không ghi cứng tên model Gemini; giữ cơ chế tự tìm model và giới hạn 54 giây trong api/ocr.js.
-
-### Sổ điều chuyển ghi trùng
-
-- **Mức:** 🔴 KHẨN
-- **Triệu chứng:** Tin S1 "Sổ điều chuyển bị ghi trùng"; kho nguồn bị trừ hai lần.
-- **Kiểm tra:** App → Nhập kho & ĐC → Theo dõi sổ điều chuyển: dòng có nhãn "ghi trùng".
-- **Xử lý:** Admin xoá đúng dòng thừa (nút 🗑 trên dòng ghi trùng). KHÔNG mở lại rồi duyệt lại phiếu — làm vậy ghi lại cả phiếu với ngày mới.
-- **Chặn tái phát:** Nút duyệt phải khoá trong lúc ghi; ghi sổ một lệnh cả phiếu; kiểm phiếu đã duyệt / sổ đã có dòng trước khi ghi.
-
 ## Bài học đã sửa
 
-### App báo không có phiếu trong khi bộ phận có phiếu quá hạn chưa ai duyệt
+### Duyệt cấp lại mã PIN gặp lỗi giữa chừng mà lượt duyệt vẫn có hiệu lực
 
-- **Sửa:** 24/12/2026 · bản `2412-01`
+- **Sửa:** 24/12/2026 · bản `2412-02`
 - **Mức:** 🟠 NẶNG
-- **Triệu chứng:** Bộ phận ghi đã chuyển kho khác, trên app có phiếu bị hủy vì quá 48 giờ, nhưng màn thẩm định không nhắc tới phiếu đó
-- **Nguyên nhân gốc:** Phiếu chờ duyệt và phiếu bị từ chối có cột period rỗng, bộ xét lại lọc phiếu theo cột này
-- **Cách sửa:** Lọc bằng kyPhieuDC, thiếu period thì tính kỳ theo ngày lập phiếu
-- **Chặn tái phát:** Lọc transfer_requests theo kỳ phải dùng kyPhieuDC, không so r.period; ca mẫu trong kiemXetGiaiTrinh để period rỗng như máy chủ thật
-- **Dấu hiệu nhận diện (bot canh):** `Không có phiếu trên app`
+- **Triệu chứng:** Admin thấy báo chưa có gì thay đổi nhưng người dùng vẫn đặt được PIN mới trong 24 giờ, bấm lại thì báo đã xử lý.
+- **Nguyên nhân gốc:** Ghi lượt duyệt trước rồi mới đóng phiên cũ và ghi nhật ký; lượt duyệt và việc mở khoá bằng PIN cũ không ghi kèm điều kiện.
+- **Cách sửa:** Đóng phiên trước rồi mới duyệt; đặt PIN phải giành được lượt duyệt; PIN cũ chỉ mở khoá khi còn đúng lượt thử vừa đếm.
+- **Chặn tái phát:** Lệnh ghi quyết định quyền phải là bước cuối và kèm điều kiện trạng thái vừa đọc; chốt ở kiem-tuan mục rào API.
+
+### Phiếu điều chuyển đã lên SAP vẫn mở lại hoặc chuyển thêm lần nữa được nếu màn mở từ trước
+
+- **Sửa:** 24/12/2026 · bản `2412-02`
+- **Mức:** 🔴 KHẨN
+- **Triệu chứng:** Mở app trước lúc agent chuyển phiếu thì app vẫn cho mở lại, xoá, hoặc đánh dấu tay đè mất số chứng từ SAP; dòng Z55 trùng phiếu chỉ có cảnh báo.
+- **Nguyên nhân gốc:** Các chốt chặn đọc bản phiếu đang nằm trên máy, không hỏi lại máy chủ; file Z55 không xét dấu đã chuyển SAP.
+- **Cách sửa:** Thêm dcDocLaiHT đọc lại dấu SAP trước mỗi thao tác, không hỏi được thì dừng; ghi dấu kèm điều kiện ghi chú chưa đổi; khoá dòng Z55 có phiếu đã chuyển. Kèm lời khoá PIN đúng nguyên nhân.
+- **Chặn tái phát:** Thao tác có thể gây chuyển SAP hai lần phải đọc lại máy chủ ngay trước khi ghi; chốt trong kiem-tuan mục điều chuyển sau giải trình.
+
+### Quên mã PIN thì tự đặt lại được chỉ bằng mật khẩu
+
+- **Sửa:** 24/12/2026 · bản `2412-02`
+- **Mức:** 🔴 KHẨN
+- **Triệu chứng:** Bấm "Quên mã PIN?" rồi đăng nhập lại là đặt được mã PIN mới ngay, không ai duyệt; ai biết mật khẩu của người khác thì qua luôn lớp PIN và ký được chứng từ.
+- **Nguyên nhân gốc:** api/pin.js (action dat) chỉ đòi vừa đăng nhập bằng mật khẩu trong 10 phút, nên lớp thứ hai dựa hoàn toàn vào lớp thứ nhất.
+- **Cách sửa:** Quên PIN hoặc sai 5 lần thì gửi yêu cầu về admin (lib/pin-xin.js, SQL PHẦN 65). Admin duyệt thì mới đặt được, hạn 24 giờ, dùng một lần, vẫn phải đăng nhập bằng mật khẩu. Admin không thấy mã PIN. Chưa chạy SQL thì giữ luồng cũ để không khoá người dùng.
+- **Chặn tái phát:** Máy chủ chặn đặt lại PIN khi chưa có lượt duyệt; chốt kiemRaoApi kiểm dòng can_duyet. Không để lớp bảo vệ thứ hai mở lại được chỉ bằng lớp thứ nhất.
+- **Dấu hiệu nhận diện (bot canh):** `can_duyet`
+
+### Hàng SAP tính hộp / gói bị xuất theo kg
+
+- **Sửa:** 24/12/2026 · bản `2412-02`
+- **Mức:** 🔴 KHẨN
+- **Triệu chứng:** Kỳ 11 trà 250 g/hộp bán 18 ly phải xuất 0,36 hộp nhưng xuất 0,09
+- **Nguyên nhân gốc:** Bộ phận đếm và giải trình theo kg; bước thẩm định sửa số xuất bán theo kg, luật chỉnh lệch về 0 và tự chốt dòng dư trừ tiếp vào xuất bán
+- **Cách sửa:** Agent quy số đếm kg về hộp trước khi so (kiem_dvt.py), dựng Z57 giữ lại dòng nghi sai đơn vị; app không tự chốt dòng có ghi chú quy đơn vị
+- **Chặn tái phát:** Số xuất bán luôn theo ĐVT SAP; BP nêu kg thì quy số kiểm kê ra hộp, không hạ xuất bán theo kg
+- **Dấu hiệu nhận diện (bot canh):** `Kiểm kê BP ghi … kg → quy … HOP`
+
+### Robot và video hướng dẫn sai so với app, nhất là phần quên mã PIN
+
+- **Sửa:** 24/12/2026 · bản `2412-02`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Video chỉ bấm Quên mã PIN rồi đăng nhập lại là đặt PIN mới; hướng dẫn ghi tay hàng SAP đã tự đẩy; tên nút, vị trí nút không giống màn thật; màn chờ duyệt bảo liên hệ Kế toán trưởng.
+- **Nguyên nhân gốc:** Lời hướng dẫn viết theo tài liệu cũ và thẻ chữ, không quay từ màn đang chạy nên app đổi mà hướng dẫn không đổi.
+- **Cách sửa:** Quay lại màn thật bằng số liệu bịa, viết lại lời video và câu trả lời theo bản 2412-02, thu lại giọng; màn chờ duyệt ghi gọi anh Khoa.
+- **Chặn tái phát:** Đổi luồng màn hình phải sửa kien-thuc.js, bai-video.js, quay lại màn rồi chạy lap.sh; kiem-tuan soát tên mục menu, lời quên PIN và giọng còn thiếu.
 
 ### Giải trình lệch do điều chuyển bị đòi sai chứng từ
 
@@ -122,6 +159,16 @@ Cập nhật: 06:56 24/12/2026 · 10 hướng dẫn · 98 bài học · 7 sự c
 - **Cách sửa:** Dò phần tử dưới chân robot khi cuộn và mỗi nửa giây; vướng thì trượt vào mép phải trong 0,16 giây.
 - **Chặn tái phát:** Vật nổi trên màn phải thử ở bề rộng 360 với thu-che.js cho mọi vai; kiemTroLy chặn việc gỡ phần né.
 
+### App báo không có phiếu trong khi bộ phận có phiếu quá hạn chưa ai duyệt
+
+- **Sửa:** 24/12/2026 · bản `2412-01`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Bộ phận ghi đã chuyển kho khác, trên app có phiếu bị hủy vì quá 48 giờ, nhưng màn thẩm định không nhắc tới phiếu đó
+- **Nguyên nhân gốc:** Phiếu chờ duyệt và phiếu bị từ chối có cột period rỗng, bộ xét lại lọc phiếu theo cột này
+- **Cách sửa:** Lọc bằng kyPhieuDC, thiếu period thì tính kỳ theo ngày lập phiếu
+- **Chặn tái phát:** Lọc transfer_requests theo kỳ phải dùng kyPhieuDC, không so r.period; ca mẫu trong kiemXetGiaiTrinh để period rỗng như máy chủ thật
+- **Dấu hiệu nhận diện (bot canh):** `Không có phiếu trên app`
+
 ### Chốt tháng có thể dựng lại dòng đã đẩy SAP hoặc dùng bản chốt đã cũ
 
 - **Sửa:** 24/12/2026 · bản `2412-01`
@@ -131,44 +178,6 @@ Cập nhật: 06:56 24/12/2026 · 10 hướng dẫn · 98 bài học · 7 sự c
 - **Cách sửa:** Mỗi bước đọc lại lịch sử SAP và bảng thẩm định, đọc lỗi thì dừng; dòng đã post bị khóa, lần post chưa rõ kết quả phải kiểm MB51, làm lại phải gõ HUY
 - **Chặn tái phát:** Mọi nút dựng file SAP phải qua sapSoMoi / xkChoLam / csKiemTD; kiem-tuan có kiemChotThang canh từng cổng
 - **Dấu hiệu nhận diện (bot canh):** `Chưa đọc được lịch sử đẩy SAP`
-
-### Kho bắt buộc hàng 0đ vẫn gửi được kiểm kê khi danh sách kho tải trượt
-
-- **Sửa:** 23/12/2026 · bản `2312-03`
-- **Mức:** 🟠 NẶNG
-- **Triệu chứng:** Mạng chập chờn lúc mở app thì kho phải nạp file 0đ không thấy thẻ nhắc và gửi được kiểm kê khi chưa nạp
-- **Nguyên nhân gốc:** Bảng kho_0d tải lỗi thì danh sách để trống, app hiểu là không kho nào bắt buộc
-- **Cách sửa:** Nhớ danh sách lần tải gần nhất trên máy, tải trượt thì dùng bản đã nhớ
-- **Chặn tái phát:** Danh sách dùng để CHẶN mà tải lỗi thì phải dùng bản đã biết gần nhất, không được coi là rỗng; kiem0d trong kiem-tuan canh việc này
-- **Dấu hiệu nhận diện (bot canh):** `kho_0d`
-
-### Mở app lúc mất sóng thì màn Kiểm kê tự chọn kỳ cũ đã duyệt
-
-- **Sửa:** 23/12/2026 · bản `2312-03`
-- **Mức:** 🟠 NẶNG
-- **Triệu chứng:** Kho mở app khi không có mạng, màn đếm hiện kỳ 10 trong khi đang là kỳ 12, dễ đếm nhầm vào kỳ cũ
-- **Nguyên nhân gốc:** snapSave nhớ sổ mở (count_lists) của mọi kỳ nhưng chỉ nhớ phiếu của 2 kỳ gần nhất, nên kỳ cũ đã duyệt không còn phiếu bị hiểu là đang mở
-- **Cách sửa:** Bản nhớ trên máy bỏ sổ mở của kỳ cũ đã duyệt; kỳ cũ chưa duyệt vẫn giữ
-- **Chặn tái phát:** Cắt bớt dữ liệu trong bản nhớ ngoại tuyến phải cắt đồng bộ các bảng liên quan; kiem-tuan (kiem0d) chạy thử snapSave
-
-### Mở app lúc mất sóng thì kho bắt buộc hàng 0đ vẫn gửi được kiểm kê
-
-- **Sửa:** 23/12/2026 · bản `2312-03`
-- **Mức:** 🟠 NẶNG
-- **Triệu chứng:** Kho chưa có số hàng 0đ, mở app khi không có mạng rồi gửi thì phiếu vẫn vào hàng đợi và lên hệ thống
-- **Nguyên nhân gốc:** Danh sách kho bắt buộc và tình trạng 0đ không nằm trong bản nhớ ngoại tuyến, danh sách trống bị hiểu là không kho nào bắt buộc
-- **Cách sửa:** Nhớ cả hai trên máy (kk_kho0d_v2), dùng lại khi tải trượt hoặc mở ngoại tuyến
-- **Chặn tái phát:** Điều kiện chặn gửi phải có trong bản nhớ ngoại tuyến; chưa biết thì chặn, không cho qua; kiem-tuan (kiem0d) thử nhánh mất sóng
-
-### Chốt số trừ bia tươi dư vào xuất bán thay vì cột hàng 0đ
-
-- **Sửa:** 23/12/2026 · bản `2312-05`
-- **Mức:** 🟠 NẶNG
-- **Triệu chứng:** Bia tươi dư được chấp nhận ở NH 1901 / Lễ Hội Bia / Beer Plaza thì bước Chốt số giảm xuất bán, trong khi câu trả lời cho bộ phận ghi "KT chỉnh cột hàng 0đ"; file Z57 giảm nhầm phần bán thường
-- **Nguyên nhân gốc:** csTinh dồn mọi chênh lệch được chấp nhận vào xuất bán, không có nhánh cho kho có bia 0đ
-- **Cách sửa:** Thêm CS_0D + xBiaTuoi; bia tươi 3 kho chỉnh h0 (Beer Plaza cả dư lẫn thiếu, 1901 và Lễ Hội Bia chỉ phần dư), áp số SAP cũng tính lại h0; bảng chốt số hiện cột Hàng 0đ
-- **Chặn tái phát:** Đổi câu phản hồi giải trình thì soát luôn csTinh có làm đúng câu đó; kiemChotBia trong kiem-tuan chạy thật csTinh / csApSap
-- **Dấu hiệu nhận diện (bot canh):** `TÁI PHÁT: chốt số bia tươi sai cột`
 
 ### Áp số SAP xong thì file chốt cuối không báo cũ và còn chênh lệch giả
 
@@ -225,14 +234,52 @@ Cập nhật: 06:56 24/12/2026 · 10 hướng dẫn · 98 bài học · 7 sự c
 - **Cách sửa:** Khung vẽ tự đo lại bằng ResizeObserver mỗi khi kích thước thật đổi, kèm nhịp kiểm sẵn có làm dự phòng
 - **Chặn tái phát:** Thứ gì đo kích thước lúc dựng thì phải đo lại khi hiện ra; bài thử robot phải so tỉ lệ khung vẽ với khung hiện, cả sau khi ẩn rồi mở (thu-meo.js), kiemTroLy chặn bản thiếu tự đo lại
 
-### Nút Lên đầu trang bấm không chạy
+### Kho bắt buộc hàng 0đ vẫn gửi được kiểm kê khi danh sách kho tải trượt
+
+- **Sửa:** 23/12/2026 · bản `2312-03`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Mạng chập chờn lúc mở app thì kho phải nạp file 0đ không thấy thẻ nhắc và gửi được kiểm kê khi chưa nạp
+- **Nguyên nhân gốc:** Bảng kho_0d tải lỗi thì danh sách để trống, app hiểu là không kho nào bắt buộc
+- **Cách sửa:** Nhớ danh sách lần tải gần nhất trên máy, tải trượt thì dùng bản đã nhớ
+- **Chặn tái phát:** Danh sách dùng để CHẶN mà tải lỗi thì phải dùng bản đã biết gần nhất, không được coi là rỗng; kiem0d trong kiem-tuan canh việc này
+- **Dấu hiệu nhận diện (bot canh):** `kho_0d`
+
+### Mở app lúc mất sóng thì màn Kiểm kê tự chọn kỳ cũ đã duyệt
+
+- **Sửa:** 23/12/2026 · bản `2312-03`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Kho mở app khi không có mạng, màn đếm hiện kỳ 10 trong khi đang là kỳ 12, dễ đếm nhầm vào kỳ cũ
+- **Nguyên nhân gốc:** snapSave nhớ sổ mở (count_lists) của mọi kỳ nhưng chỉ nhớ phiếu của 2 kỳ gần nhất, nên kỳ cũ đã duyệt không còn phiếu bị hiểu là đang mở
+- **Cách sửa:** Bản nhớ trên máy bỏ sổ mở của kỳ cũ đã duyệt; kỳ cũ chưa duyệt vẫn giữ
+- **Chặn tái phát:** Cắt bớt dữ liệu trong bản nhớ ngoại tuyến phải cắt đồng bộ các bảng liên quan; kiem-tuan (kiem0d) chạy thử snapSave
+
+### Mở app lúc mất sóng thì kho bắt buộc hàng 0đ vẫn gửi được kiểm kê
+
+- **Sửa:** 23/12/2026 · bản `2312-03`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Kho chưa có số hàng 0đ, mở app khi không có mạng rồi gửi thì phiếu vẫn vào hàng đợi và lên hệ thống
+- **Nguyên nhân gốc:** Danh sách kho bắt buộc và tình trạng 0đ không nằm trong bản nhớ ngoại tuyến, danh sách trống bị hiểu là không kho nào bắt buộc
+- **Cách sửa:** Nhớ cả hai trên máy (kk_kho0d_v2), dùng lại khi tải trượt hoặc mở ngoại tuyến
+- **Chặn tái phát:** Điều kiện chặn gửi phải có trong bản nhớ ngoại tuyến; chưa biết thì chặn, không cho qua; kiem-tuan (kiem0d) thử nhánh mất sóng
+
+### Chốt số trừ bia tươi dư vào xuất bán thay vì cột hàng 0đ
+
+- **Sửa:** 23/12/2026 · bản `2312-05`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Bia tươi dư được chấp nhận ở NH 1901 / Lễ Hội Bia / Beer Plaza thì bước Chốt số giảm xuất bán, trong khi câu trả lời cho bộ phận ghi "KT chỉnh cột hàng 0đ"; file Z57 giảm nhầm phần bán thường
+- **Nguyên nhân gốc:** csTinh dồn mọi chênh lệch được chấp nhận vào xuất bán, không có nhánh cho kho có bia 0đ
+- **Cách sửa:** Thêm CS_0D + xBiaTuoi; bia tươi 3 kho chỉnh h0 (Beer Plaza cả dư lẫn thiếu, 1901 và Lễ Hội Bia chỉ phần dư), áp số SAP cũng tính lại h0; bảng chốt số hiện cột Hàng 0đ
+- **Chặn tái phát:** Đổi câu phản hồi giải trình thì soát luôn csTinh có làm đúng câu đó; kiemChotBia trong kiem-tuan chạy thật csTinh / csApSap
+- **Dấu hiệu nhận diện (bot canh):** `TÁI PHÁT: chốt số bia tươi sai cột`
+
+### Ô số đúng của cột Điều chuyển không gõ được số âm trên iPhone
 
 - **Sửa:** 22/12/2026 · bản `2212-02`
 - **Mức:** 🟡 NHẸ
-- **Triệu chứng:** Bấm mũi tên lên ở thanh bên, trang đứng yên
-- **Nguyên nhân gốc:** phần cuộn là body, bản sửa trước chỉ bắt scrollTo(0,0), nút này gọi scrollTo({top:0})
-- **Cách sửa:** hàm bọc window.scrollTo xử lý cả dạng đối tượng
-- **Chặn tái phát:** cuộn trang luôn gọi window.scrollTo để qua hàm bọc
+- **Triệu chứng:** Sổ ghi -12, muốn sửa thành -10 nhưng bàn phím không có dấu trừ, gõ 10 thì phần lệch thành 22
+- **Nguyên nhân gốc:** inputMode decimal trên iPhone không có dấu trừ
+- **Cách sửa:** cột Điều chuyển mở bàn phím chữ, có dòng nhắc ghi dấu trừ; nhận cả dấu trừ dài
+- **Chặn tái phát:** ô nhận số âm không dùng inputMode decimal
 
 ### Mở màn mới trên điện thoại rơi giữa trang
 
@@ -324,14 +371,14 @@ Cập nhật: 06:56 24/12/2026 · 10 hướng dẫn · 98 bài học · 7 sự c
 - **Cách sửa:** gtNhomPhieu() xét hết phiếu, mỗi tổng giữ một cách ghép nên vẫn nhanh
 - **Chặn tái phát:** cắt bớt danh sách để tính cho nhanh thì phần bị cắt không được coi là "không có"
 
-### Ô số đúng của cột Điều chuyển không gõ được số âm trên iPhone
+### Nút Lên đầu trang bấm không chạy
 
 - **Sửa:** 22/12/2026 · bản `2212-02`
 - **Mức:** 🟡 NHẸ
-- **Triệu chứng:** Sổ ghi -12, muốn sửa thành -10 nhưng bàn phím không có dấu trừ, gõ 10 thì phần lệch thành 22
-- **Nguyên nhân gốc:** inputMode decimal trên iPhone không có dấu trừ
-- **Cách sửa:** cột Điều chuyển mở bàn phím chữ, có dòng nhắc ghi dấu trừ; nhận cả dấu trừ dài
-- **Chặn tái phát:** ô nhận số âm không dùng inputMode decimal
+- **Triệu chứng:** Bấm mũi tên lên ở thanh bên, trang đứng yên
+- **Nguyên nhân gốc:** phần cuộn là body, bản sửa trước chỉ bắt scrollTo(0,0), nút này gọi scrollTo({top:0})
+- **Cách sửa:** hàm bọc window.scrollTo xử lý cả dạng đối tượng
+- **Chặn tái phát:** cuộn trang luôn gọi window.scrollTo để qua hàm bọc
 
 ### Nút gợi ý phương án xoá chữ bộ phận đang gõ
 
@@ -408,6 +455,17 @@ Cập nhật: 06:56 24/12/2026 · 10 hướng dẫn · 98 bài học · 7 sự c
 - **Chặn tái phát:** Mọi ghi đè cả bản (items/edits) phát lại từ hàng đợi phải mang mốc phiên bản và gộp khi máy chủ đã đổi. kiem-tuan có mẫu TÁI PHÁT
 - **Dấu hiệu nhận diện (bot canh):** `đã gộp, không đè`
 
+### Người đang làm việc bị đẩy ra màn chờ duyệt, báo "Chưa ghi được hồ sơ chờ duyệt" — ♻️ tái phát 2 lần
+
+- **Sửa:** 18/12/2026 · bản `1812-02`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Nhân viên đã được duyệt đăng nhập lại thì thấy hộp "Chưa ghi được hồ sơ chờ duyệt" rồi màn "Tài khoản đang chờ quản trị gán quyền" (4 lần 15–18/12: Xuân Mai, Minh Tuấn, Hữu Vinh)
+- **Nguyên nhân gốc:** Máy để trang mở lâu chạy bản cũ, cổng phiên bản máy chủ chặn đọc profiles (CAN_CAP_NHAT). _afterAuth chỉ lấy data, bỏ qua error, nên tưởng chưa có hồ sơ, ghi lại hồ sơ thành pending (cũng bị chặn) và hiện màn chờ duyệt
+- **Cách sửa:** Đọc error trước: CAN_CAP_NHAT thì capNhatNgay(); lỗi mạng thì vào chế độ ngoại tuyến; lỗi khác thì báo "Chưa đọc được hồ sơ tài khoản" và về màn đăng nhập. Chỉ khi đọc thành công mà không có dòng mới tạo hồ sơ. doSignIn/doSignUp gọi kiemPhienBan() (tối đa 3 giây) trước khi gửi. E2E 3 tình huống trên dữ liệu thật đạt
+- **Chặn tái phát:** Mọi lệnh đọc Supabase phải xét error trước khi dùng data — data null không có nghĩa là không có dòng. kiem-tuan có mẫu TÁI PHÁT cho đúng dòng cũ
+- **Dấu hiệu nhận diện (bot canh):** `Chưa ghi được hồ sơ chờ duyệt`
+- **Tái phát gần nhất:** 09:30 24/12/2026
+
 ### Nạp file chốt tồn / tồn đầu kỳ xuất từ SAP báo không nhận ra cột Số lượng
 
 - **Sửa:** 18/12/2026 · bản `1812-02`
@@ -418,26 +476,6 @@ Cập nhật: 06:56 24/12/2026 · 10 hướng dẫn · 98 bài học · 7 sự c
 - **Chặn tái phát:** Hàm nhận cột không được đoán cột kế bên khi không khớp tiêu đề — phải chọn theo dữ liệu hoặc báo lỗi. kiem-tuan có mẫu TÁI PHÁT
 - **Dấu hiệu nhận diện (bot canh):** `Không đọc được file chốt tồn`
 
-### Người đang làm việc bị đẩy ra màn chờ duyệt, báo "Chưa ghi được hồ sơ chờ duyệt" — ♻️ tái phát 1 lần
-
-- **Sửa:** 18/12/2026 · bản `1812-02`
-- **Mức:** 🟠 NẶNG
-- **Triệu chứng:** Nhân viên đã được duyệt đăng nhập lại thì thấy hộp "Chưa ghi được hồ sơ chờ duyệt" rồi màn "Tài khoản đang chờ quản trị gán quyền" (4 lần 15–18/12: Xuân Mai, Minh Tuấn, Hữu Vinh)
-- **Nguyên nhân gốc:** Máy để trang mở lâu chạy bản cũ, cổng phiên bản máy chủ chặn đọc profiles (CAN_CAP_NHAT). _afterAuth chỉ lấy data, bỏ qua error, nên tưởng chưa có hồ sơ, ghi lại hồ sơ thành pending (cũng bị chặn) và hiện màn chờ duyệt
-- **Cách sửa:** Đọc error trước: CAN_CAP_NHAT thì capNhatNgay(); lỗi mạng thì vào chế độ ngoại tuyến; lỗi khác thì báo "Chưa đọc được hồ sơ tài khoản" và về màn đăng nhập. Chỉ khi đọc thành công mà không có dòng mới tạo hồ sơ. doSignIn/doSignUp gọi kiemPhienBan() (tối đa 3 giây) trước khi gửi. E2E 3 tình huống trên dữ liệu thật đạt
-- **Chặn tái phát:** Mọi lệnh đọc Supabase phải xét error trước khi dùng data — data null không có nghĩa là không có dòng. kiem-tuan có mẫu TÁI PHÁT cho đúng dòng cũ
-- **Dấu hiệu nhận diện (bot canh):** `Chưa ghi được hồ sơ chờ duyệt`
-- **Tái phát gần nhất:** 09:30 19/12/2026
-
-### Từ ngày 26 màn kế toán mặc định kỳ mới trống thay vì kỳ bộ phận đang nộp kiểm kê
-
-- **Sửa:** 18/12/2026 · bản `1712-02`
-- **Mức:** 🟠 NẶNG
-- **Triệu chứng:** Ngày 26–31 kế toán mở Việc của tôi / Tiến độ / Điều hành / Up Excel / Nhập–Xuất–Tồn / File 0đ thấy kỳ sau trống trơn, phải tự chọn lại kỳ vừa đóng.
-- **Nguyên nhân gốc:** kyKiemKe() trả curPeriod(); theo luật 26→25, từ ngày 26 curPeriod đã là kỳ sau trong khi bộ phận đang nộp biên bản của kỳ vừa đóng (cùng loại lỗi làm lệch 6 phiếu kỳ 10).
-- **Cách sửa:** kyKiemKe(): kỳ hiện tại đã có count_lists thì lấy kỳ hiện tại; chưa có mà kỳ liền trước còn kho đã mở chưa duyệt xong thì lấy kỳ liền trước; còn lại kỳ hiện tại.
-- **Chặn tái phát:** Kỳ mặc định của màn kiểm kê luôn theo kỳ kế toán đã mở sổ còn dở, không theo lịch; thử bằng ngày giả 26–31.
-
 ### Thẻ dựng Z55 thiếu dòng điều chuyển và mất cảnh báo kho nhận lệch khi bảng chênh lệch quá 1.000 dòng
 
 - **Sửa:** 18/12/2026 · bản `1812-02`
@@ -447,6 +485,15 @@ Cập nhật: 06:56 24/12/2026 · 10 hướng dẫn · 98 bài học · 7 sự c
 - **Cách sửa:** Thêm layDuTrang(mk,khoa) đọc đủ mọi trang có lọc, sắp theo id; truy vấn kho nhận chia lô 150 mã, lỗi thì ghi "Chưa kiểm được kho nhận" lên dòng. Danh sách thiết bị (push_subs) cũng đọc đủ trang; sổ lỗi 24 giờ ghi đúng .limit(1000). E2E 1.500 dòng: đủ 1.500, cảnh báo mã thứ 1.401 đúng, lỗi kho nhận hiện rõ
 - **Chặn tái phát:** Cấm .range/.limit xin quá 1.000 dòng một lần — kiem-tuan có chốt kiemXinQua1000 quét index.html, api, lib
 - **Dấu hiệu nhận diện (bot canh):** `Kho nhận đang lệch`
+
+### Từ ngày 26 màn kế toán mặc định kỳ mới trống thay vì kỳ bộ phận đang nộp kiểm kê
+
+- **Sửa:** 18/12/2026 · bản `1712-02`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Ngày 26–31 kế toán mở Việc của tôi / Tiến độ / Điều hành / Up Excel / Nhập–Xuất–Tồn / File 0đ thấy kỳ sau trống trơn, phải tự chọn lại kỳ vừa đóng.
+- **Nguyên nhân gốc:** kyKiemKe() trả curPeriod(); theo luật 26→25, từ ngày 26 curPeriod đã là kỳ sau trong khi bộ phận đang nộp biên bản của kỳ vừa đóng (cùng loại lỗi làm lệch 6 phiếu kỳ 10).
+- **Cách sửa:** kyKiemKe(): kỳ hiện tại đã có count_lists thì lấy kỳ hiện tại; chưa có mà kỳ liền trước còn kho đã mở chưa duyệt xong thì lấy kỳ liền trước; còn lại kỳ hiện tại.
+- **Chặn tái phát:** Kỳ mặc định của màn kiểm kê luôn theo kỳ kế toán đã mở sổ còn dở, không theo lịch; thử bằng ngày giả 26–31.
 
 ### Quét ảnh phiếu kho tổng báo đọc ảnh quá lâu liên tục
 
@@ -498,15 +545,6 @@ Cập nhật: 06:56 24/12/2026 · 10 hướng dẫn · 98 bài học · 7 sự c
 - **Chặn tái phát:** Không coi MỘT lệnh fetch lỗi là mất mạng — luôn xác nhận lại bằng một lệnh dò trước khi chặn người dùng; lỗi lúc rời trang không bao giờ được tính.
 - **Dấu hiệu nhận diện (bot canh):** `Mất kết nối mạng`
 
-### Lưu chữ ký mẫu lần đầu đi vòng cổng PIN
-
-- **Sửa:** 15/12/2026 · bản `1412-34`
-- **Mức:** 🟠 NẶNG
-- **Triệu chứng:** Token chưa qua màn PIN vẫn ghi được chữ ký mẫu đầu tiên qua /api/ky
-- **Nguyên nhân gốc:** Nhánh luu_mau chỉ hỏi PIN khi đã có mẫu cũ; khoá service bỏ qua RLS pin_cong
-- **Cách sửa:** Nhánh chưa có mẫu bắt buộc phienMoPin(req)
-- **Chặn tái phát:** Mọi nhánh ghi bằng khoá service phải qua tkHoatDong + phienMoPin (hoặc kiểm PIN)
-
 ### Bước 5 coi mã khớp lúc đổ là "mã SAP mới" và gán chênh lệch âm toàn bộ tồn
 
 - **Sửa:** 15/12/2026 · bản `1512-06`
@@ -554,15 +592,14 @@ Cập nhật: 06:56 24/12/2026 · 10 hướng dẫn · 98 bài học · 7 sự c
 - **Cách sửa:** Bỏ crons (giữ header no-cache PWA); tách ký VAPID ra lib/web-push.js, bot PC bắn thẳng khi có khoá VAPID; het-han-dc thiếu CRON_SECRET trả 503; pin.js dùng bamPin; canh-bao canh lại bot_report_luc; gỡ uidTuToken, vnNorm thừa, nhánh BOT_NOI_CHAY
 - **Chặn tái phát:** Việc chạy trên máy Khoa thì không để cron Vercel song song; đổi nơi chạy bot thì kiểm luôn đường đẩy thông báo
 
-### Bot kiểm tra tuần tự bắn báo động "nghi có người dò / tấn công app"
+### Lưu chữ ký mẫu lần đầu đi vòng cổng PIN
 
-- **Sửa:** 14/12/2026 · bản `1412-34`
-- **Mức:** 🟡 NHẸ
-- **Triệu chứng:** 21:47 14/12 Telegram báo S1 dò cổng /api/ocr không có token, IP máy chủ Microsoft, chương trình node — là lệnh thử của kiem-tuan.mjs
-- **Nguyên nhân gốc:** kiem-tuan cố ý gọi /api/ocr không phiên và chờ 401; từ 1412-33 lệnh như vậy bị coi là dò (trả kết quả ảo 200 + báo Telegram). Chốt tái phát cũ còn tìm phienHopLe đã được thay bằng phienMoPin
-- **Cách sửa:** bỏ lệnh POST thật, kiểm tĩnh các cổng có phienMoPin / tkHoatDong / traAo / moPin / dungCron; chốt tái phát đổi sang phienMoPin(req)
-- **Chặn tái phát:** Dựng bẫy / rào mới thì grep mọi script kiểm, bot, agent của chính mình xem có gọi đúng đường bị chặn không. Script kiểm không bắn lệnh giả lên máy chủ thật
-- **Dấu hiệu nhận diện (bot canh):** `KIEM-TRA-TUAN`
+- **Sửa:** 15/12/2026 · bản `1412-34`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Token chưa qua màn PIN vẫn ghi được chữ ký mẫu đầu tiên qua /api/ky
+- **Nguyên nhân gốc:** Nhánh luu_mau chỉ hỏi PIN khi đã có mẫu cũ; khoá service bỏ qua RLS pin_cong
+- **Cách sửa:** Nhánh chưa có mẫu bắt buộc phienMoPin(req)
+- **Chặn tái phát:** Mọi nhánh ghi bằng khoá service phải qua tkHoatDong + phienMoPin (hoặc kiểm PIN)
 
 ### Tài khoản lạ tự đăng ký vẫn đặt được PIN và gọi cổng /api
 
@@ -573,6 +610,16 @@ Cập nhật: 06:56 24/12/2026 · 10 hướng dẫn · 98 bài học · 7 sự c
 - **Cách sửa:** lib/xac-thuc tkHoatDong (profiles.status='active' và có vai); phienMoPin đòi thêm tài khoản hoạt động; /api/pin trả chua_duyet, /api/ky trả khong_hoat_dong cho tài khoản chưa duyệt / bị khoá. App gặp chua_duyet ở bước PIN thì đăng xuất
 - **Chặn tái phát:** mọi cổng /api nhận phiên người dùng phải kiểm cả 3: phiên thật, đã mở PIN, tài khoản đang hoạt động
 - **Dấu hiệu nhận diện (bot canh):** `chua_duyet`
+
+### Bot kiểm tra tuần tự bắn báo động "nghi có người dò / tấn công app"
+
+- **Sửa:** 14/12/2026 · bản `1412-34`
+- **Mức:** 🟡 NHẸ
+- **Triệu chứng:** 21:47 14/12 Telegram báo S1 dò cổng /api/ocr không có token, IP máy chủ Microsoft, chương trình node — là lệnh thử của kiem-tuan.mjs
+- **Nguyên nhân gốc:** kiem-tuan cố ý gọi /api/ocr không phiên và chờ 401; từ 1412-33 lệnh như vậy bị coi là dò (trả kết quả ảo 200 + báo Telegram). Chốt tái phát cũ còn tìm phienHopLe đã được thay bằng phienMoPin
+- **Cách sửa:** bỏ lệnh POST thật, kiểm tĩnh các cổng có phienMoPin / tkHoatDong / traAo / moPin / dungCron; chốt tái phát đổi sang phienMoPin(req)
+- **Chặn tái phát:** Dựng bẫy / rào mới thì grep mọi script kiểm, bot, agent của chính mình xem có gọi đúng đường bị chặn không. Script kiểm không bắn lệnh giả lên máy chủ thật
+- **Dấu hiệu nhận diện (bot canh):** `KIEM-TRA-TUAN`
 
 ### Dữ liệu người dùng gõ được in thẳng ra HTML — chèn được mã độc (XSS)
 
@@ -748,6 +795,15 @@ Cập nhật: 06:56 24/12/2026 · 10 hướng dẫn · 98 bài học · 7 sự c
 - **Chặn tái phát:** Mọi lần tải lại do app tự gọi phải bỏ qua beforeunload và có đường thử lại; cờ "đang làm" phải có lối gỡ khi việc không xảy ra.
 - **Dấu hiệu nhận diện (bot canh):** `Số kiểm chưa được đưa lên hệ thống do mạng không ổn định`
 
+### Tải PDF biên bản / phiếu thì chữ ký bị mất, chỉ còn một nét nhỏ
+
+- **Sửa:** 26/11/2026 · bản `2611-15`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Ô Đại diện kế toán / Đại diện kiểm kê trong file PDF chỉ hiện một mẩu nét (dấu <, một gạch), tên và mã băm vẫn có
+- **Nguyên nhân gốc:** Chữ ký là SVG viewBox 600x220 thu nhỏ bằng CSS; html2canvas không áp viewBox nên vẽ ở kích thước gốc rồi cắt theo ô ký, chỉ còn góc trên bên trái
+- **Cách sửa:** Trước khi chụp, tự vẽ từng chữ ký (Path2D) thành ảnh PNG đúng kích thước ô ký, thay vào chỗ SVG
+- **Chặn tái phát:** Nội dung đưa vào html2canvas không dùng SVG có viewBox — đổi sang ảnh raster đúng kích thước trước khi chụp
+
 ### Cảnh báo khẩn Egress Supabase tự tắt sau ngày ân hạn ghi cứng
 
 - **Sửa:** 26/11/2026 · bản `2611-04`
@@ -794,14 +850,14 @@ Cập nhật: 06:56 24/12/2026 · 10 hướng dẫn · 98 bài học · 7 sự c
 - **Cách sửa:** Dựng file .pdf ngay trên máy (html2canvas + jsPDF tải lười từ cdnjs), mỗi phiếu một trang A4, trang dài ngắt đúng ranh giới dòng; máy tính tải thẳng, điện thoại hiện hộp Tải về máy / Chia sẻ
 - **Chặn tái phát:** Tính năng "tải file" phải ra file thật (Blob + tải về / chia sẻ), không dựa vào hộp in của trình duyệt
 
-### Tải PDF biên bản / phiếu thì chữ ký bị mất, chỉ còn một nét nhỏ
+### Bot cảnh báo nhiễu vì sổ lỗi ghi cả thông báo chặn nghiệp vụ
 
-- **Sửa:** 26/11/2026 · bản `2611-15`
-- **Mức:** 🟠 NẶNG
-- **Triệu chứng:** Ô Đại diện kế toán / Đại diện kiểm kê trong file PDF chỉ hiện một mẩu nét (dấu <, một gạch), tên và mã băm vẫn có
-- **Nguyên nhân gốc:** Chữ ký là SVG viewBox 600x220 thu nhỏ bằng CSS; html2canvas không áp viewBox nên vẽ ở kích thước gốc rồi cắt theo ô ký, chỉ còn góc trên bên trái
-- **Cách sửa:** Trước khi chụp, tự vẽ từng chữ ký (Path2D) thành ảnh PNG đúng kích thước ô ký, thay vào chỗ SVG
-- **Chặn tái phát:** Nội dung đưa vào html2canvas không dùng SVG có viewBox — đổi sang ảnh raster đúng kích thước trước khi chụp
+- **Sửa:** 26/11/2026 · bản `2611-02`
+- **Mức:** 🟡 NHẸ
+- **Triệu chứng:** danh sách lỗi người dùng đầy "Phiếu đã quá hạn duyệt 48 giờ", "Kho đang kiểm kê", "Dữ liệu chưa được đưa lên… do mạng", "Script error." — không phải lỗi app
+- **Nguyên nhân gốc:** ghiLoiApp ghi MỌI errBox và mọi window.onerror, kể cả hộp chặn đúng luật và lỗi script khác nguồn (trình duyệt giấu chi tiết)
+- **Cách sửa:** LOI_KHONG_GHI bỏ 5 tiêu đề chặn nghiệp vụ / báo mất mạng; bỏ "Script error." không chi tiết
+- **Chặn tái phát:** hộp báo chặn đúng luật thêm tiêu đề vào LOI_KHONG_GHI; sổ lỗi chỉ dành cho lỗi thật
 
 ### Cổng gửi thông báo nhận địa chỉ bất kỳ + vài chỗ dễ thiếu dữ liệu
 
@@ -811,15 +867,6 @@ Cập nhật: 06:56 24/12/2026 · 10 hướng dẫn · 98 bài học · 7 sự c
 - **Nguyên nhân gốc:** push-send gọi fetch tới mọi URL client gửi lên; opening_stock dùng select('*') một lần (cắt ở 1.000 dòng); claude-sonnet-5 không tồn tại; vòng for await tuần tự
 - **Cách sửa:** push-send chỉ gửi tới máy chủ Web Push chuẩn (https, FCM/WNS/Apple/Mozilla, không cổng lạ); opening_stock qua fetchAllRows; model claude-sonnet-5-5; nhap-kho-sap chayGioi 8 lệnh song song; vercel.json thêm nosniff, X-Frame-Options SAMEORIGIN, Referrer-Policy
 - **Chặn tái phát:** cổng /api gọi ra ngoài theo địa chỉ client gửi phải có danh sách cho phép; mọi bảng có thể vượt 1.000 dòng đọc qua fetchAllRows; vòng ghi Supabase trong hàm Vercel chạy song song có giới hạn
-
-### Bot cảnh báo nhiễu vì sổ lỗi ghi cả thông báo chặn nghiệp vụ
-
-- **Sửa:** 26/11/2026 · bản `2611-02`
-- **Mức:** 🟡 NHẸ
-- **Triệu chứng:** danh sách lỗi người dùng đầy "Phiếu đã quá hạn duyệt 48 giờ", "Kho đang kiểm kê", "Dữ liệu chưa được đưa lên… do mạng", "Script error." — không phải lỗi app
-- **Nguyên nhân gốc:** ghiLoiApp ghi MỌI errBox và mọi window.onerror, kể cả hộp chặn đúng luật và lỗi script khác nguồn (trình duyệt giấu chi tiết)
-- **Cách sửa:** LOI_KHONG_GHI bỏ 5 tiêu đề chặn nghiệp vụ / báo mất mạng; bỏ "Script error." không chi tiết
-- **Chặn tái phát:** hộp báo chặn đúng luật thêm tiêu đề vào LOI_KHONG_GHI; sổ lỗi chỉ dành cho lỗi thật
 
 ### Bot báo cáo 8h và bot cảnh báo chạy trễ nhiều tiếng
 
@@ -876,15 +923,6 @@ Cập nhật: 06:56 24/12/2026 · 10 hướng dẫn · 98 bài học · 7 sự c
 - **Cách sửa:** Bỏ mix-blend-mode và filter blur/drop-shadow trên lớp chuyển động (gradient vốn đã mờ; cột sáng dùng mask), vệt sáng chạy bằng transform, will-change cho lớp dịch theo chuột, JS đặt transform thẳng lên 6 lớp nền và biến đèn chuột lên đúng phần tử đèn
 - **Chặn tái phát:** Hiệu ứng chạy liên tục chỉ animate transform/opacity; không đặt mix-blend-mode hay filter blur lên lớp toàn màn đang chuyển động; không đổi biến CSS trên phần tử cha lớn mỗi khung hình
 
-### Bot cảnh báo báo lúc 3h sáng, một phiếu báo thành nhiều tin, gắn nhầm nhãn tái phát
-
-- **Sửa:** 17/11/2026 · bản `1611-22`
-- **Mức:** 🟠 NẶNG
-- **Triệu chứng:** Telegram nhận tin lúc 3h sáng; một phiếu ghi trùng nhiều mã thành nhiều tin KHẨN; tin ghi đã sửa ở bản 2409-11 mà vẫn báo khẩn; bot học từ commit lỗi All object keys must match
-- **Nguyên nhân gốc:** GitHub chạy lịch trễ (lịch 17h chạy lúc 3h); sổ trùng gom theo từng dòng mã thay vì theo phiếu; bài học khớp theo đầu mã dấu hiệu (so_trung|, so_thieu|) nên mọi sổ trùng / thiếu đều bị gắn tái phát; sổ lấy theo ngày ghi sổ nên phiếu ghi lùi kỳ cũ bị coi là thiếu dòng; insert nhiều bài học thiếu khoá
-- **Cách sửa:** Lượt chạy theo lịch ngoài khung 7–12h và 16–21h thì bỏ qua; gom sổ trùng theo phiếu (một tin, liệt kê các mã); lấy sổ theo lúc ghi + hỏi lại sổ của đúng phiếu trước khi báo thiếu; bài học chỉ khớp câu lỗi người dùng; chuẩn hoá đủ khoá khi ghi bài học
-- **Chặn tái phát:** Báo động phải gom theo đối tượng nghiệp vụ (phiếu, kho), không theo từng dòng; nhãn tái phát chỉ dùng khi đúng câu lỗi cũ quay lại; bot theo lịch phải tự kiểm khung giờ
-
 ### Bot báo 18 phiếu sổ thiếu dòng oan vì chỉ đọc 1.000 dòng sổ
 
 - **Sửa:** 17/11/2026 · bản `1611-22`
@@ -893,6 +931,15 @@ Cập nhật: 06:56 24/12/2026 · 10 hướng dẫn · 98 bài học · 7 sự c
 - **Nguyên nhân gốc:** Bot đọc transfers một lần — Supabase chỉ trả tối đa 1.000 dòng nên phần sổ còn lại bị coi là thiếu; GitHub chạy lịch mỗi giờ thực tế 5–9 tiếng một lần nhưng ngưỡng báo là 3 tiếng
 - **Cách sửa:** Hàm qDu đọc đủ mọi trang (limit 1000 + offset, sắp theo khoá ổn định) cho sổ, phiếu, lỗi, Egress; ngưỡng bot tự huỷ phiếu 14 giờ
 - **Chặn tái phát:** Mọi truy vấn bảng có thể quá 1.000 dòng — kể cả trong bot / agent — phải phân trang; ngưỡng giám sát lịch GitHub phải tính độ trễ thực tế
+
+### Bot cảnh báo báo lúc 3h sáng, một phiếu báo thành nhiều tin, gắn nhầm nhãn tái phát
+
+- **Sửa:** 17/11/2026 · bản `1611-22`
+- **Mức:** 🟠 NẶNG
+- **Triệu chứng:** Telegram nhận tin lúc 3h sáng; một phiếu ghi trùng nhiều mã thành nhiều tin KHẨN; tin ghi đã sửa ở bản 2409-11 mà vẫn báo khẩn; bot học từ commit lỗi All object keys must match
+- **Nguyên nhân gốc:** GitHub chạy lịch trễ (lịch 17h chạy lúc 3h); sổ trùng gom theo từng dòng mã thay vì theo phiếu; bài học khớp theo đầu mã dấu hiệu (so_trung|, so_thieu|) nên mọi sổ trùng / thiếu đều bị gắn tái phát; sổ lấy theo ngày ghi sổ nên phiếu ghi lùi kỳ cũ bị coi là thiếu dòng; insert nhiều bài học thiếu khoá
+- **Cách sửa:** Lượt chạy theo lịch ngoài khung 7–12h và 16–21h thì bỏ qua; gom sổ trùng theo phiếu (một tin, liệt kê các mã); lấy sổ theo lúc ghi + hỏi lại sổ của đúng phiếu trước khi báo thiếu; bài học chỉ khớp câu lỗi người dùng; chuẩn hoá đủ khoá khi ghi bài học
+- **Chặn tái phát:** Báo động phải gom theo đối tượng nghiệp vụ (phiếu, kho), không theo từng dòng; nhãn tái phát chỉ dùng khi đúng câu lỗi cũ quay lại; bot theo lịch phải tự kiểm khung giờ
 
 ### Bản kiểm PIN lưu trên máy có thể bị dò offline
 
@@ -970,16 +1017,6 @@ Cập nhật: 06:56 24/12/2026 · 10 hướng dẫn · 98 bài học · 7 sự c
 - **Chặn tái phát:** Mọi bảng có thể quá 1.000 dòng phải đi qua fetchAllRows.
 - **Dấu hiệu nhận diện (bot canh):** `plant_materials_pkey`
 
-### Lưu phân quyền làm người dùng mất sạch kho
-
-- **Sửa:** 16/10/2026 · bản `1610-08`
-- **Mức:** 🔴 KHẨN
-- **Triệu chứng:** Gán kho mới cho người dùng thì họ mất cả kho cũ, app vẫn báo "Đã lưu".
-- **Nguyên nhân gốc:** Lưu bằng xoá rồi chèn, không kiểm lỗi chèn; kho mới chưa có trong bảng plants (khoá ngoại) nên chèn trượt.
-- **Cách sửa:** Chèn phần thêm trước, lỗi thì dừng; chèn được mới gỡ phần bỏ tick. SQL thêm plants/slocs cho kho mới.
-- **Chặn tái phát:** Thao tác "xoá rồi ghi lại" phải đảo thành "ghi trước, xoá sau" và kiểm error từng bước. Thêm kho vào DATA thì thêm cả plants/slocs.
-- **Dấu hiệu nhận diện (bot canh):** `user_plants_plant_code_fkey`
-
 ### Lưu nhập kho lỗi trùng khoá receipts_pkey
 
 - **Sửa:** 16/10/2026 · bản `1610-02`
@@ -990,14 +1027,15 @@ Cập nhật: 06:56 24/12/2026 · 10 hướng dẫn · 98 bài học · 7 sự c
 - **Chặn tái phát:** Mã sinh ở client phải có bộ đếm tăng dần, không chỉ dựa thời gian + ngẫu nhiên ngắn.
 - **Dấu hiệu nhận diện (bot canh):** `receipts_pkey`
 
-### Phiếu gốc và phiếu -2 dính dòng sổ của nhau
+### Lưu phân quyền làm người dùng mất sạch kho
 
-- **Sửa:** 24/09/2026 · bản `2409-11`
+- **Sửa:** 16/10/2026 · bản `1610-08`
 - **Mức:** 🔴 KHẨN
-- **Triệu chứng:** Duyệt phiếu gốc bị chặn oan; xoá phiếu gốc xoá luôn dòng sổ của phiếu -2.
-- **Nguyên nhân gốc:** Tìm dòng sổ bằng reason.includes(id) — mã gốc nằm trọn trong mã -2.
-- **Cách sửa:** Helper dcLaDongSoCua khớp đuôi chính xác, thay 6 chỗ; máy chủ dùng like '%'||id rồi lọc lại.
-- **Chặn tái phát:** Mã có hậu tố -2/-3: không so khớp bằng includes / like '%…%' / replace.
+- **Triệu chứng:** Gán kho mới cho người dùng thì họ mất cả kho cũ, app vẫn báo "Đã lưu".
+- **Nguyên nhân gốc:** Lưu bằng xoá rồi chèn, không kiểm lỗi chèn; kho mới chưa có trong bảng plants (khoá ngoại) nên chèn trượt.
+- **Cách sửa:** Chèn phần thêm trước, lỗi thì dừng; chèn được mới gỡ phần bỏ tick. SQL thêm plants/slocs cho kho mới.
+- **Chặn tái phát:** Thao tác "xoá rồi ghi lại" phải đảo thành "ghi trước, xoá sau" và kiểm error từng bước. Thêm kho vào DATA thì thêm cả plants/slocs.
+- **Dấu hiệu nhận diện (bot canh):** `user_plants_plant_code_fkey`
 
 ### Hai điểm bán trùng mã phiếu điều chuyển
 
@@ -1008,6 +1046,15 @@ Cập nhật: 06:56 24/12/2026 · 10 hướng dẫn · 98 bài học · 7 sự c
 - **Cách sửa:** insTrReqSafe tự nhảy hậu tố khi trùng khoá + unique index trên máy chủ + mã mới mang cả hai đầu kho.
 - **Chặn tái phát:** Không bao giờ cấp mã bằng cách đếm dữ liệu client đọc được; máy chủ phải có ràng buộc unique.
 - **Dấu hiệu nhận diện (bot canh):** `transfer_requests_id_uniq`
+
+### Phiếu gốc và phiếu -2 dính dòng sổ của nhau
+
+- **Sửa:** 24/09/2026 · bản `2409-11`
+- **Mức:** 🔴 KHẨN
+- **Triệu chứng:** Duyệt phiếu gốc bị chặn oan; xoá phiếu gốc xoá luôn dòng sổ của phiếu -2.
+- **Nguyên nhân gốc:** Tìm dòng sổ bằng reason.includes(id) — mã gốc nằm trọn trong mã -2.
+- **Cách sửa:** Helper dcLaDongSoCua khớp đuôi chính xác, thay 6 chỗ; máy chủ dùng like '%'||id rồi lọc lại.
+- **Chặn tái phát:** Mã có hậu tố -2/-3: không so khớp bằng includes / like '%…%' / replace.
 
 ### Phiếu điều chuyển ghi sổ hai lần
 
@@ -1028,4 +1075,3 @@ Cập nhật: 06:56 24/12/2026 · 10 hướng dẫn · 98 bài học · 7 sự c
 | SC-1812-01 | 🟠 NẶNG | Hàm máy chủ /api/ocr lỗi liên tục | 09:30 18/12/2026 | 09:30 19/12/2026 | Đã ổn lại |
 | SC-1612-01 | 🟠 NẶNG | Bot tự huỷ phiếu điều chuyển quá hạn (máy anh 8h30) không chạy | 09:30 16/12/2026 | 09:30 18/12/2026 | Đã ổn lại |
 | SC-1612-02 | 🟠 NẶNG | Tái phát: Lỗi bị nuốt im lặng hoặc chỉ báo bằng toast / Console — người dùng không biết thao tác chưa xong | 09:30 16/12/2026 | 09:30 17/12/2026 | Đã ổn lại |
-| SC-2411-01 | 🟠 NẶNG | Tái phát: Quét ảnh lỗi 504 vì quá giờ | 17:38 24/11/2026 | 09:09 26/11/2026 | Đã xử lý |
