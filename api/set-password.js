@@ -96,8 +96,11 @@ const xuLy = async (req, res) => {
     if (b.datLaiPin !== false) {
       try {
         const H = { apikey: SERVICE_KEY, Authorization: 'Bearer ' + SERVICE_KEY, 'Content-Type': 'application/json' };
-        const rp = await fetch(SUPA_URL + '/rest/v1/user_pin?user_id=eq.' + encodeURIComponent(userId) + '&select=user_id', {
-          method: 'PATCH', headers: { ...H, Prefer: 'return=representation' }, body: JSON.stringify({ khoa: true, so_sai: 0 }) });
+        const khoaPin = o => fetch(SUPA_URL + '/rest/v1/user_pin?user_id=eq.' + encodeURIComponent(userId) + '&select=user_id', {
+          method: 'PATCH', headers: { ...H, Prefer: 'return=representation' }, body: JSON.stringify(Object.assign({ khoa: true, so_sai: 0 }, o)) });
+        // admin cấp lại mật khẩu cũng là duyệt cho đặt PIN mới (24 giờ). Chưa chạy SQL PHẦN 65 thì ghi như cũ.
+        let rp = await khoaPin({ xin_luc: null, cho_den: new Date(Date.now() + 24 * 3600e3).toISOString(), cho_by: p.full_name || 'admin' });
+        if (rp.status === 400) rp = await khoaPin({});
         const dong = rp.ok ? await rp.json().catch(() => []) : [];
         datLaiPin = !rp.ok ? 'loi' : (dong.length ? 'da_dat_lai' : 'chua_co_pin');
         await fetch(SUPA_URL + '/rest/v1/user_pin_mo?user_id=eq.' + encodeURIComponent(userId), { method: 'DELETE', headers: { ...H, Prefer: 'return=minimal' } });

@@ -16,7 +16,15 @@
 // Client gửi POST, Authorization: Bearer <access_token của phiên>, body { action, pin }:
 //   trang_thai          -> { coPin, khoa, mo }   (mo = phiên này đang mở khoá)
 //   kiem  {pin}         -> { dung:true } | { dung:false, conLai } | { dung:false, khoa:true }
-//   dat   {pin}         -> { ok:true }   (chưa có PIN, hoặc đang có/đang khóa mà vừa đăng nhập bằng mật khẩu)
+//   dat   {pin}         -> { ok:true }   (chưa có PIN; hoặc đã được admin DUYỆT cấp lại + vừa đăng nhập bằng mật khẩu)
+//   xin                 -> { ok:true, xin:true }        quên PIN / bị khoá: gửi yêu cầu cấp lại về admin
+//   ds_xin              -> { ds:[{id,ten,email,luc,khoa}] }   (chỉ admin đã mở PIN)
+//   duyet / tu_choi {userId} -> { ok:true }                (chỉ admin đã mở PIN)
+//
+// CẤP LẠI PIN PHẢI CÓ ADMIN DUYỆT (Khoa 24/12/2026). Trước đây ai có mật khẩu là tự đặt được PIN mới, nên biết mật khẩu
+// (hay mượn máy có lưu mật khẩu) là qua luôn lớp thứ hai và ký được chứng từ. Nay: xin -> admin duyệt (hạn 24 giờ, dùng
+// một lần) -> đăng nhập bằng mật khẩu -> đặt PIN. Admin không có ai duyệt cho nên vẫn tự đặt lại bằng mật khẩu.
+// Cột xin_luc / cho_den / cho_by: SQL PHẦN 65. Chưa chạy SQL thì chạy y luồng cũ (moi = false).
 
 const { bocLoi } = require('../lib/ghi-loi');
 const { kiemPin, bamPin } = require('../lib/pin-kiem');   /* C6 15/12: dùng chung hàm băm, bỏ bản chép riêng */
@@ -27,6 +35,8 @@ const SUPA_URL = (process.env.SUPABASE_URL || 'https://jygrdbuwveitrlfuwigs.supa
 const SERVICE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
 const MAT_KHAU_MOI_GIAY = 10 * 60;
 const MO_GIO = 12;
+const DUYET_GIO = 24, XIN_LAI_PHUT = 15;
+const thieuCot = e => /42703|PGRST204|xin_luc|cho_den/i.test(String(e && e.message));
 
 function doc(req) {
   return new Promise((res, rej) => {
@@ -94,31 +104,46 @@ const xuLy = async (req, res) => {
   if (!(await require('../lib/xac-thuc').tkHoatDong(me.id))) return res.status(403).json({ error: 'chua_duyet' });
   const c = claim(token), sid = c.session_id;
   const uid = encodeURIComponent(me.id);
-  const doc1 = async () => ((await supa('user_pin?user_id=eq.' + uid + '&select=hash,salt,so_sai,khoa', { method: 'GET' })) || [])[0] || null;
-  let row;
-  try { row = await doc1(); }
-  catch (e) { if (thieuBang(e)) return res.status(503).json({ error: 'chua_cau_hinh' }); throw e; }
+  const doc1 = async cot => ((await supa('user_pin?user_id=eq.' + uid + '&select=hash,salt,so_sai,khoa' + cot, { method: 'GET' })) || [])[0] || null;
+  let row, moi = true;
+  try { row = await doc1(',xin_luc,cho_den'); }
+  catch (e) {
+    if (!thieuCot(e)) { if (thieuBang(e)) return res.status(503).json({ error: 'chua_cau_hinh' }); throw e; }
+    moi = false; row = await doc1('');
+  }
+  const ho = ((await supa('profiles?id=eq.' + uid + '&select=role,full_name', { method: 'GET' })) || [])[0] || {};
+  const laAdmin = ho.role === 'admin', duocDat = !!(row && row.cho_den && Date.parse(row.cho_den) > Date.now());
 
   const action = String(b.action || '');
+  if (['xin', 'ds_xin', 'duyet', 'tu_choi'].includes(action)) {
+    if (!moi) return res.status(503).json({ error: 'chua_chay_sql' });
+    return require('../lib/pin-xin')({ action, b, req, res, me, ho, laAdmin, row, duocDat, supa, DUYET_GIO, XIN_LAI_PHUT });
+  }
   // datLai: admin cấp lại mật khẩu đã khoá PIN (khoá với so_sai = 0; khoá do sai 5 lần thì so_sai = 5)
-  if (action === 'trang_thai') return res.status(200).json({ coPin: !!row, khoa: !!(row && row.khoa), datLai: !!(row && row.khoa && !Number(row.so_sai)), mo: !!row && !row.khoa && await phienDangMo(sid) });
+  if (action === 'trang_thai') return res.status(200).json({ coPin: !!row, khoa: !!(row && row.khoa), datLai: !!(row && row.khoa && !Number(row.so_sai)), mo: !!row && !row.khoa && await phienDangMo(sid),
+    moi, xin: !!(row && row.xin_luc), duocDat: !moi || laAdmin || duocDat });
 
   if (action === 'kiem') {
     if (!pinHopLe(b.pin)) return res.status(400).json({ error: 'PIN phải đủ 6 số' });
     // Giành MỘT lượt thử (tăng so_sai có điều kiện) TRƯỚC khi so PIN — dùng chung lib/pin-kiem.js với cổng ký số.
     const k = await kiemPin(me.id, b.pin);
     if (k.banTranh) return res.status(429).json({ error: 'Đang có nhiều lần thử cùng lúc — thử lại sau ít giây' });
-    if (k.dung) { await moPhien(me.id, sid); return res.status(200).json({ dung: true }); }
+    if (k.dung) {
+      /* nhớ ra PIN cũ: yêu cầu cấp lại đang chờ không còn cần nữa */
+      if (row && row.xin_luc) await supa('user_pin?user_id=eq.' + uid, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ xin_luc: null }) }).catch(() => {});
+      await moPhien(me.id, sid); return res.status(200).json({ dung: true }); }
     return res.status(200).json(k);
   }
 
   if (action === 'dat') {
     if (!pinHopLe(b.pin)) return res.status(400).json({ error: 'PIN phải đủ 6 số' });
+    if (row && moi && !laAdmin && !duocDat) return res.status(403).json({ error: 'can_duyet' });
     if (row && !vuaDungMatKhau(c)) return res.status(403).json({ error: 'can_mat_khau' });
     const salt = crypto.randomBytes(16).toString('hex');
     await supa('user_pin?on_conflict=user_id', {
       method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-      body: JSON.stringify({ user_id: me.id, hash: bamPin(b.pin, salt), salt, so_sai: 0, khoa: false, cap_nhat: new Date().toISOString() }),
+      body: JSON.stringify(Object.assign({ user_id: me.id, hash: bamPin(b.pin, salt), salt, so_sai: 0, khoa: false, cap_nhat: new Date().toISOString() },
+        moi ? { xin_luc: null, cho_den: null, cho_by: null } : {})),
     });
     await moPhien(me.id, sid);
     return res.status(200).json({ ok: true });

@@ -70,7 +70,8 @@ function kiemRaoApi() {
     ['api/ocr.js', ['phienMoPin(req)', 'traAo(']],
     ['api/push-send.js', ['phienMoPin(req)', 'traAo(', "require('../lib/web-push')"]],
     ['api/set-password.js', ['phienMoPin(req)', 'traAo(']],
-    ['api/pin.js', ['tkHoatDong(', 'traAo(', 'moPin(b, token)']],
+    ['api/pin.js', ['tkHoatDong(', 'traAo(', 'moPin(b, token)', "if (row && moi && !laAdmin && !duocDat) return res.status(403).json({ error: 'can_duyet' })"]],   // TÁI PHÁT 24/12: quên PIN không được tự đặt lại bằng mật khẩu
+    ['lib/pin-xin.js', ['if (!laAdmin) return', 'phienMoPin(req)', 'traAo(']],
     ['api/ky.js', ['tkHoatDong(', 'traAo(', 'moPin(b, tk)', 'phienMoPin(req)']],
     ['api/het-han-dc.js', ['dungCron(req)']],
     ['api/nhac-dc.js', ['dungCron(req)']],

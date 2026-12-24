@@ -972,3 +972,14 @@ begin
 end $$;
 -- KIỂM: phải ra 1 dòng, cột qual KHÔNG còn là "true"
 select policyname, qual from pg_policies where tablename = 'push_subs' and policyname = 'ps_del';
+
+-- ================== PHẦN 65 — QUÊN MÃ PIN PHẢI CÓ ADMIN DUYỆT (24/12/2026) ==================
+-- xin_luc: lúc gửi yêu cầu cấp lại · cho_den: admin duyệt, được đặt PIN mới tới giờ này · cho_by: ai duyệt.
+-- Bảng user_pin vẫn chỉ service role đọc / ghi (PHẦN 36), không thêm quyền nào. Chạy lại an toàn.
+alter table public.user_pin add column if not exists xin_luc timestamptz;
+alter table public.user_pin add column if not exists cho_den timestamptz;
+alter table public.user_pin add column if not exists cho_by text;
+notify pgrst, 'reload schema';
+-- KIỂM: phải ra 3 dòng, và dòng sau ra 0 (không ai ngoài service role có quyền)
+select column_name from information_schema.columns where table_name = 'user_pin' and column_name in ('xin_luc','cho_den','cho_by');
+select count(*) as quyen_thua from information_schema.role_table_grants where table_name = 'user_pin' and grantee in ('anon','authenticated');

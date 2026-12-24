@@ -3086,7 +3086,7 @@ html.dark .tl .tl-chinh,html.dark .tl .tl-gui{background:#12756c}
               <button type="button" class="pin-k" data-k="7">7</button><button type="button" class="pin-k" data-k="8">8</button><button type="button" class="pin-k" data-k="9">9</button>
               <span></span><button type="button" class="pin-k" data-k="0">0</button><button type="button" class="pin-k ph" data-k="del" aria-label="Xóa">⌫</button>
             </div>
-            <div class="auth-switch" style="text-align:center"><a id="pinLink" onclick="pinLinkBam()">Quên mã PIN?</a></div>
+            <div class="auth-switch" style="text-align:center"><a id="pinLink" onclick="pinLinkBam()">Quên mã PIN?</a><a id="pinDoi" class="hidden" style="margin-left:18px" onclick="pinDangXuat()">Đổi tài khoản</a></div>
           </div>
 
           <div id="authPending" class="hidden">
@@ -4376,7 +4376,7 @@ Object.assign(TXT.en,{"Đã lưu đăng nhập — bấm Đăng nhập":"Signed 
 Object.assign(TXT.en,{"⬆ Có bản mới — bấm để cập nhật (số đã đếm vẫn giữ nguyên)":"⬆ New version — tap to update (your counts are kept)","Đang cập nhật…":"Updating…"});
 Object.assign(TXT.en,{"✍ Ký phiếu (người nhận)":"✍ Sign (receiver)"});
 Object.assign(TXT.en,{"Xin chào":"Hello","Đã xác thực":"Verified"});
-Object.assign(TXT.en,{"Nhập mã PIN": "Enter PIN", "nhập mã PIN 6 số": "enter your 6-digit PIN", "Đặt mã PIN": "Set a PIN", "Chọn 6 số dễ nhớ với bạn — lần sau mở app chỉ cần nhập mã này.": "Choose 6 digits you can remember — next time you open the app, just enter this code.", "Nhập lại mã PIN": "Re-enter PIN", "Nhập lại 6 số vừa chọn để xác nhận.": "Enter the same 6 digits again to confirm.", "Đang xác minh mã PIN…": "Verifying PIN…", "Đang lưu mã PIN…": "Saving PIN…", "Đã mở khóa": "Unlocked", "Đã đặt mã PIN": "PIN set", "Sai mã PIN — còn": "Wrong PIN —", "lần thử": "tries left", "Sai mã PIN 5 lần — đăng nhập lại bằng mật khẩu.": "Wrong PIN 5 times — sign in again with your password.", "Hai lần nhập không khớp — đặt lại từ đầu.": "The two entries don't match — start again.", "Mã PIN quá dễ đoán — chọn 6 số khác.": "PIN is too easy to guess — choose other digits.", "Máy này chưa lưu được mã PIN — thử lại.": "This device couldn't save the PIN — try again.", "Quên mã PIN?": "Forgot PIN?", "Không phải bạn? Đăng xuất": "Not you? Sign out", "Quên mã PIN: đăng nhập lại bằng email + mật khẩu, sau đó đặt mã PIN mới.": "Forgot PIN: sign in again with email + password, then set a new PIN.", "Tiếp tục?": "Continue?", "Xóa": "Delete"});
+Object.assign(TXT.en,{"Nhập mã PIN": "Enter PIN", "Gửi yêu cầu cấp lại mã PIN": "Request a new PIN", "Kiểm tra lại": "Check again", "Đổi tài khoản": "Switch account", "Quản trị duyệt xong, app cho bạn đặt mã PIN mới. Cần gấp thì gọi anh Khoa.": "Once the admin approves, you can set a new PIN. If urgent, call Khoa.", "Gửi yêu cầu cấp lại mã PIN. Quản trị xác nhận đúng là bạn rồi mới cho đặt mã mới.": "Request a new PIN. The admin confirms it is you before letting you set one.", "Đã gửi yêu cầu, đang chờ quản trị duyệt.": "Request sent, waiting for the admin to approve.", "Quản trị đã cho đặt lại mã PIN.": "The admin has approved your PIN reset.", "Đăng nhập bằng email và mật khẩu, sau đó đặt mã PIN mới.": "Sign in with your email and password, then set a new PIN.", "Chưa được duyệt đặt lại mã PIN.": "Your PIN reset has not been approved yet.", "Gửi yêu cầu cấp lại mã PIN cho quản trị (anh Khoa)?": "Send a PIN reset request to the admin (Khoa)?", "Quản trị xác nhận đúng là bạn rồi mới cho đặt mã mới. Nhớ ra mã cũ thì vẫn nhập được như thường.": "The admin confirms it is you before letting you set a new one. If you remember the old PIN, you can still enter it.", "Yêu cầu chưa được duyệt. Gọi anh Khoa, hoặc gửi lại yêu cầu.": "The request was not approved. Call Khoa, or send it again.", "Vẫn đang chờ quản trị duyệt. Cần gấp thì gọi anh Khoa.": "Still waiting for approval. If urgent, call Khoa.", "Chưa kết nối mạng — bật Wi-Fi hoặc 4G rồi gửi lại.": "No connection — turn on Wi-Fi or 4G and send again.", "Chưa gửi được yêu cầu — thử lại, hoặc gọi anh Khoa.": "Could not send the request — try again, or call Khoa.", "nhập mã PIN 6 số": "enter your 6-digit PIN", "Đặt mã PIN": "Set a PIN", "Chọn 6 số dễ nhớ với bạn — lần sau mở app chỉ cần nhập mã này.": "Choose 6 digits you can remember — next time you open the app, just enter this code.", "Nhập lại mã PIN": "Re-enter PIN", "Nhập lại 6 số vừa chọn để xác nhận.": "Enter the same 6 digits again to confirm.", "Đang xác minh mã PIN…": "Verifying PIN…", "Đang lưu mã PIN…": "Saving PIN…", "Đã mở khóa": "Unlocked", "Đã đặt mã PIN": "PIN set", "Sai mã PIN — còn": "Wrong PIN —", "lần thử": "tries left", "Sai mã PIN 5 lần — đăng nhập lại bằng mật khẩu.": "Wrong PIN 5 times — sign in again with your password.", "Hai lần nhập không khớp — đặt lại từ đầu.": "The two entries don't match — start again.", "Mã PIN quá dễ đoán — chọn 6 số khác.": "PIN is too easy to guess — choose other digits.", "Máy này chưa lưu được mã PIN — thử lại.": "This device couldn't save the PIN — try again.", "Quên mã PIN?": "Forgot PIN?", "Không phải bạn? Đăng xuất": "Not you? Sign out", "Quên mã PIN: đăng nhập lại bằng email + mật khẩu, sau đó đặt mã PIN mới.": "Forgot PIN: sign in again with email + password, then set a new PIN.", "Tiếp tục?": "Continue?", "Xóa": "Delete"});
 Object.assign(TXT.en,Object.fromEntries(Object.entries({"Danh bạ": "Directory", "Danh bạ nhân viên": "Staff directory", "Hồ sơ của tôi": "My profile", "Tài khoản chưa được gắn với nhân viên trong danh bạ — liên hệ admin.": "This account is not linked to a directory employee yet — contact the admin.", "Chưa tìm thấy hồ sơ của bạn trong danh bạ.": "Your profile was not found in the directory.", "Đóng": "Close", "Chat qua Teams": "Chat on Teams", "Gọi qua Teams": "Call on Teams", "Gọi điện": "Phone call", "Cấp": "Level", "Mã nhân viên": "Employee ID", "Đơn vị": "Unit", "Địa điểm làm việc": "Work location", "Trạng thái làm việc": "Employment status", "Đang làm việc": "Working", "Đã nghỉ việc": "Left the company", "Email công việc": "Work email", "Số điện thoại": "Phone", "Tài khoản app": "App account", "Chưa có tài khoản": "No account", "Sơ đồ vị trí": "Position chart", "Chưa có sơ đồ quản lý — danh bạ sẽ cập nhật ở lần đồng bộ tới.": "No reporting chart yet — it will appear after the next directory sync.", "Số bên phải = số người quản lý trực tiếp.": "Number on the right = direct reports.", "Nhân viên này đang gắn với tài khoản khác": "This employee is already linked to another account", "Vẫn gắn thêm?": "Link anyway?", "Chưa gắn được": "Could not link", "Máy chủ chưa nhận việc gắn tài khoản với nhân viên. Thử lại sau, hoặc báo kỹ thuật.": "The server did not accept the link. Try again later or contact support.", "Mọi tài khoản đang hoạt động đã gắn với nhân viên trong danh bạ.": "Every active account is linked to a directory employee.", "Tài khoản chưa gắn với nhân viên": "Accounts not linked to an employee", "Gắn tất cả gợi ý": "Link all suggestions", "Gắn": "Link", "tài khoản theo gợi ý (email hoặc họ tên trùng khớp)?": "accounts by suggestion (matching email or full name)?", "Đã gắn": "Linked", "Không gắn được với ai trong danh bạ thường là thời vụ, sinh viên thực tập hoặc đã nghỉ việc.": "Accounts with no directory match are usually seasonal staff, interns or people who have left.", "Gợi ý": "Suggestion", "trùng": "matching", "email": "email", "tên": "name", "Không có gợi ý chắc chắn": "No confident suggestion", "Chọn nhân viên khác…": "Choose another employee…", "Gõ tên, mã NV hoặc email…": "Type name, employee ID or email…", "đã nghỉ": "left", "Đang tải danh bạ…": "Loading directory…", "Danh bạ chưa sẵn sàng — thử lại sau.": "Directory not ready — try again later.", "Toàn bộ nhân viên Vp Bà Nà theo danh bạ MySun": "All Ba Na office staff from the MySun directory", "người": "people", "cập nhật": "updated", "Chỉ hiện nhân viên đã có tài khoản app.": "Only employees with an app account are shown.", "Tìm theo tên, email, SĐT, mã NV…": "Search by name, email, phone, ID…", "Tất cả": "All", "Có tài khoản app": "Has app account", "nhân viên": "employees", "▾ Xem thêm": "▾ Show more"}).filter(([k])=>!(k in TXT.en))));
 Object.assign(TXT.en,{"Đã tự gắn": "Auto-linked", "tài khoản với nhân viên trong danh bạ": "accounts to directory employees", "Trùng họ tên hoặc email là app tự gắn. Còn lại ở đây là tên trùng nhiều người, nhân viên đã gắn tài khoản khác, hoặc không có trong danh bạ (thường là thời vụ, sinh viên thực tập, đã nghỉ việc).": "Matching full name or email is linked automatically. What remains here: names shared by several people, employees already linked to another account, or people not in the directory (usually seasonal staff, interns, or people who left).", "Đang tự gắn tài khoản với nhân viên…": "Auto-linking accounts to employees…"});
 Object.assign(TXT.en,{"Nhân viên này đang gắn với tài khoản": "This employee is linked to account", "Danh bạ có": "The directory has", "người cùng tên — bấm đúng người để gắn:": "people with this name — click the right one to link:", "Danh bạ có tên gần giống (khác dấu) — bấm nếu đúng người:": "Similar name in the directory (different accents) — click if it's the right person:", "Không có trong danh bạ Vp Bà Nà — thường là thời vụ, sinh viên thực tập, đã nghỉ việc hoặc làm ở địa điểm khác.": "Not in the Ba Na office directory — usually seasonal staff, interns, people who left, or another work location."});
@@ -7620,11 +7620,12 @@ async function doSignUp(){
    Lớp khóa màn trên phiên đăng nhập sẵn có, lưu THEO MÁY: mã băm PBKDF2 (không lưu số PIN) trong localStorage.
    - Đăng nhập bằng mật khẩu: máy chưa có PIN -> bắt đặt PIN; có rồi -> vào thẳng (vừa xác thực bằng mật khẩu).
    - Mở lại app khi còn phiên: phải nhập PIN; chưa có PIN thì đặt.
-   - Sai 5 lần -> xóa PIN của máy, đăng xuất, phải đăng nhập lại bằng mật khẩu. "Quên mã PIN?" -> cũng vậy.
+   - Sai 5 lần hoặc "Quên mã PIN?" -> GỬI YÊU CẦU VỀ ADMIN, admin duyệt rồi mới đăng nhập bằng mật khẩu + đặt PIN mới (Khoa 24/12/2026).
+     Biết mật khẩu thôi thì KHÔNG đổi được PIN. Riêng admin tự đặt lại bằng mật khẩu vì không có ai duyệt cho.
    - Chạy được cả khi mất mạng (chế độ ngoại tuyến) vì không hỏi máy chủ. */
 /* Bản 1611-12 (Khoa 16/11/2026) — bảo vệ PIN theo cách app PKT NS:
    - PIN LƯU & KIỂM TRÊN MÁY CHỦ (/api/pin, bảng user_pin chỉ service role đọc được), gắn theo TÀI KHOẢN — máy nào cũng một PIN.
-     Máy chủ đếm số lần sai, sai 5 lần thì KHÓA; đặt lại phải vừa đăng nhập bằng mật khẩu (trong 10 phút).
+     Máy chủ đếm số lần sai, sai 5 lần thì KHÓA; đặt lại phải được admin duyệt + vừa đăng nhập bằng mật khẩu (trong 10 phút).
    - ĐĂNG NHẬP LẠI (bằng mật khẩu) LUÔN PHẢI NHẬP PIN.
    - Mỗi lần mở / tải lại app đều hỏi PIN (Khoa 16/11/2026 bỏ giữ mở khóa 8 giờ).
    - Mất mạng lúc MỞ app: không vào được (PIN chỉ kiểm ở máy chủ — xem dưới). */
@@ -7666,15 +7667,16 @@ async function maPin(pin,tk){
     return {pe:{k:_b64u(await crypto.subtle.exportKey('raw',kp.publicKey)),iv:_b64u(iv),c:_b64u(c)}};
   }catch(e){if(laLoiMang(e))throw e;_pinPub=null;throw loiMaPin(e&&e.message);}
 }
-async function pinApi(action,pin){
+async function pinApi(action,pin,them){
   let tk='';try{const r=await sb.auth.getSession();tk=r&&r.data&&r.data.session&&r.data.session.access_token||'';}catch(e){}
   if(!tk)throw Object.assign(new Error('khong_phien'),{maLoi:'khong_phien'});
-  const r=await fetch('/api/pin',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},body:JSON.stringify(Object.assign({action},pin!=null&&pin!==''?await maPin(pin,tk):{}))});
+  const r=await fetch('/api/pin',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},body:JSON.stringify(Object.assign({action},them||{},pin!=null&&pin!==''?await maPin(pin,tk):{}))});
   let j={};try{j=await r.json();}catch(e){}
   if(!r.ok)throw Object.assign(new Error(j.error||('HTTP '+r.status)),{maLoi:j.error||'http',st:r.status});
   return j;
 }
-let _pinRes=null,_pinBuf='',_pinMode='',_pinB1='',_pinBan=false,_pinNguon='may_chu',_pinDatLai=false;
+let _pinRes=null,_pinBuf='',_pinMode='',_pinB1='',_pinBan=false,_pinNguon='may_chu',_pinDatLai=false,_pinSt={};
+const pinCanDuyet=()=>!!(_pinSt.moi&&!_pinSt.duocDat);   /* phải có admin duyệt mới đặt lại được PIN */
 /* RÀ BẢO MẬT 16/11/2026 (Khoa: PIN là lớp thứ 2, không được có cửa sau). KHÔNG còn nhánh nào "cho qua" khi chưa kiểm:
    - không có crypto.subtle: vẫn kiểm bằng máy chủ (máy chủ không cần crypto của trình duyệt), chỉ bỏ được bản kiểm ngoại tuyến;
    - máy chủ trả 401: gia hạn phiên rồi hỏi lại, vẫn 401 thì đăng xuất (trước đây cho vào thẳng);
@@ -7702,8 +7704,9 @@ async function pinQua(){
       catch(e1){if(!(e1.maLoi==='khong_phien'||e1.st===401))throw e1;
         try{await sb.auth.refreshSession();}catch(e2){}
         st=await pinApi('trang_thai');}
-      _pinNguon='may_chu';_pinDatLai=!!st.datLai;
-      if(st.khoa||(st.coPin&&pinQuenCo(uid)))mode=vuaMK?'dat':'khoa';
+      _pinNguon='may_chu';_pinDatLai=!!st.datLai;_pinSt=st;
+      if(st.moi&&!st.duocDat){pinQuenDat(uid,false);mode=st.khoa?'khoa':st.coPin?'nhap':'dat';}   /* chưa được duyệt: quên PIN thì vẫn ở màn PIN, đăng nhập lại cũng không đặt được */
+      else if(st.khoa||(st.coPin&&pinQuenCo(uid)))mode=vuaMK?'dat':'khoa';
       else mode=st.coPin?'nhap':'dat';
     }catch(e){
       /* 14/12/2026: máy chủ PIN báo chưa cấu hình → KHÔNG cho vào (trước đây rơi về PIN-trên-máy đã bỏ: cho "đặt PIN" rồi vào thẳng app
@@ -7727,7 +7730,7 @@ function pinUI(mode){
   return new Promise(res=>{
     _pinRes=res;_pinMode=mode;_pinBuf='';_pinB1='';_pinBan=mode==='khoa'||mode==='mang';
     const st=$('#pinStage');if(st)st.className='pin-stage';
-    pinBao(mode==='khoa'?(_pinDatLai?'Quản trị đã cấp lại mật khẩu và đặt lại mã PIN.':'Đã nhập sai 5 lần.'):'',mode==='khoa'&&!_pinDatLai);
+    pinBao(pinCanDuyet()&&_pinSt.xin&&mode!=='dat'?'Đã gửi yêu cầu, đang chờ quản trị duyệt.':mode==='khoa'?(pinCanDuyet()?'Đã nhập sai 5 lần.':_pinDatLai?'Quản trị đã cho đặt lại mã PIN.':'Đã nhập sai 5 lần.'):'',mode==='khoa'&&!_pinDatLai&&!_pinSt.xin);
     pinVeDau();pinVe();
     const tuLogin=!!($('#authLogin')&&!$('#authLogin').classList.contains('hidden')&&$('#login')&&!$('#login').classList.contains('hidden'));
     if(tuLogin&&!_itDong()){
@@ -7746,12 +7749,14 @@ function pinUI(mode){
     }
   });}
 function pinVeDau(){
+  {const d=$('#pinDoi');if(d){d.textContent=L('Đổi tài khoản');d.classList.toggle('hidden',!(pinCanDuyet()&&(_pinMode==='nhap'||_pinMode==='khoa')));}}   /* máy dùng chung: người khác đăng nhập được mà không phải gửi yêu cầu */
   const ten=String((session&&session.name)||'').trim().split(/\s+/).pop();
   const t=$('#pinTitle'),sub=$('#pinSub'),lk=$('#pinLink');
   if(_pinMode==='mang'&&_pinNguon==='loi_may_chu'){t.textContent=L('Máy chủ kiểm mã PIN đang trục trặc');sub.textContent=L('Chưa vào app được vì chưa kiểm được mã PIN. Thử lại sau ít phút, nếu vẫn vậy báo admin.');lk.textContent=L('Thử lại');}
   else if(_pinMode==='mang'){t.textContent=L('Chưa kết nối mạng');sub.textContent=L('Mở app cần kết nối mạng để kiểm mã PIN. Bật Wi-Fi hoặc 4G rồi bấm Thử lại — số đã đếm vẫn còn nguyên trong máy.');lk.textContent=L('Thử lại');}
-  else if(_pinMode==='khoa'){t.textContent=L(_pinDatLai?'Mã PIN đã được đặt lại':'Mã PIN đang bị khóa');sub.textContent=L(_pinDatLai?'Đăng nhập bằng mật khẩu mới quản trị vừa cấp, sau đó đặt mã PIN mới.':'Đăng nhập lại bằng mật khẩu để đặt mã PIN mới.');lk.textContent=L('Đăng nhập lại bằng mật khẩu');}
-  else if(_pinMode==='nhap'){t.textContent=L('Nhập mã PIN');sub.textContent=(ten?L('Xin chào')+', '+ten+' — ':'')+L('nhập mã PIN 6 số');lk.textContent=L('Quên mã PIN?');}
+  else if(_pinMode==='khoa'&&pinCanDuyet()){t.textContent=L('Mã PIN đang bị khóa');sub.textContent=L(_pinSt.xin?'Quản trị duyệt xong, app cho bạn đặt mã PIN mới. Cần gấp thì gọi anh Khoa.':'Gửi yêu cầu cấp lại mã PIN. Quản trị xác nhận đúng là bạn rồi mới cho đặt mã mới.');lk.textContent=L(_pinSt.xin?'Kiểm tra lại':'Gửi yêu cầu cấp lại mã PIN');}
+  else if(_pinMode==='khoa'){t.textContent=L(_pinDatLai?'Mã PIN đã được đặt lại':'Mã PIN đang bị khóa');sub.textContent=L(_pinDatLai?'Đăng nhập bằng email và mật khẩu, sau đó đặt mã PIN mới.':'Đăng nhập lại bằng mật khẩu để đặt mã PIN mới.');lk.textContent=L('Đăng nhập lại bằng mật khẩu');}
+  else if(_pinMode==='nhap'){t.textContent=L('Nhập mã PIN');sub.textContent=(ten?L('Xin chào')+', '+ten+' — ':'')+L('nhập mã PIN 6 số');lk.textContent=L(pinCanDuyet()&&_pinSt.xin?'Kiểm tra lại':'Quên mã PIN?');}
   else if(!_pinB1){t.textContent=L('Đặt mã PIN');sub.textContent=L('Chọn 6 số dễ nhớ với bạn — lần sau mở app chỉ cần nhập mã này.');lk.textContent=L('Không phải bạn? Đăng xuất');}
   else{t.textContent=L('Nhập lại mã PIN');sub.textContent=L('Nhập lại 6 số vừa chọn để xác nhận.');}
 }
@@ -7803,6 +7808,7 @@ async function pinXongMo(uid,chu,t0){_pinBuf='';_pinB1='';pinQuenDat(uid,false);
 async function pinBiKhoa(uid){
   const st=$('#pinStage');st.classList.remove('verify');st.classList.add('sai');
   try{if(navigator.vibrate)navigator.vibrate([120,60,120]);}catch(e){}
+  if(pinCanDuyet()){_pinSt.khoa=true;_pinMode='khoa';_pinBan=true;_pinBuf='';pinVeDau();pinVe();pinBao(_pinSt.xin?'Đã gửi yêu cầu, đang chờ quản trị duyệt.':'Đã nhập sai 5 lần.',!_pinSt.xin);return;}
   pinBao('Sai mã PIN 5 lần — đăng nhập lại bằng mật khẩu để đặt mã PIN mới.',true);
   pinQuenDat(uid,true);
   await _cho(2200);await pinDangXuat();
@@ -7821,6 +7827,7 @@ async function pinXong(){
       try{await pinApi('dat',pin);}
       catch(e){st.classList.remove('verify');_pinB1='';pinVeDau();
         if(/^pin_ma/.test(e.maLoi||'')){errBox('Chưa gửi được mã PIN',[cauLoiKy({loi:e.maLoi})],'Mã: '+e.maLoi+(e.chiTiet?'\n'+e.chiTiet:''));await pinSai('Chưa gửi được mã PIN — xem hộp báo.');return;}
+        if(e.maLoi==='can_duyet'){_pinSt=Object.assign({},_pinSt,{moi:true,duocDat:false,khoa:true});_pinMode='khoa';_pinBan=true;_pinBuf='';pinVeDau();pinVe();pinBao('Chưa được duyệt đặt lại mã PIN.',true);return;}
         if(e.maLoi==='can_mat_khau'){pinBao('Cần đăng nhập lại bằng mật khẩu để đặt mã PIN mới.',true);pinQuenDat(uid,true);await _cho(1800);await pinDangXuat();return;}
         await pinSai(laLoiMang(e)?'Chưa kết nối mạng — bật Wi-Fi hoặc 4G rồi đặt lại mã PIN.':'Chưa lưu được mã PIN — thử lại.');return;}
     }
@@ -7847,9 +7854,26 @@ async function pinXong(){
 /* Thoát về màn đăng nhập. KHÔNG xóa hàng đợi phiếu chưa gửi (số của chủ máy), chỉ bỏ phiên. */
 async function pinDangXuat(){demXoaHet();try{await sb.auth.signOut();}catch(e){}try{location.reload();}catch(e){}}
 window.addEventListener('online',()=>{try{if(!mangDangNghi()&&!_ngat.lan&&_pinMode==='mang'&&_pinRes&&!$('#login').classList.contains('hidden'))location.reload();}catch(e){}});
+/* Quên PIN / bị khoá: gửi yêu cầu về admin. Đã gửi rồi thì nút thành "Kiểm tra lại", người dùng tự bấm, không có vòng tự hỏi máy chủ. */
+let _pinXinDang=false;
+async function pinXin(){
+  if(_pinXinDang)return;
+  if(!_pinSt.xin&&!confirm(L('Gửi yêu cầu cấp lại mã PIN cho quản trị (anh Khoa)?')+'\n\n'+L('Quản trị xác nhận đúng là bạn rồi mới cho đặt mã mới. Nhớ ra mã cũ thì vẫn nhập được như thường.')))return;
+  _pinXinDang=true;const lk=$('#pinLink');if(lk)lk.style.opacity='.5';$('#pinStage').classList.remove('sai');
+  try{
+    if(_pinSt.xin){const st=await pinApi('trang_thai');
+      if(st.moi&&st.duocDat){_pinSt=st;_pinDatLai=true;_pinMode='khoa';_pinBan=true;_pinBuf='';pinVeDau();pinVe();pinBao('Quản trị đã cho đặt lại mã PIN.');return;}
+      const mat=!st.xin;_pinSt=st;if(st.khoa&&_pinMode==='nhap'){_pinMode='khoa';_pinBan=true;_pinBuf='';}pinVeDau();pinVe();
+      pinBao(mat?'Yêu cầu chưa được duyệt. Gọi anh Khoa, hoặc gửi lại yêu cầu.':'Vẫn đang chờ quản trị duyệt. Cần gấp thì gọi anh Khoa.',mat);return;}
+    const r=await pinApi('xin');_pinSt=Object.assign({},_pinSt,{xin:!r.duocDat,duocDat:!!r.duocDat});if(r.duocDat){_pinDatLai=true;_pinMode='khoa';_pinBan=true;}
+    pinVeDau();pinVe();pinBao(r.duocDat?'Quản trị đã cho đặt lại mã PIN.':'Đã gửi yêu cầu, đang chờ quản trị duyệt.');
+  }catch(e){pinBao(laLoiMang(e)?'Chưa kết nối mạng — bật Wi-Fi hoặc 4G rồi gửi lại.':'Chưa gửi được yêu cầu — thử lại, hoặc gọi anh Khoa.',true);}
+  finally{_pinXinDang=false;if(lk)lk.style.opacity='';}
+}
 function pinLinkBam(){
   const uid=pinUid();
   if(_pinMode==='mang'){if(mangDangNghi()){pinBao('Mạng vẫn chưa ổn định — app sẽ tự mở lại khi có mạng.');return;}try{location.reload();}catch(e){}return;}
+  if((_pinMode==='nhap'||_pinMode==='khoa')&&pinCanDuyet()){pinXin();return;}
   if(_pinMode==='nhap'||_pinMode==='khoa'){
     if(_pinMode==='nhap'&&!confirm(L('Quên mã PIN: đăng nhập lại bằng email + mật khẩu, sau đó đặt mã PIN mới.')+'\n\n'+L('Tiếp tục?')))return;
     pinQuenDat(uid,true);pinDangXuat();return;}
@@ -8473,6 +8497,7 @@ async function _afterAuth(){
     session.plants=[...new Set(rows.map(r=>r.plant_code))];session.wh=rows.map(r=>({plant:r.plant_code,sloc:r.sloc_code||null}));}catch(e){session.plants=[];session.wh=[];}}
   if(!await pinQua())return;
   enterApp();
+  if(session.role==='admin')pinXinTai().then(()=>{if(_pinXinDs&&_pinXinDs.length){renderNav();if(activeTab==='viec')renderView();}});
   /* Khoa 26/11/2026: chưa có chữ ký điện tử thì phải tạo — hộp vẽ phủ kín màn, không có nút Huỷ. Chạy SAU enterApp để
      không bắt người dùng chờ thêm một lượt hỏi máy chủ mới vào được app. */
   batBuocChuKy().then(()=>batBuocCaiApp()).catch(()=>{});
@@ -9224,6 +9249,7 @@ function viecCuaToi(){
     ic:'cl',muc:viewer?'gap':'do',gap:true,ord:2e12,go:()=>{clMo=gtVaoThang();activeTab='kiemke';if(viewer){hubOpen['kiemkeDash']='giaitrinh';}renderNav();renderView();window.scrollTo(0,0);}});}catch(e){}
   try{const n=xllDemCanXuLy();if(n)ds.push({t:'Xử lý '+n+' mã lệch sau chốt tồn',sub:viewer?'Bộ phận đã đề xuất — kế toán chốt':'Ghi phương án xử lý trước ngày 25',ic:'cl',muc:'gap',gap:true,ord:3e12,go:()=>{if(!viewer)xllVaoKho();vcDi('opening',viewer?'xll':'xem','openingDash');}});}catch(e){}
   try{const n=pendingUsersForMe().length+(typeof ycdkChoToi==='function'?ycdkChoToi().length:0);if(n)ds.push({t:'Duyệt '+n+' tài khoản / yêu cầu đổi kho',sub:'Nhân viên mới đăng ký hoặc xin đổi kho phụ trách',ic:'ng',muc:'gap',gap:true,ord:4e12,go:()=>vcDi('users',null)});}catch(e){}
+  if(session.role==='admin'&&_pinXinDs&&_pinXinDs.length)ds.push({t:'Duyệt '+_pinXinDs.length+' yêu cầu cấp lại mã PIN',sub:_pinXinDs.map(x=>x.ten||x.email).slice(0,3).join(', '),ic:'ng',muc:'do',gap:true,ord:3.5e12,go:()=>vcDi('users','pin')});
   try{if(isPrivileged()){const n=maChoDuyetBP().size;if(n)ds.push({t:'Duyệt '+n+' mã vật tư mới',sub:'Bộ phận nhập hàng mang mã chưa có trong danh mục',ic:'ma',muc:'gap',gap:true,ord:5e12,go:()=>vcDi('catalog','thieu')});}}catch(e){}
   try{if(!viewer&&session.wh&&session.wh.length){const mine=new Set(session.wh.map(w=>w.plant+'|'+w.sloc));
     const sh=shifts.filter(x=>x.status==='Chờ nhận'&&mine.has(x.plant+'|'+x.sloc));
@@ -18174,7 +18200,7 @@ async function goiKy(body){
 function cauLoiKy(j){
   return ({pin_sai:'Mã PIN không đúng'+(j.conLai!=null?' — còn '+j.conLai+' lần thử':''),
     pin_sai_dang:'Mã PIN phải đủ 6 số',ban_tranh:'Đang có nhiều lần thử cùng lúc — đợi vài giây rồi thử lại',
-    pin_khoa:'Sai mã PIN 5 lần — mã PIN đã bị khoá. App sẽ đưa về màn đăng nhập để đặt lại.',
+    pin_khoa:'Sai mã PIN 5 lần — mã PIN đã bị khoá. Đăng nhập lại rồi bấm Gửi yêu cầu cấp lại mã PIN, quản trị duyệt xong mới đặt được mã mới.',
     pin_chua_co:'Tài khoản chưa có mã PIN — đăng nhập lại để đặt mã PIN.',
     chua_gan_danh_ba:'Tài khoản chưa được gắn với nhân viên trong danh bạ, nên chữ ký chưa có họ tên và mã NV. Nhờ admin gắn ở mục Danh bạ rồi ký lại.',
     chua_co_mau:'Anh/Chị chưa tạo chữ ký điện tử.',khong_quyen:'Tài khoản này không được ký ô này của phiếu.',
@@ -18390,7 +18416,7 @@ function moVeChuKy(opt){
       let k;try{k=await pinApi('kiem',pin.value);}catch(e){if(/^pin_ma/.test(e.maLoi||'')){bT.disabled=false;pin.value='';loi.textContent=cauLoiKy({loi:e.maLoi});return;}k={loi:1,mang:laLoiMang(e)};}
       bT.disabled=false;
       if(k&&k.dung){pinDaKiem=pin.value;buocVe();return;}
-      if(k&&k.khoa){alert('Sai mã PIN 5 lần — mã PIN đã bị khoá. App sẽ đưa về màn đăng nhập để đặt lại.');H.dong();pinDangXuat();return;}
+      if(k&&k.khoa){alert('Sai mã PIN 5 lần — mã PIN đã bị khoá. Đăng nhập lại rồi bấm Gửi yêu cầu cấp lại mã PIN, quản trị duyệt xong mới đặt được mã mới.');H.dong();pinDangXuat();return;}
       pin.value='';pin.focus();
       loi.textContent=k&&k.conLai!=null?'Mã PIN không đúng — còn '+k.conLai+' lần thử':k&&k.mang?'Chưa kết nối mạng — thử lại khi có mạng.':'Chưa kiểm được mã PIN — thử lại.';
     };
@@ -22939,6 +22965,35 @@ function renderThietBi(view){
     const l=el('td');l.textContent=x.t.luc?fmt(x.t.luc):'—';tr.appendChild(l);tb.appendChild(tr);});
   t.appendChild(tb);w.appendChild(t);view.appendChild(w);
 }
+/* ===== YÊU CẦU CẤP LẠI MÃ PIN (Khoa 24/12/2026) — admin duyệt, người dùng tự đặt mã mới nên admin không biết mã của họ.
+   Danh sách lấy từ máy chủ một lần khi admin mở app và mỗi lần mở mục này; không có vòng tự hỏi. */
+let _pinXinDs=null,_pinXinLoi='';
+async function pinXinTai(){
+  if(!session||session.role!=='admin')return;
+  try{const r=await pinApi('ds_xin');_pinXinDs=r.ds||[];_pinXinLoi='';}
+  catch(e){_pinXinDs=null;_pinXinLoi=e.maLoi==='chua_chay_sql'?'sql':(laLoiMang(e)?'mang':(e.maLoi||'loi'));}
+}
+function pinXinVe(view){
+  const w=el('div','card');const b=el('div','card-b');w.appendChild(b);view.appendChild(w);b.appendChild(el('div','empty','Đang tải…'));
+  const ve=()=>{b.innerHTML='';
+    if(_pinXinDs===null){b.appendChild(el('div','note',_pinXinLoi==='sql'?'Chưa chạy SQL PHẦN 65 nên chưa dùng được mục này. Quên mã PIN đang chạy theo cách cũ.':_pinXinLoi==='mang'?'Chưa kết nối mạng, chưa đọc được danh sách.':'Chưa đọc được danh sách yêu cầu.'));
+      const t=el('button','btn btn-ghost btn-sm','Thử lại');t.onclick=()=>tai();b.appendChild(t);return;}
+    if(!_pinXinDs.length){b.appendChild(el('div','empty','Không có ai đang chờ cấp lại mã PIN.'));return;}
+    b.appendChild(el('div','note','Gọi cho người xin để chắc đúng là họ, rồi mới bấm Duyệt. Duyệt xong họ có 24 giờ để đăng nhập bằng mật khẩu và đặt mã PIN mới.'));
+    _pinXinDs.forEach(x=>{const r=el('div');r.style.cssText='display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)';
+      const i=el('div');i.style.cssText='flex:1 1 220px;min-width:0';const n=el('b');n.textContent=x.ten||x.email;const s=el('div','cell-sub');s.textContent=[(ROLES[x.vai]&&ROLES[x.vai].label)||x.vai,x.email].filter(Boolean).join(' · ');
+      const g=el('div','cell-sub');g.textContent='Gửi lúc '+fmt(x.luc)+(x.khoa?' · đã nhập sai 5 lần':' · quên mã PIN');i.append(n,s,g);r.appendChild(i);
+      const lam=async(viec,nut)=>{
+        if(viec==='duyet'&&!confirm('DUYỆT CẤP LẠI MÃ PIN\n\n'+(x.ten||x.email)+'\n'+x.email+'\n\nĐã gọi xác nhận đúng người chưa? Mã PIN cũ mất ngay, máy đang mở app của họ bị khoá.'))return;
+        r.querySelectorAll('button').forEach(z=>z.disabled=true);const cu=nut.textContent;nut.textContent='Đang gửi…';
+        try{await pinApi(viec,null,{userId:x.id});toast(viec==='duyet'?'✓ Đã duyệt. Báo họ đăng nhập rồi đặt mã PIN mới.':'Đã từ chối yêu cầu.');await tai();}
+        catch(e){r.querySelectorAll('button').forEach(z=>z.disabled=false);nut.textContent=cu;
+          if(e.maLoi==='het_yeu_cau'){toast('Yêu cầu này đã được xử lý rồi.');await tai();return;}
+          errBox(viec==='duyet'?'Chưa duyệt được':'Chưa từ chối được',[laLoiMang(e)?'Chưa kết nối mạng. Bật mạng rồi bấm lại.':e.maLoi==='tai_khoan_khoa'?'Tài khoản này đang bị khoá hoặc chưa duyệt.':e.maLoi==='chua_mo_pin'?'Phiên của anh chưa mở bằng mã PIN. Đóng app, mở lại, nhập mã PIN rồi làm lại.':'Máy chủ chưa nhận. Chưa có gì thay đổi.'],'Mã: '+(e.maLoi||e.message));}};
+      const d=el('button','btn btn-primary btn-sm','Duyệt'),t=el('button','btn btn-ghost btn-sm','Từ chối');d.onclick=()=>lam('duyet',d);t.onclick=()=>lam('tu_choi',t);r.append(d,t);b.appendChild(r);});};
+  const tai=async()=>{await pinXinTai();if(b.isConnected)ve();};
+  tai();
+}
 function renderUsers(view){
   const pend=profiles.filter(p=>(p.status||'pending')!=='active').length;
   const head=el('div','usr-banner');
@@ -22953,6 +23008,7 @@ function renderUsers(view){
       {k:'tree',ico:HIC.eye,title:'Sơ đồ tổ chức',sub:'Xem ai phụ trách điểm bán nào theo cây',render:()=>{}},
       ...(session.role==='admin'?[{k:'thietbi',ico:HIC.list,title:'Thiết bị nhận thông báo',sub:'Ai đã cài app + bật thông báo trên điện thoại / máy tính — ai còn thiếu',render:()=>{}}]:[]),
       {k:'phanhe',ico:HIC.eye,title:'Phân hệ theo người dùng',sub:'Mỗi người đang thấy phân hệ nào — bấm Xem như để mở thử app dưới tài khoản đó',render:()=>{}},
+      ...(session.role==='admin'?[{k:'pin',ico:HIC.list,title:'Yêu cầu cấp lại mã PIN',sub:'Người quên mã PIN hoặc nhập sai 5 lần — gọi xác nhận đúng người rồi duyệt',n:_pinXinDs&&_pinXinDs.length?_pinXinDs.length+' người đang chờ':'',warm:!!(_pinXinDs&&_pinXinDs.length),render:()=>{}}]:[]),
       {k:'doikho',ico:HIC.list,title:'Yêu cầu đổi kho',sub:'Người được điều chuyển chỗ làm tự xin kho mới — duyệt là gán kho mới, gỡ kho cũ',n:(()=>{const c=ycdkChoToi().length;return c?c+' yêu cầu chờ duyệt':'';})(),warm:ycdkChoToi().length>0,render:()=>{}},
     ]);
     return;
@@ -22960,10 +23016,11 @@ function renderUsers(view){
   const bar=el('div','hub-bar');
   const back=el('button','btn btn-ghost btn-sm','← Chọn việc khác');
   back.onclick=()=>{hubOpen['users']=null;userEdit=null;renderView();};
-  bar.appendChild(back);bar.appendChild(el('div','ht',hubOpen['users']==='tree'?'Sơ đồ tổ chức':hubOpen['users']==='doikho'?'Yêu cầu đổi kho':hubOpen['users']==='phanhe'?'Phân hệ theo người dùng':hubOpen['users']==='thietbi'?'Thiết bị nhận thông báo':'Danh sách & phân quyền'));
+  bar.appendChild(back);bar.appendChild(el('div','ht',hubOpen['users']==='tree'?'Sơ đồ tổ chức':hubOpen['users']==='doikho'?'Yêu cầu đổi kho':hubOpen['users']==='pin'?'Yêu cầu cấp lại mã PIN':hubOpen['users']==='phanhe'?'Phân hệ theo người dùng':hubOpen['users']==='thietbi'?'Thiết bị nhận thông báo':'Danh sách & phân quyền'));
   view.appendChild(bar);
   if(hubOpen['users']==='tree'){renderUsersTree(view);return;}
   if(hubOpen['users']==='doikho'){ycdkVeDuyet(view,true);return;}
+  if(hubOpen['users']==='pin'){if(session.role==='admin')pinXinVe(view);return;}
   if(hubOpen['users']==='thietbi'){if(session.role!=='admin'){view.appendChild(el('div','note','Chỉ admin xem được mục này.'));return;}renderThietBi(view);return;}
   if(hubOpen['users']==='phanhe'){if(session.role!=='admin'){view.appendChild(el('div','note','Chỉ admin xem được mục này.'));return;}renderPhanHe(view);return;}
   // ---- toolbar ----
