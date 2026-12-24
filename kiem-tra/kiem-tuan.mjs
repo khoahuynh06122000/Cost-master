@@ -385,7 +385,7 @@ function kiemXetGiaiTrinh() {
       + `;globalThis.xet=(gt,cl,ten,dvt,ky,them)=>{trReqs=them&&them.req||[];const k={plant:'1',sloc:'2',period:ky||'2026-12'},d={id:'a',code:'99',nhom:'',ten:ten||'Bột mì',dvt:dvt||'KG',cl,gt,td:5,nhap:0,dc:0,h0:0,xb:20,nhan:them&&them.tra?CL_NHAN_BS[1]:'',yc:'ảnh bill',chotT:them&&them.tra?9:0,gtT:1};
         const bc=xBangChung(k);if(them&&them.thieu)bc.thieu=['receipts'];return [clXet(k,d,[d,{code:'77',cl:3,ten:'X'}],bc).nhan,gtKQ(k,d,{ds:[d,{code:'77',cl:3,ten:'X'}],ct:them&&them.ct?[{dong_id:'a'}]:[]},bc).lop];};
       globalThis.mo=(gt,cl,ten,dvt,ky,them)=>{trReqs=them&&them.req||[];const k={plant:'1',sloc:'2',period:'2026-12'},d={id:'a',code:'99',nhom:'',ten:'Bột mì',dvt:'KG',cl,gt,td:5,nhap:0,dc:0,h0:0,xb:20,nhan:'',chotT:0,gtT:1};return clXet(k,d,[d],xBangChung(k)).mo||[];};
-      globalThis.tu=(gt,cl,ten,dvt,ky,them)=>{trReqs=them&&them.req||[];const k={plant:'1',sloc:'2',period:'2026-12'},d={id:'a',code:'99',nhom:'',ten:ten||'Bột mì',dvt:dvt||'KG',cl,gt,td:5,nhap:0,dc:0,h0:0,xb:20,laNhom:!!(them&&them.nhom),nhan:them&&them.nhan||'',pl:'',chotT:0,gtT:1},bc=xBangChung(k);if(d.laNhom)d.td=null;
+      globalThis.tu=(gt,cl,ten,dvt,ky,them)=>{trReqs=them&&them.req||[];const k={plant:'1',sloc:'2',period:'2026-12'},d={id:'a',code:'99',nhom:'',ten:ten||'Bột mì',dvt:dvt||'KG',cl,gt,td:5,nhap:0,dc:0,h0:0,xb:20,laNhom:!!(them&&them.nhom),nhan:them&&them.nhan||'',pl:'',chotT:0,gtT:1,gc:them&&them.gc||''},bc=xBangChung(k);if(d.laNhom)d.td=null;
         if(them&&them.thieu)bc.thieu=['receipts'];d.dx=clXetKT(k,d,{ds:[d],ct:[]},bc);return clTuDuoc(d);};`, X);
     const CN = 'Chấp nhận', CT = 'Chấp nhận khi có chứng từ', TRA = 'Trả BP – giải trình lại', DC = 'Đã chuyển cho kho khác: 3 kg · kho: Y (3-4) · ngày: 01/12/2026';
     const req = [{ id: 'DC-1', status: 'Đã duyệt', period: '2026-12', fromPlant: '1', fromSloc: '2', toPlant: '3', toSloc: '4', items: { 99: { qtyReq: 3, qtyOk: 3 } } }];
@@ -415,6 +415,9 @@ function kiemXetGiaiTrinh() {
       [[DC.replace(': 3', ': 10'), -10], P({}, 5).concat(P({ id: 'DC-2' }, 5)), CN, 'ok', 2], [[NK, 3], P(lat), CN, 'ok', 1], [[NK, 3], [], TRA, 'no', 0], [[KD2, 3], [], CT, 'ct', 0], [['', -3], P(), TRA, 'no', 0], [[DC, -3, 0, 0, 0, { thieu: 1 }], [], null, '', 0]]
       .forEach(([a, r, nhan, lop, mo], i) => { const t = [...a]; t[5] = { ...(a[5] || {}), req: r }; const x = X.xet(...t), z = X.mo(...t); if (x[0] !== nhan || x[1] !== lop || (nhan !== TRA && z.length !== mo)) sai.push('phiếu ca ' + (i + 1) + ' "' + a[0].slice(0, 30) + '" → ' + x.join(' / ') + ' · mở ' + z.length + ' (đúng: ' + nhan + ' / ' + lop + ' · ' + mo + ')'); });
     if (X.tu(DC, -3, 0, 0, 0, { req: P() })) sai.push('dòng phải duyệt bù phiếu mà app lại tự chốt');
+    // TÁI PHÁT 24/12/2026: trà 250 g/hộp bộ phận đếm kg → dòng dư do sai đơn vị, app không được tự trừ vào xuất bán
+    const DVT = ['Dùng ít hơn định lượng: 3 kg · ghi: khách ít dùng', 3, 0, 0, 0];
+    if (!X.tu(...DVT) || X.tu(...DVT, { gc: 'Kiểm kê BP ghi 1.69 kg → quy 6.76 HOP (1 HOP = 0.25 kg)' })) sai.push('TÁI PHÁT: app tự chốt dòng bộ phận đếm kg cho hàng tính hộp');
   } catch (e) { sai = ['không chạy được: ' + e.message]; }
   if (sai.length) ghi('Lỗi đã biết', 'do', 'Bộ xét giải trình tức thì ra kết quả khác luật: ' + sai.join('; '));
 }

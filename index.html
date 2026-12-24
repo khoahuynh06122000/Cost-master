@@ -14536,6 +14536,7 @@ function clXetKT(k,d,o,bc){
 /* 24/12/2026 bỏ 'B · Đã có phiếu': loại này đẻ ra dòng điều chuyển Z55 lên SAP nên anh Khoa phải xem */
 const CL_TU=['Lệch làm tròn','Hàng giá thành','Bia tươi dư','A · Mã không dùng','Dùng ít hơn định lượng'],CL_TU_TEN='App tự chốt';
 function clTuDuoc(d){const x=d.dx;if(!x||x.xem||d.nhan||d.pl||x.nhan!=='Chấp nhận'||!CL_TU.includes(x.loai))return false;
+  if(/BP ghi .* → quy .*\(1 /.test(d.gc||''))return false;   // bộ phận đếm kg cho hàng tính hộp: dư do tồn đầu sai đơn vị, tự trừ vào xuất bán là xuất sai (24/12/2026)
   if(x.loai==='Lệch làm tròn'||x.loai==='Hàng giá thành')return true;
   return d.cl>0&&!!d.gt;}
 function clTinhDX(k,o){const bc=xBangChung(k);clCanGT(o.ds).forEach(d=>{d.dx=clXetKT(k,d,o,bc);});}
