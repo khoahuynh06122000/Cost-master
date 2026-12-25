@@ -734,6 +734,8 @@ function kiemChotThang() {
   } catch (e) { sai.push('không chạy được: ' + e.message); }
   // 8. Mỗi nút làm đổi số SAP / bản chốt phải đọc MỚI lịch sử post trước, đọc không được thì dừng
   const than = a => { const i = src.indexOf('\n' + a); return i < 0 ? '' : src.slice(i, src.indexOf('\n}\n', i)); };
+  // TÁI PHÁT 25/12/2026: gỡ dòng lệch cũ hoặc lưu dấu chốt tồn không được mà app vẫn báo xong
+  can(/chưa gỡ được dòng lệch cũ/.test(than('async function ctGhi(')) && /chưa ghi được dấu đã chốt tồn/.test(than('async function ctGhi(')), 'TÁI PHÁT: Bước 7 ghi hụt mà báo xong');
   // TÁI PHÁT 25/12/2026: đọc chứng từ / giải trình lỗi mà coi như "không có": đòi bộ phận nộp lại, file chốt cuối trống sheet Thẩm định
   can(/if\(!b\|\|b\.error\)throw/.test(than('async function clTai(')) && !/catch\(e\)\{o=\{ds:\[\]\};\}/.test(than('async function ctDungFinal(')) && /chưa đọc được giải trình của bộ phận/.test(than('async function ctGhi(')), 'TÁI PHÁT: nuốt lỗi đọc chứng từ / giải trình');
   for (const [f, ds] of [['async function csChot(', ['sapSoMoi(', 'xkChoLam(']], ['async function mb5bAp(', ['sapSoMoi(', 'xkChoLam(', 'csKiemTD(']], ['async function mb5bSo(', ['sapSoMoi(']], ['async function z57Dung(', ['sapSoMoi(', 'xkChoLam(', 'csKiemTD(']], ['async function ctGhi(', ['sapSoMoi(', 'csKiemTD(', 'xkNghiPost(', 'xkPostCuaKho(']]])

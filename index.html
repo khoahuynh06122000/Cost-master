@@ -15698,10 +15698,11 @@ async function ctGhi(k,c,btn){
     if(moi.length){const r=await sb.from('xu_ly_lech').insert(moi).select('id');if(r.error||(r.data||[]).length!==moi.length)throw new Error(L('chưa ghi được lệch cần xử lý')+': '+String((r.error&&r.error.message)||'0'));}
     for(const x of capNhat){const r=await sb.from('xu_ly_lech').update({so_chot:x.so_chot,so_bp:x.so_bp,lech:x.lech,ly_do_kt:x.ly_do_kt,han:x.han,trang_thai:x.trang_thai}).eq('id',x.id).select('id');
       if(r.error||!(r.data||[]).length)throw new Error(L('chưa cập nhật được lệch')+' '+x.code);}
-    if(go.length){const r=await sb.from('xu_ly_lech').delete().in('id',go).select('id');if(r.error)throw r.error;}
+    if(go.length){const r=await sb.from('xu_ly_lech').delete().in('id',go).select('id');if(r.error||(r.data||[]).length!==go.length)throw new Error(L('chưa gỡ được dòng lệch cũ')+': '+String((r.error&&r.error.message)||((r.data||[]).length+'/'+go.length)));}
     const ct2=Object.assign({},ct,{ghi_by:session.name,ghi_at:new Date().toISOString(),closing_id:idCl,xll:xll.length});
     const r2=await sb.from('cl_chot').update({chot_ton:ct2}).eq('id',c.id).select('*');
-    if(!r2.error&&(r2.data||[]).length){const i=_cs.ds.findIndex(x=>x.id===c.id);if(i>=0)_cs.ds[i]=r2.data[0];}
+    if(r2.error||!(r2.data||[]).length)throw new Error(L('chưa ghi được dấu đã chốt tồn')+': '+String((r2.error&&r2.error.message)||'0'));
+    {const i=_cs.ds.findIndex(x=>x.id===c.id);if(i>=0)_cs.ds[i]=r2.data[0];}
     if(nBp)try{notifyWh(p,s,'Kế toán đã chốt tồn kỳ '+periodVN(ky)+': '+nBp+' mã lệch SAP − kiểm kê cần bộ phận xử lý trước hết ngày '+hanVN+' (Tồn đầu kỳ → Lệch cần xử lý).','lechcl','Lệch kiểm kê cần xử lý',session.name);}catch(e){}
     log('Chốt tồn sau post (bước 7)',whName(p,s)+' · kỳ '+periodVN(ky)+' · '+Object.keys(items).length+' mã · '+xll.length+' mã lệch giao xử lý');
     if(lo.length)errBox('Đã ghi, còn dòng cần anh xem',[lo.length+' '+L('dòng ở Lệch cần xử lý đã có phương án mà số lệch nay đã khác, app giữ nguyên:')+' '+lo.slice(0,8).map(x=>x.code+' ('+fmtSL(x.lech)+' → '+fmtSL(soMoi[x.id]||0)+')').join(', ')]);
