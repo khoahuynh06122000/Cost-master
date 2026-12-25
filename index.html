@@ -14470,7 +14470,7 @@ function clXet(k,d,ds,bc,gt){
   if(code&&!thieu){const ns=bc.nhap.filter(x=>x.code===code);if(ns.length&&xGan(ns.reduce((a,x)=>a+(Number(x.qty)||0),0),cl)){
     B.push('SAP ghi nhập sau ngày chốt: '+ns.slice(0,4).map(x=>xSo(x.qty)+' ngày '+gtNgayVN(x.date)+' (CT '+x.sapCt+')').join(', '));NS=ns;}}
   const khopSo=(t.match(/\d+(?:[.,]\d+)?/g)||[]).some(v=>xGan(Number(v.replace(',','.')),cl,0.03)),phOK=!!PH&&PH.r.status==='Đã duyệt',r3=v=>Math.round(v*1000)/1000;
-  const dcLai=()=>PH&&PH.dp?{phan_loai:'dieu_chuyen',dc:[{code,ngay:String(PH.r.createdAt||'').slice(0,10),tu:PH.di?p+'|'+s:PH.dp+'|'+PH.dsl,den:PH.di?PH.dp+'|'+PH.dsl:p+'|'+s,sl:r3(ac),may:true}]}:null;
+  const dcLai=()=>PH&&PH.dp?{phan_loai:'dieu_chuyen',dc:[{code,ngay:ngayLapPhieu(PH.r),tu:PH.di?p+'|'+s:PH.dp+'|'+PH.dsl,den:PH.di?PH.dp+'|'+PH.dsl:p+'|'+s,sl:r3(ac),may:true}]}:null;
   /* Kết luận theo phiếu tìm được. tim: [{sl, kho, tt, rs}]; trả null khi mọi phần đều đã có phiếu duyệt */
   const maTV=d.laNhom?(ds||[]).filter(x=>x.nhom===d.nhom&&!x.laNhom).map(x=>x.code):[code],dvX=dvt?' '+dvt:'';
   const theoPhieu=(tim,di,th,ho)=>{const co=n=>tim.filter(z=>z.tt===n),ids=n=>co(n).flatMap(z=>z.rs),mo=[...new Set(ids('mo').concat(ids('tay')).map(r=>r.id))],them=mo.length?Object.assign({},th,{mo,xem:true}):th;
