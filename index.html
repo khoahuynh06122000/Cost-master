@@ -2417,7 +2417,10 @@ html:not(.dark) .hk-dong .hk-dg-vien{opacity:.5}
 /* máy tính: robot đứng cả người, đi qua đi lại một đoạn ở góc dưới */
 .tl.dao .tl-nut{width:92px;height:108px;border-radius:24px!important;background:none!important;box-shadow:none}.tl.dao .tl-nut .tl-neo{inset:0}
 .tl.dao .tl-nut:before{content:"";position:absolute;left:22px;right:22px;bottom:3px;height:11px;border-radius:50%;background:radial-gradient(closest-side,rgba(4,24,26,.34),transparent)}
-.tl.dao .tl-nut:hover{transform:none}.tl.dao .tl-bong.nut{right:84px;bottom:58px}.tl.dao .tl-dao.xuyen .tl-nut{pointer-events:none;opacity:.3}
+.tl.dao .tl-nut:hover{transform:none}.tl.dao .tl-bong.nut{right:0;bottom:116px;max-width:min(230px,var(--le,230px));transform-origin:80% 100%}.tl.dao.trai .tl-bong.nut{right:auto;left:0;transform-origin:20% 100%}
+.tl.dao .tl-bong.nut:after{right:38px;top:auto;bottom:-4px;margin:0}.tl.dao.trai .tl-bong.nut:after{right:auto;left:38px}
+/* màn không còn nền trống bên phải: nép sát mép, rê chuột tới mới ló ra */
+.tl.nep:not(.mo):not(.an) .tl-nut{transform:translateX(var(--nep,64px))}.tl.nep:not(.mo):not(.an) .tl-nut:hover,.tl.nep:not(.mo):not(.an) .tl-nut:focus-visible{transform:translateX(18px)}.tl.dao .tl-dao.xuyen .tl-nut{pointer-events:none;opacity:.3}
 .tl-bong.nut:after{right:-4px;top:50%;margin-top:-6px}
 .tl-bong.lon{left:50%;top:calc(18px + env(safe-area-inset-top,0px));margin-left:-168px;max-width:212px;transform-origin:80% 100%}
 .tl-bong.lon:after{right:26px;bottom:-4px}
@@ -4086,20 +4089,25 @@ function gan(o){
   /* đóng khung mà không ai đụng thì robot nghỉ vẽ cho đỡ tốn pin, lâu lâu cựa mình một chút */
   let nghiT=0;const thuc=ms=>{clearTimeout(nghiT);if(document.hidden)return;R.chay(true,mo?60:30);if(!mo)nghiT=setTimeout(()=>{if(!mo&&!chan)R.chay(false);},ms||5000);};
   const nhin=e=>{if(document.hidden)return;R.nhin(e.clientX,e.clientY);if(!mo){thuc();ganTay(e);}};window.addEventListener('pointermove',nhin,{passive:true});window.addEventListener('pointerdown',nhin,{passive:true});
-  /* ĐI DẠO + LÊN TIẾNG. Máy tính: đi qua đi lại một đoạn ở góc dưới, lâu lâu dừng lại nói một câu. Điện thoại / máy tắt chuyển động: đứng yên trong nút tròn, chỉ hiện câu nói 5 giây.
+  /* ĐI DẠO + LÊN TIẾNG. Máy tính: CHỈ đi trong khoảng nền trống bên phải vùng số liệu (anh Khoa 25/12: "đừng để nó đi vào vùng data"); màn không còn khoảng trống thì nép sát mép phải, rê chuột tới mới ló ra. Điện thoại / máy tắt chuyển động: đứng yên trong nút tròn, chỉ hiện câu nói 5 giây.
      Chuột tới gần thì robot đứng lại cho dễ bấm; nếu dưới chân nó là nút của app thì robot mờ đi, bấm xuyên qua được. */
   const rong=window.matchMedia?matchMedia('(min-width:900px) and (hover:hover)'):{matches:false};
-  const MOI=X('Anh/chị cần giúp đỡ thì nhắn em nhé!');let henT=0,chan=null,huong=0,xa=false,luotDi=0;
+  const MOI=X('Anh/chị cần giúp đỡ thì nhắn em nhé!');let henT=0,chan=null,huong=0,xa=false,luotDi=0,cho0=0;
+  const CAN=104,le=()=>{const e=o.vung&&document.querySelector(o.vung);if(!e)return o.vung?0:330;const r=e.getBoundingClientRect();return r.width?Math.max(0,document.documentElement.clientWidth-r.right):0;};   // bề rộng nền trống bên phải
   const ranh=()=>!mo&&!document.hidden&&!G.classList.contains('an')&&DAO.offsetWidth>0&&!G.classList.contains('lui')&&!(o.ban&&o.ban())&&!vuongBong();   // đang nép thì cũng khoan lên tiếng
-  const kieu=()=>{const d=rong.matches&&!giam();if(G.classList.contains('dao')!==d){dungDi();xa=false;DAO.style.transform='';G.classList.toggle('dao',d);if(!mo)R.gan(d?0:1,true);R.co();}return d;};
-  function moi(){if(bongN.classList.contains('co'))return;thuc(6000);R.chao(2300);bong(bongN,MOI,5000);}
+  let xaW=0;const kieu=()=>{const d=rong.matches&&!giam()&&le()>=CAN;if(G.classList.contains('dao')!==d){dungDi();xa=false;DAO.style.transform='';DAO.style.right='';cho0=0;G.classList.remove('trai');G.classList.toggle('dao',d);if(!chan)hen(6000);if(!mo)R.gan(d?0:1,true);R.co();}return d;};
+  function moi(){if(rong.matches&&le()<CAN)return;if(bongN.classList.contains('co'))return;thuc(6000);R.chao(2300);bong(bongN,MOI,5000);}
   function hen(ms){clearTimeout(henT);henT=setTimeout(luotDao,ms);}
   function luotDao(){if(!ranh())return hen(3000);
     if(!kieu()){moi();return hen(60000);}
     if(chan)return hen(3000);
-    const w=Math.min(300,Math.round(innerWidth*.24)),tu=xa?-w:0,den=xa?0:-w;huong=den<tu?-1:1;xa=!xa;R.di(huong);R.chay(true,30);
-    const a=chan=DAO.animate([{transform:'translateX('+tu+'px)'},{transform:'translateX('+den+'px)'}],{duration:w/48*1000,easing:'linear',fill:'forwards'});
-    a.onfinish=()=>{if(chan!==a)return;DAO.style.transform='translateX('+den+'px)';a.cancel();chan=null;R.di(0);thuc(6000);if(xa&&luotDi++%2===0&&ranh())moi();hen(xa?7000:20000);};}
+    const w=Math.min(300,Math.floor(le()-102-cho0));if(!xa&&w<30){thuc(6000);if(luotDi++%2===0)moi();return hen(27000);}
+    const tu=xa?-xaW:0,den=xa?0:-w;xaW=w;bongN.classList.remove('co');huong=den<tu?-1:1;xa=!xa;R.di(huong);R.chay(true,30);
+    const a=chan=DAO.animate([{transform:'translateX('+tu+'px)'},{transform:'translateX('+den+'px)'}],{duration:Math.abs(den-tu)/48*1000,easing:'linear',fill:'forwards'});
+    a.onfinish=()=>{if(chan!==a)return;DAO.style.transform='translateX('+den+'px)';a.cancel();chan=null;R.di(0);G.classList.toggle('trai',xa);thuc(6000);if(!xa&&luotDi++%2===0&&ranh())moi();hen(xa?7000:20000);};}
+  /* đổi màn mà vùng số liệu rộng ra, robot đang đứng lấn vào thì về lại sát mép phải ngay */
+  function giuCho(){if(!G.classList.contains('dao'))return;const g=le(),c=Math.max(4,Math.min(18,Math.round((g-92)/2)));if(c!==cho0){cho0=c;DAO.style.right=c+'px';}G.style.setProperty('--le',Math.round(g-16)+'px');
+    if((xa||chan)&&DAO.getBoundingClientRect().left<document.documentElement.clientWidth-g+4){dungDi();xa=false;DAO.style.transform='';G.classList.remove('trai');hen(9000);}}
   /* mở khung hay đổi cỡ màn giữa đường: đứng luôn tại chỗ */
   function dungDi(){clearTimeout(henT);DAO.classList.remove('xuyen');if(!chan)return;const a=chan;chan=null;DAO.style.transform=getComputedStyle(DAO).transform;a.cancel();R.di(0);}
   function ganTay(e){if(!G.classList.contains('dao')||e.pointerType==='touch')return;const r=N.getBoundingClientRect(),x=e.clientX,y=e.clientY,g=x>r.left-46&&x<r.right+46&&y>r.top-46&&y<r.bottom+30;
@@ -4108,12 +4116,12 @@ function gan(o){
     DAO.classList.toggle('xuyen',!!(duoi&&duoi.closest('button,a,input,select,textarea,label,summary,[role="button"],[onclick]')));}
   N.addEventListener('pointerenter',e=>{if(e.pointerType==='touch'||mo)return;R.chao(2000);bong(bongN,cauChao());});N.addEventListener('pointerleave',()=>{if(bongN.textContent!==MOI)bongN.classList.remove('co');});
   const an=()=>document.hidden?R.chay(false):thuc();document.addEventListener('visibilitychange',an);
-  const ne=()=>{if(document.hidden)return;R.co();if(!o.tranh||mo)return;let d=18;document.querySelectorAll(o.tranh).forEach(e=>{const r=e.getBoundingClientRect();if(r.width&&r.height&&r.height<innerHeight/2&&r.bottom>innerHeight-96&&r.top<innerHeight&&r.right>innerWidth-(G.classList.contains('dao')?430:96))d=Math.max(d,Math.round(innerHeight-r.top+10));});if(d!==ne.d){ne.d=d;G.style.setProperty('--day',d+'px');}};const cuaNe=setInterval(ne,700);ne();
+  const ne=()=>{if(document.hidden)return;R.co();if(!o.tranh||mo)return;let d=18;document.querySelectorAll(o.tranh).forEach(e=>{const r=e.getBoundingClientRect();if(r.width&&r.height&&r.height<innerHeight/2&&r.bottom>innerHeight-96&&r.top<innerHeight&&r.right>innerWidth-(G.classList.contains('dao')?le()-4:96))d=Math.max(d,Math.round(innerHeight-r.top+10));});if(d!==ne.d){ne.d=d;G.style.setProperty('--day',d+'px');}};const cuaNe=setInterval(ne,700);ne();
   /* Điện thoại: dưới chân robot có nút / ô của app thì nép vào mép phải, chỉ ló một chút; hết vướng thì ra lại (24/12: robot từng đè nút "+" màn đếm kho máy hẹp 360 và nút Excel cuối màn Kiểm kê tuần) */
   const BAM='button,a,input,select,textarea,label,summary,[role="button"],[onclick]',vuong=(x,y)=>{const d=document.elementsFromPoint(x,y).find(z=>!G.contains(z));return !!(d&&d.closest(BAM));};
   /* câu mời chỉ hiện ở chỗ trống: dưới nó có ô nhập hay nút nhỏ thì thôi (thẻ to vẫn bấm được phần còn lại) */
   const vuongBong=()=>{const r=DAO.getBoundingClientRect(),y=r.bottom-36;for(let x=r.left-14;x>r.left-230&&x>4;x-=27)for(const k of [-22,0,20]){const d=document.elementsFromPoint(x,y+k).find(z=>!G.contains(z)),e=d&&d.closest(BAM);if(e&&(/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName)||e.offsetWidth<170))return true;}return false;};
-  const lui=()=>{if(mo||document.hidden||!DAO.offsetWidth)return;if(bongN.classList.contains('co')&&bongN.textContent===MOI&&((o.ban&&o.ban())||vuongBong()))bongN.classList.remove('co');let v=false;if(!G.classList.contains('dao')){const r=DAO.getBoundingClientRect();for(const p of [[-4,.2],[-4,.5],[-4,.85],[8,0],[8,1],[r.width/2,0],[r.width/2,.5],[r.width/2,1],[r.width-8,.5]])if(vuong(r.left+p[0],r.top+r.height*p[1])){v=true;break;}}G.classList.toggle('lui',v);};
+  const lui=()=>{if(mo||document.hidden||!DAO.offsetWidth)return;if(bongN.classList.contains('co')&&bongN.textContent===MOI&&((o.ban&&o.ban())||vuongBong()))bongN.classList.remove('co');let v=false;const nep=rong.matches&&le()<88;G.classList.toggle('nep',nep);if(nep)G.style.setProperty('--nep',84-Math.max(13,Math.min(22,Math.floor(le())))+'px');if(kieu()){giuCho();}else if(!nep){const r=DAO.getBoundingClientRect();for(const p of [[-4,.2],[-4,.5],[-4,.85],[8,0],[8,1],[r.width/2,0],[r.width/2,.5],[r.width/2,1],[r.width-8,.5]])if(vuong(r.left+p[0],r.top+r.height*p[1])){v=true;break;}}G.classList.toggle('lui',v);};
   let luiT=0;const cuon=()=>{if(!luiT)luiT=setTimeout(()=>{luiT=0;lui();},90);};document.addEventListener('scroll',cuon,{capture:true,passive:true});const cuaLui=setInterval(lui,500);
   const co=()=>{kieu();R.co();ne();lui();};window.addEventListener('resize',co);
   // đang gõ ở màn khác (đếm kho, ghi nhập) thì ẩn nút robot cho khỏi che ô số
@@ -8641,7 +8649,7 @@ function troLyKhoi(){
     lienHe:session.role==='admin'?null:{ten:'anh Khoa',mo:()=>{nsTim='khoahd';vcDi('danhba',null);}},   // mở Danh bạ đúng dòng của Khoa
     cachAi:!viewer?['Mở phần cài khóa','dieuchuyen','ai','dieuchuyenDash']:(session.role==='ketoan_dl'?null:['Mở phần cài khóa','baocao','cfg']),
     ban:()=>$('#toast').classList.contains('show')||!!document.getElementById('errBox'),   // đang có thông báo khác thì robot khoan lên tiếng
-    tranh:'.sticky-actions,.xn-bar,.gd-song.mo',
+    tranh:'.sticky-actions,.xn-bar,.gd-song.mo',vung:'#view',   // robot chỉ đi ngoài vùng số liệu
     /* CHỈ gửi câu hỏi + phần hướng dẫn của vai đó. Không gửi tên, kho, tồn, doanh thu (gói miễn phí của Google có thể dùng dữ liệu để huấn luyện). */
     ai:{co:()=>!!getCfg().gemini,hoi:async(cau,doan)=>{const c=getCfg();
       const td=doan.map(k=>'### '+k.hoi+'\n'+(k.dap||[]).concat((k.buoc||[]).map((x,i)=>(i+1)+'. '+x),k.luu?['Lưu ý: '+k.luu]:[]).join('\n')).join('\n\n');

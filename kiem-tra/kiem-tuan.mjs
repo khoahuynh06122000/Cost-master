@@ -775,6 +775,8 @@ function kiemTroLy() {
     if (/speechSynthesis/.test(js)) sai.push('video lại mượn giọng của máy: Khoa chốt chỉ một giọng nữ thu sẵn');
     // TÁI PHÁT 23/12/2026: robot đè nút "+" màn đếm kho (máy rộng 360) và nút Excel cuối màn Kiểm kê tuần của bếp
     if (!/G\.classList\.toggle\('lui',v\)/.test(js) || !/addEventListener\('scroll',cuon/.test(js) || !/\.tl\.lui[^{]*\.tl-nut\{transform:translateX\(/.test(css)) sai.push('TÁI PHÁT: robot không nép vào mép khi dưới chân có nút bấm');
+    // Khoa 25/12/2026: robot chỉ đi trong nền trống ngoài vùng số liệu (#view), không đủ chỗ thì nép sát mép phải
+    if (!/vung:'#view'/.test(noi) || !/le\(\)-102-cho0/.test(js) || !/G\.classList\.toggle\('nep',nep\)/.test(js) || !/\.tl\.nep[^{]*\.tl-nut\{transform:translateX\(/.test(css)) sai.push('TÁI PHÁT: robot lại đi vào vùng số liệu');
     if (/setInterval/.test(noi)) sai.push('phần nối vào app có vòng lặp theo giờ');
     try {
       const w = {}; vm.runInNewContext(js, { window: w, document: undefined, console });
