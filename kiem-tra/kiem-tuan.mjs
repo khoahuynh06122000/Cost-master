@@ -622,17 +622,14 @@ function kiemChotBia() {
   if (sai.length) ghi('Lỗi đã biết', 'do', 'TÁI PHÁT: chốt số bia tươi sai cột: ' + sai.join('; '));
 }
 
-/* Hạn khoá nhập kiểm kê (24/12/2026): app và bot nhắc cùng một mốc, mọi đường ghi số tháng đều bị chặn, kho gửi rồi không bị nhắc. */
+/* Nhắc hạn gửi kiểm kê (24/12/2026): chỉ nhắc kho chưa gửi, tới khi gửi xong; app KHÔNG khoá nhập (Khoa 25/12). */
 async function kiemHanKiemKe() {
   const that = globalThis.fetch, cu = [process.env.SUPABASE_SERVICE_ROLE_KEY, process.env.VAPID_PRIVATE_KEY], sai = [];
   try {
     const { createRequire } = await import('module'), rq = createRequire(import.meta.url), f = rq.resolve('../lib/nhac-kiem-ke.js');
     process.env.SUPABASE_SERVICE_ROLE_KEY = 'thu'; delete process.env.VAPID_PRIVATE_KEY; delete rq.cache[f]; delete rq.cache[rq.resolve('../lib/nhac-dc.js')];
-    const { nhacKiemKe, HAN } = rq(f), H = rq('fs').readFileSync(rq.resolve('../index.html'), 'utf8').replace(/\r\n/g, '\n');
-    const app = JSON.parse((/const KK_HAN=(\{.*?\});/.exec(H) || [0, '{}'])[1].replace(/'/g, '"'));
-    if (JSON.stringify(app) !== JSON.stringify(Object.fromEntries(Object.entries(HAN).map(([k, v]) => [k, v.khoa])))) sai.push('mốc khoá của app khác bot nhắc');
-    for (const [ten, m] of [['nạp Excel', 'if(!tuan&&kkChanHan(period))'], ['đếm tay', 'if(kkChanHan(counting.period))return;'], ['sửa phiếu', 'function moSuaPhieuKK(s){\n  if(kkChanHan('],
-      ['thay file', 'function moThayBangFile(s){\n  if(kkChanHan('], ['xoá phiếu', '||kkChanHan(s.period))return false;'], ['màn kiểm kê', 'if(kkTheHan(v,kkPeriod))return;']]) if (!H.includes(m)) sai.push('chưa chặn đường ' + ten);
+    const { nhacKiemKe } = rq(f);
+    if (/kkChanHan|KK_HAN/.test(rq('fs').readFileSync(rq.resolve('../index.html'), 'utf8'))) sai.push('app đang khoá nhập kiểm kê');
     const P = (s, status, ngay) => ({ id: 'KK' + s, plant_code: '1', sloc_code: s, status, created_at: ngay + 'T09:00:00Z', updated_at: ngay + 'T09:00:00Z' });
     const chay = async ngay => { const tin = [];
       globalThis.fetch = async (u, o = {}) => { u = String(u); let d = [];
@@ -644,11 +641,11 @@ async function kiemHanKiemKe() {
     const t = await chay('2026-12-26T01:00:00Z');
     if (t.map(x => x.sloc_code).join() !== 'a,d,e') sai.push('nhắc sai kho: ' + t.map(x => x.sloc_code).join());
     if (t.some(x => x.kind !== 'hankk' || !/28\/12/.test(x.message)) || !/số gửi từ 03\/12/.test((t[2] || {}).message || '')) sai.push('câu nhắc sai');
-    if ((await chay('2026-12-28T01:00:00Z')).length) sai.push('đã khoá mà vẫn nhắc');
+    const q = await chay('2026-12-29T01:00:00Z'); if (q.map(x => x.sloc_code).join() !== 'a,d,e' || q.some(x => /app khoá/.test(x.message))) sai.push('qua 28/12 nhắc sai');
     if ((await chay('2026-12-10T01:00:00Z')).length) sai.push('chưa tới hạn đã nhắc');
   } catch (e) { sai.push('không chạy được: ' + e.message); }
   finally { globalThis.fetch = that; ['SUPABASE_SERVICE_ROLE_KEY', 'VAPID_PRIVATE_KEY'].forEach((k, i) => { if (cu[i] === undefined) delete process.env[k]; else process.env[k] = cu[i]; }); }
-  ghi('Lỗi đã biết', sai.length ? 'do' : 'ok', 'Hạn khoá nhập kiểm kê' + (sai.length ? ' sai' : ''), sai.join(' · '));
+  ghi('Lỗi đã biết', sai.length ? 'do' : 'ok', 'Nhắc hạn gửi kiểm kê' + (sai.length ? ' sai' : ''), sai.join(' · '));
 }
 
 /* Khoa 24/12/2026: lệch sau chốt tồn quá hạn thì CHƯA khoá, vẫn nhắc nguyên câu. Chạy thật lib/nhac-lech.js với máy chủ giả. */
