@@ -4195,7 +4195,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='2512-03';
+const APP_VER='2512-04';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -13904,6 +13904,9 @@ function clTuyenKy(v,b,ds){
   const buoc=[['Giải trình',dem(k=>k.tt!=='cho_gt')+'/'+ds.length+' kho'],['Thẩm định',dem(k=>k.tt==='da_chot')+'/'+ds.length+' kho'],['Điều chuyển Z55',s3===true?'đã post':''],
     ['Chốt số',s4===true?'xong':''],['MB5B sau chốt',s5===true?'xong':''],['Xuất kho Z57',tt[5]===true?'xong':''],['Chốt tồn',s7===true?'xong':'']]
     .map((x,i)=>({t:L(x[0]),sub:x[1]?L(x[1]):'',trang:tt[i]===true?'xong':''}));
+  // Mốc từng bước để xong trọn trong ngày cuối tháng (Khoa 25/12/2026); hạn bộ phận: tran_truoc_cuoi_thang của agent-chenh-lech
+  const [mY,mM]=_clKyKT.split('-').map(Number),mNay=_isoNgay(new Date());
+  buoc.forEach((x,i)=>{const h=_isoNgay(new Date(mY,mM,-[2,2,1,1,1,0,0][i]));if(x.trang!=='xong')x.sub=(x.sub?x.sub+' · ':'')+(mNay>h?L('trễ mốc'):L('xong trước hết'))+' '+h.slice(8)+'/'+h.slice(5,7);});
   const card=el('div','card');card.style.marginTop='14px';const cb=el('div','card-b');card.appendChild(cb);
   cb.appendChild(el('div','section-eyebrow',L('Tiến trình chốt tháng')+' · '+periodVN(_clKyKT)));
   const neo=['','','Điều chuyển theo giải trình (Z55)','Bước 4','Bước 5','Bước 6','Bước 7'];
@@ -15383,7 +15386,8 @@ function xkBaoCao(v){
   const rf=el('button','btn btn-ghost btn-sm','↻ '+L('Tải lại'));rf.type='button';rf.onclick=()=>{_xk.ds=null;_xk.chot=null;renderView();};row.appendChild(rf);
   b.appendChild(row);
   if(!_xk.chot||_xk.chot.ky!==ky){b.appendChild(el('div','list-hint',L('Đang tải…')));
-    sb.from('cl_chot').select('id,plant_code,sloc_code,chot_at,ap_sap_at,chot_ton').eq('period',ky).then(r=>{_xk.chot={ky,ds:r.error?[]:(r.data||[])};if(laTabCT())renderView();});return;}
+    sb.from('cl_chot').select('id,plant_code,sloc_code,chot_at,ap_sap_at,chot_ton').eq('period',ky).then(r=>{_xk.chot={ky,ds:r.error?[]:(r.data||[]),loi:r.error?String(r.error.message||'cl_chot'):''};if(laTabCT())renderView();},e=>{_xk.chot={ky,ds:[],loi:String((e&&e.message)||e)};if(laTabCT())renderView();});return;}
+  if(_xk.chot.loi){b.appendChild(el('div','gt-can no','⚠ '+L('Chưa đọc được bản chốt số nên chưa biết kho nào đã chốt — bấm Tải lại.')));return;}
   const sub={};(submissions||[]).filter(x=>x.period===ky&&!x._choGui).forEach(x=>{const k=x.plant+'|'+x.sloc;if(!sub[k]||x.status==='Đã duyệt')sub[k]=x;});
   const khoSet=new Set(Object.keys(sub));
   (_xk.ds||[]).filter(x=>x.loai==='Z57'&&xkKyCua(x)===ky).forEach(x=>((x.tom_tat||{}).kho||[]).forEach(k=>khoSet.add(k.plant+'|'+k.sloc)));
@@ -15582,7 +15586,7 @@ function ctThe(b,ky,khos){
 async function ctTaiFF(ky){
   try{const r=await sb.from('cl_file_final').select('id,ten_file,bam,kich_thuoc,tao_by,tao_at').eq('period',ky);
     if(r.error)throw r.error;_ct.ff={};(r.data||[]).forEach(x=>_ct.ff[x.id]=x);_ct.ffLoi='';}
-  catch(e){_ct.ff={};_ct.ffLoi=/cl_file_final|42P01|PGRST205|schema cache/i.test(String((e&&e.message)||'')+' '+String((e&&e.code)||''))?L('Máy chủ chưa có bảng file chốt cuối — chạy SQL PHẦN 60.'):'';}
+  catch(e){_ct.ff={};_ct.ffLoi=/cl_file_final|42P01|PGRST205|schema cache/i.test(String((e&&e.message)||'')+' '+String((e&&e.code)||''))?L('Máy chủ chưa có bảng file chốt cuối — chạy SQL PHẦN 60.'):L('Chưa đọc được danh sách file chốt cuối — tải lại app. File đã dựng vẫn còn trên hệ thống.');}
 }
 function ctBam(c){const ct=c.chot_ton||{};
   return nkHash(JSON.stringify({d:(c.dong||[]).map(r=>[r.code,r.xb,r.z,r.tiec,r.cl,r.loai].concat(r.v0?[r.h0]:[],r.ap?[r.ap]:[])),t:(ct.dong||[]).map(x=>[x.code,x.chon,x.sap,x.kk,x.ly||'']),p:(ct.pb||[]).map(g=>g.nhom)}));}
