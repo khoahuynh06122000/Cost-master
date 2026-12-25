@@ -13701,8 +13701,9 @@ async function clTai(id){
     sb.from('cl_chung_tu').select('id,dong_id,ten,loai,kich_thuoc,nop_by,nop_at,nop_uid').eq('kho_id',id),
     sb.from('cl_kho').select(CLK_COT+',so_ban').eq('id',id).maybeSingle()]);
   if(a.error)throw a.error;
+  if(!b||b.error)throw (b&&b.error)||new Error('cl_chung_tu');   // không đọc được chứng từ mà coi như chưa nộp thì sẽ đòi bộ phận nộp lại (25/12/2026)
   if(c&&!c.error&&c.data){const m=clkMap(c.data),i=clKho.findIndex(y=>y.id===id);if(i>=0)clKho[i]=m;else clKho.push(m);}
-  const o={ds:(a.data||[]).map(cldMap),ct:(b&&!b.error&&b.data)||[],soBan:(c&&!c.error&&c.data&&Array.isArray(c.data.so_ban))?c.data.so_ban:[],t:Date.now()};
+  const o={ds:(a.data||[]).map(cldMap),ct:b.data||[],soBan:(c&&!c.error&&c.data&&Array.isArray(c.data.so_ban))?c.data.so_ban:[],t:Date.now()};
   _clCache[id]=o;return o;
 }
 /* Thẻ ở đầu màn Kiểm kê của bộ phận */
@@ -15603,7 +15604,7 @@ async function ctDungFinal(k,c,btn){
   if(!mangOK){errBox('Chưa dựng được',[L('Cần có mạng — kết nối mạng rồi bấm lại.')]);return;}
   if(btn){btn.disabled=true;btn.textContent=L('Đang dựng file…');}
   try{
-    const tk=await _tkAdmin();let o;try{o=await clTai(k.id);}catch(e){o={ds:[]};}
+    const tk=await _tkAdmin();let o;try{o=await clTai(k.id);}catch(e){errBox('Chưa dựng được',[L('Chưa đọc được bảng giải trình của kho này nên chưa dựng file, kẻo sheet Thẩm định bị trống. Bấm lại sau ít phút.')],String((e&&e.message)||e));return;}
     const td=(o.ds||[]).filter(d=>d.laNhom||!d.nhom).map(d=>({code:d.code,nhom:d.nhom,ten:d.ten,dvt:d.dvt,cl:d.cl,gt:d.gt,nhan:d.nhan,ph:d.ph,yc:d.yc,pl:d.pl,by:d.chotBy}));
     const kho={plant:k.plant,sloc:k.sloc,ten:whName(k.plant,k.sloc),dong:c.dong||[],ton:{dong:(c.chot_ton||{}).dong||[],pb:(c.chot_ton||{}).pb||[]},td};
     let r;try{r=await sapAgGoi('/dung-final',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tk},cho:180000,body:JSON.stringify({ky:c.period,kho})});}catch(e){r={st:0,j:{}};}
@@ -15648,10 +15649,11 @@ async function ctGhi(k,c,btn){
     +(tiep?'\n\n'+L('Bản chốt đã ghi lần trước — chỉ làm tiếp phần lệch cần xử lý.'):cu?'\n\n'+L('Bản chốt chờ duyệt đang có sẽ bị thay.'):'')))return;
   if(btn){btn.disabled=true;btn.textContent=L('Đang ghi…');}
   try{
+    let gtDs;try{gtDs=(await clTai(k.id)).ds;}catch(e){throw new Error(L('chưa đọc được giải trình của bộ phận')+': '+String((e&&e.message)||e));}   // đọc trước khi ghi bất cứ gì
     if(cu&&!tiep){const d=await dbDel('closing_stock',{id:cu.id});if(!d.ok||d.count===0)return;closings=closings.filter(x=>x.id!==cu.id);}
     const items={};Object.entries(ct.sap||{}).forEach(([m,v])=>{if(Math.abs(v)>5e-4)items[m]=v;});
-    const gt={};try{const o=await clTai(k.id);const nhom={};o.ds.forEach(d=>{if(d.laNhom)nhom[d.nhom]=d;});
-      o.ds.forEach(d=>{if(d.code&&!d.laNhom){const g=(d.nhom&&nhom[d.nhom]&&nhom[d.nhom].gt)||d.gt;if(g)gt[d.code]=g;}});}catch(e){}
+    const gt={},nhom={};gtDs.forEach(d=>{if(d.laNhom)nhom[d.nhom]=d;});
+    gtDs.forEach(d=>{if(d.code&&!d.laNhom){const g=(d.nhom&&nhom[d.nhom]&&nhom[d.nhom].gt)||d.gt;if(g)gt[d.code]=g;}});
     const explain={},xll=[],han=ctHan(ky),hanVN=han.slice(8)+'/'+han.slice(5,7)+'/'+han.slice(0,4);
     (ct.pb||[]).forEach(g=>g.mem.forEach(y=>{explain[y.code]='Phân bổ trong '+g.nhom+': cả họ khớp (SAP '+fmtSL(g.sap)+' = kiểm kê '+fmtSL(g.kk)+' '+g.dvt+'), BP đếm '+fmtSL(y.kk)+' '+(y.dvt||'')+' → chốt theo tồn SAP '+fmtSL(y.sap)+'. Không phải lệch cần xử lý.';}));
     const ctMa=y=>y.ten+' ('+y.code+') SAP '+fmtSL(y.sap)+' / KK '+fmtSL(y.kk)+' '+(y.dvt||'');
