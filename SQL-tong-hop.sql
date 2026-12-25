@@ -983,3 +983,55 @@ notify pgrst, 'reload schema';
 -- KIỂM: phải ra 3 dòng, và dòng sau ra 0 (không ai ngoài service role có quyền)
 select column_name from information_schema.columns where table_name = 'user_pin' and column_name in ('xin_luc','cho_den','cho_by');
 select count(*) as quyen_thua from information_schema.role_table_grants where table_name = 'user_pin' and grantee in ('anon','authenticated');
+
+-- ================== PHẦN 66 — KHỚP SỐ SAP ↔ APP TRONG MÀN CHÊNH LỆCH (25/12/2026) ==================
+-- cl_dong.khop: vì sao tồn SAP khác app + phần lệch chưa xử của từng dòng · cl_kho.khop: bảng SAP ↔ app mọi mã của kho.
+-- Agent ghi, kế toán đọc / chọn cách xử; bộ phận không sửa được (thêm khop vào hai hàm chặn, các cột khác giữ nguyên). Chạy lại an toàn.
+alter table public.cl_dong add column if not exists khop jsonb;
+alter table public.cl_kho add column if not exists khop jsonb;
+
+create or replace function public.cl_kho_rao() returns trigger
+language plpgsql as $fn$
+begin
+  new.updated_at := now();
+  if auth.uid() is null or coalesce(auth.role(), '') = 'service_role' or public.is_privileged() or public.can_ktdl(old.plant_code) then return new; end if;
+  if (new.id, new.period, new.plant_code, new.sloc_code, new.han, new.so_dong, new.so_ban, new.nguon, new.day_by, new.day_at, new.khop)
+     is distinct from (old.id, old.period, old.plant_code, old.sloc_code, old.han, old.so_dong, old.so_ban, old.nguon, old.day_by, old.day_at, old.khop) then
+    raise exception 'CL_CHI_KT: bộ phận chỉ gửi được giải trình' using errcode = '42501';
+  end if;
+  if new.trang_thai is distinct from old.trang_thai and not (old.trang_thai = 'cho_gt' and new.trang_thai = 'da_gui') then
+    raise exception 'CL_TRANG_THAI' using errcode = '42501';
+  end if;
+  return new;
+end $fn$;
+
+create or replace function public.cl_dong_rao() returns trigger
+language plpgsql as $fn$
+declare tt text;
+begin
+  new.updated_at := now();
+  if auth.uid() is null or coalesce(auth.role(), '') = 'service_role' or public.is_privileged() or public.can_ktdl(old.plant_code) then return new; end if;
+  if (new.id, new.kho_id, new.period, new.plant_code, new.sloc_code, new.khoa, new.thu_tu, new.la_nhom, new.nhom, new.code, new.ten_hang, new.dvt,
+      new.ton_dau, new.nhap, new.dieu_chuyen, new.hang_0d, new.xuat_ban, new.ton_so, new.kiem_ke, new.chenh_lech, new.ghi_chu_kt,
+      new.de_xuat, new.nhan, new.phan_hoi, new.yeu_cau, new.y_kien, new.chot_by, new.chot_at, new.phan_loai, new.dc, new.khop)
+     is distinct from
+     (old.id, old.kho_id, old.period, old.plant_code, old.sloc_code, old.khoa, old.thu_tu, old.la_nhom, old.nhom, old.code, old.ten_hang, old.dvt,
+      old.ton_dau, old.nhap, old.dieu_chuyen, old.hang_0d, old.xuat_ban, old.ton_so, old.kiem_ke, old.chenh_lech, old.ghi_chu_kt,
+      old.de_xuat, old.nhan, old.phan_hoi, old.yeu_cau, old.y_kien, old.chot_by, old.chot_at, old.phan_loai, old.dc, old.khop) then
+    raise exception 'CL_CHI_KT: bộ phận chỉ ghi được giải trình' using errcode = '42501';
+  end if;
+  select trang_thai into tt from public.cl_kho where id = old.kho_id;
+  if (new.giai_trinh, new.gt_by, new.gt_at) is distinct from (old.giai_trinh, old.gt_by, old.gt_at) and coalesce(tt, '') <> 'cho_gt' then
+    raise exception 'CL_DA_GUI: bảng đã gửi kế toán' using errcode = '42501';
+  end if;
+  if (new.bp_bo_sung, new.bs_by, new.bs_at, new.ct_trang_thai) is distinct from (old.bp_bo_sung, old.bs_by, old.bs_at, old.ct_trang_thai)
+     and not (coalesce(old.nhan, '') in ('Chấp nhận khi có chứng từ', 'Trả BP – giải trình lại') and coalesce(new.ct_trang_thai, '') in ('', 'cho', 'da_gui')) then
+    raise exception 'CL_BO_SUNG: dòng này không cần bổ sung' using errcode = '42501';
+  end if;
+  return new;
+end $fn$;
+
+notify pgrst, 'reload schema';
+-- KIỂM: phải ra so_cot = 2, so_ham = 2
+select (select count(*) from information_schema.columns where table_schema = 'public' and table_name in ('cl_dong', 'cl_kho') and column_name = 'khop') as so_cot,
+       (select count(*) from pg_proc where proname in ('cl_dong_rao', 'cl_kho_rao') and prosrc like '%new.khop%') as so_ham;

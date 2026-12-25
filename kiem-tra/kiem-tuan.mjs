@@ -376,6 +376,31 @@ function kiemNhanGiaiTrinh() {
 
 /* Bộ xét giải trình tức thì (clXet, 22/12/2026) chạy thật trên các ca mẫu — đổi luật là phải đổi có chủ ý ở đây.
    Đã so khớp 13.384 ca với agent de_xuat.py trước khi thay. */
+/* Phần lệch chưa xử (cột khop, 25/12/2026): không bắt bộ phận giải trình, không lọt vào xuất bán, phiếu đã trừ riêng không dùng làm bằng chứng lần nữa */
+function kiemPhanTreo() {
+  const src = HTML.replace(/\r\n/g, '\n'), sai = [];
+  const lay = a => { const i = src.indexOf('\n' + a); if (i < 0) throw new Error('không thấy ' + a); return src.slice(i + 1).match(/^[\s\S]*?\n(?=(?:async )?(?:function|const|let|var|\/\*))/)[0]; };
+  try {
+    const X = vm.createContext({});
+    vm.runInContext(['function _kdau(', 'function xKd(', 'function xBiaTuoi(', 'const _rd=', 'const CS_0D=', 'function csPhan(', 'function csL0(', 'function csTinhDong(', 'function csTinh(', 'function csZBu(', 'function csApSap(', 'function _skTach(', 'function clChiTreo(', 'function clCanGT('].map(lay).join('\n')
+      + ';globalThis.F={csTinh,csApSap,_skTach,clChiTreo,clCanGT};', X);
+    const F = X.F, k = { plant: '1', sloc: '2' }, g = (a, b) => Math.abs((a || 0) - b) < 1e-6, P = (t, ok) => { if (!ok) sai.push(t); };
+    // tồn SAP 100, bán 40 → sổ 60; kiểm kê 20 → thiếu 40, trong đó 30 là lệch kỳ trước chưa xử
+    const d = (cl, treo, ct, o) => Object.assign({ code: '1', ten: 'X', dvt: 'CAI', nhom: '', laNhom: false, td: 100, nhap: 0, dc: 0, h0: 0, xb: 40, kk: 60 + cl, nhan: 'Chấp nhận', pl: 'khac', kp: { treo, ct, muc: [] } }, F._skTach({ chenh_lech: cl, khop: { treo, ct } }), o || {});
+    const a = d(-40, -30, { cu: -30 }), b = d(-30, -30, { cu: -30 }, { nhan: '' });
+    P('tách số phải giải trình', g(a.cl, -10) && g(a.clT, -40)); P('dòng chỉ là lệch cũ vẫn bắt giải trình', F.clChiTreo(b) && F.clCanGT([a, b]).length === 1);
+    const r = F.csTinh(k, [a])[0]; P('phần treo lọt vào xuất bán', g(r.xb, 50) && g(r.cl, -30) && g(r.tr, -30) && /treo/.test(r.loai));
+    P('dòng chỉ là lệch cũ bị sửa số', (x => x.loai === 'treo' && g(x.xb, 40) && g(x.cl, -30))(F.csTinh(k, [b])[0]));
+    const xu = F.csTinh(k, [d(-40, -30, { cu: -30 }, { kp: { ct: { cu: -30 }, xu: true } })])[0]; P('chọn xử luôn mà không vào xuất bán', g(xu.xb, 80) && g(xu.cl, 0) && !xu.tr);
+    const cho = F.csTinh(k, [d(-40, -30, { cho: -30 }, { kp: { ct: { cho: -30 }, xu: true } })])[0]; P('phiếu chờ lên SAP lọt vào xuất bán', g(cho.xb, 50) && g(cho.tr, -30));
+    const ap = dc => F.csApSap({ plant_code: '1', sloc_code: '2', dong: [r] }, { 1: { dau: 100, nhap: 0, cuoi: 100 + dc } }, true)[0];
+    P('SAP ghi xong phần cũ mà vẫn treo hoặc đổi xuất bán', (x => g(x.xb, 50) && g(x.cl, 0) && !x.tr && !/treo/.test(x.loai))(ap(-30))); P('SAP không đổi mà số đổi', (x => g(x.xb, 50) && g(x.cl, -30) && x.loai === r.loai)(ap(0)));
+    P('SAP ghi một phần thì treo không bớt đúng', g(ap(-12).tr, -18));
+  } catch (e) { sai.push(e.message); }
+  const i = src.indexOf('\nfunction clXet('), cx = i < 0 ? '' : src.slice(i, i + 1500);
+  if (!cx.includes('bc.req.filter(r=>!da.has(r.id))') || !src.includes('bc.da&&bc.da.length')) sai.push('phiếu đã trừ riêng lại được dùng làm bằng chứng (chuyển hai lần)');
+  return ghi('Số liệu', sai.length ? 'do' : 'ok', sai.length ? 'Phần lệch chưa xử: ' + sai.join('; ') : 'Phần lệch chưa xử tách đúng khỏi giải trình và xuất bán');
+}
 function kiemXetGiaiTrinh() {
   const src = HTML.replace(/\r\n/g, '\n'), tu = src.indexOf('/* ===== XÉT GIẢI TRÌNH TỨC THÌ'), den = src.indexOf('/* ===== HẾT XÉT GIẢI TRÌNH');
   const lay = a => { const i = src.indexOf('\n' + a); if (i < 0) throw new Error('không thấy ' + a); const m = src.slice(i + 1).match(/^[\s\S]*?\n(?=(?:async )?(?:function|const|let|var|\/\*))/); return m[0]; };
@@ -837,7 +862,7 @@ function kiemTroLy() {
 // ------------------------------------------------------------------ chạy
 const NHAN = { ok: '✅', vang: '🟡', do: '🔴' };
 // Mỗi hạng mục chạy riêng: một hạng mục hỏng không được làm mất kết quả các hạng mục khác.
-const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Lỗi đã biết', kiemHanKiemKe], ['Lỗi đã biết', kiemMotDuong], ['Lỗi đã biết', kiemChotBia], ['Lỗi đã biết', kiemChotThang], ['Lỗi đã biết', kiemLechQuaHan], ['Lỗi đã biết', kiemDaXuLy], ['Trợ lý', kiemTroLy], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
+const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Số liệu', kiemPhanTreo], ['Lỗi đã biết', kiemHanKiemKe], ['Lỗi đã biết', kiemMotDuong], ['Lỗi đã biết', kiemChotBia], ['Lỗi đã biết', kiemChotThang], ['Lỗi đã biết', kiemLechQuaHan], ['Lỗi đã biết', kiemDaXuLy], ['Trợ lý', kiemTroLy], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
   .concat(OFFLINE ? [] : [['Máy chủ', kiemMayChu], ['CSDL', kiemCsdl], ['Số liệu', kiemSoLieu]]);
 for (const [ten, f] of VIEC) {
   try { await f(); }
