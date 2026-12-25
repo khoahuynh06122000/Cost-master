@@ -734,6 +734,8 @@ function kiemChotThang() {
   } catch (e) { sai.push('không chạy được: ' + e.message); }
   // 8. Mỗi nút làm đổi số SAP / bản chốt phải đọc MỚI lịch sử post trước, đọc không được thì dừng
   const than = a => { const i = src.indexOf('\n' + a); return i < 0 ? '' : src.slice(i, src.indexOf('\n}\n', i)); };
+  // TÁI PHÁT 25/12/2026: kế toán trả bảng khi hạn cũ đã qua thì bộ phận vừa nhận đã bị báo quá hạn
+  can(/hanMoi/.test(than('async function clDoiTT(')), 'TÁI PHÁT: trả bảng mà không nới hạn đã qua');
   // TÁI PHÁT 25/12/2026: phiếu lập trước 7h sáng bị lùi một ngày khi vào file Z55 (cắt chữ giờ UTC)
   can(!/createdAt\|\|''\)\.slice\(0,10\)/.test(than('function clXet(')), 'TÁI PHÁT: ngày Z55 lấy theo giờ UTC');
   // TÁI PHÁT 25/12/2026: gỡ dòng lệch cũ hoặc lưu dấu chốt tồn không được mà app vẫn báo xong

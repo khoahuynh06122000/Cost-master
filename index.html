@@ -15863,11 +15863,12 @@ async function clDoiTT(k,tt,btn){
   if(tt==='cho_gt'&&!confirm(L('Trả bảng giải trình về cho bộ phận sửa tiếp?')))return;
   if(tt==='dang_td'&&!confirm(L('Mở lại thẩm định kho này? Bảng quay về trạng thái đang thẩm định, agent xuất kho sẽ không lấy kho này cho tới khi chốt lại.')))return;
   if(btn)btn.disabled=true;
-  let res;try{res=await sb.from('cl_kho').update({trang_thai:tt}).match({id:k.id,trang_thai:k.tt}).select(CLK_COT);}catch(e){res={error:e};}finally{if(btn)btn.disabled=false;}
+  const mai=_isoNgay(new Date(Date.now()+864e5)),hanMoi=tt==='cho_gt'&&(!k.han||k.han<mai)?mai:'';   // hạn cũ đã qua thì cho hết ngày mai, kẻo bộ phận vừa nhận lại đã báo quá hạn
+  let res;try{res=await sb.from('cl_kho').update(Object.assign({trang_thai:tt},hanMoi?{han:hanMoi}:{})).match({id:k.id,trang_thai:k.tt}).select(CLK_COT);}catch(e){res={error:e};}finally{if(btn)btn.disabled=false;}
   if(res.error||!(res.data||[]).length){errBox('Chưa lưu được',[res.error?L('Hệ thống chưa nhận. Thử lại sau ít phút.'):L('Trạng thái bảng vừa đổi ở máy khác — tải lại app để xem trạng thái mới.')],String((res.error&&res.error.message)||''));return;}
   const i=clKho.findIndex(x=>x.id===k.id);if(i>=0)clKho[i]=clkMap(res.data[0]);
   if(tt==='cho_gt')clTraBo(k.id);
-  if(tt==='cho_gt'&&!clThu(k)){try{notifyWh(k.plant,k.sloc,'Kế toán '+session.name+' trả lại bảng giải trình chênh lệch kỳ '+periodVN(k.period)+' để bộ phận sửa tiếp','clgt','Giải trình chênh lệch',session.name);}catch(e){}}
+  if(tt==='cho_gt'&&!clThu(k)){try{notifyWh(k.plant,k.sloc,'Kế toán '+session.name+' trả lại bảng giải trình chênh lệch kỳ '+periodVN(k.period)+' để bộ phận sửa tiếp'+((hanMoi||k.han)?', hạn hết ngày '+clHanVN(hanMoi||k.han):''),'clgt','Giải trình chênh lệch',session.name);}catch(e){}}
   log('Đổi trạng thái giải trình chênh lệch',whName(k.plant,k.sloc)+' · kỳ '+periodVN(k.period)+' · '+tt);
   toast(L('Đã lưu'));renderView();
 }
