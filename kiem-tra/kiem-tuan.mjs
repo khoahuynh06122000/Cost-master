@@ -673,6 +673,22 @@ async function kiemLechQuaHan() {
   if (sai.length) ghi('Lỗi đã biết', 'do', 'Lệch quá hạn: ' + sai.join('; '));
 }
 
+/* Khoa 25/12/2026: xử lý được phần nào thì chỉ trừ phần đó, phần còn lại vẫn hiện là còn lệch. App và lời nhắc phải đọc cùng một kiểu ghi. */
+async function kiemDaXuLy() {
+  const src = HTML.replace(/\r\n/g, '\n'), sai = [], lay = a => { const i = src.indexOf('\n' + a); if (i < 0) throw new Error('không thấy ' + a); return src.slice(i + 1).match(/^[\s\S]*?\n(?=(?:async )?(?:function|const|let|var|\/\*))/)[0]; };
+  try {
+    const X = vm.createContext({}); vm.runInContext(['const XLL_DXL=', 'function xllTach(', 'const xllGT='].map(lay).join('\n') + ';globalThis.F={xllTach,xllGT};', X);
+    const t = X.F.xllTach('✔ Đã xử lý 20 CHA · SAP 1\n✔ Đã xử lý 30.5 CHA · SAP 2\nchờ kho', 60);
+    if (t.da !== 50.5 || t.con !== 9.5 || t.kl !== 'chờ kho' || t.xl.length !== 2) sai.push('tính sai phần còn lệch (' + JSON.stringify(t) + ')');
+    if (X.F.xllTach('✔ Đã xử lý 3 HOP · SAP 1', -3).con !== 0) sai.push('kho dư đã xử lý hết mà vẫn báo còn lệch');
+    if (X.F.xllGT({ lech: 60, giaTri: 600, daXL: 50, con: 10 }) !== 100) sai.push('tiền phần còn lệch sai');
+    if (!/kt_ket_luan:r\.xl\.concat\(txt/.test(lay('async function xllKetLuan('))) sai.push('kế toán ghi kết luận sẽ đè mất phần đã xử lý');
+    const lib = fs.readFileSync(new URL('../lib/nhac-lech.js', import.meta.url), 'utf8'), m = lib.match(/function tienCon\(r\) \{[\s\S]*?\n\}/);
+    if (!m || vm.runInNewContext('(' + m[0] + ')')({ lech: 60, gia_tri: 600, kt_ket_luan: '✔ Đã xử lý 20 CHA · a\n✔ Đã xử lý 30 CHA · b' }) !== 100) sai.push('lời nhắc 17h không trừ phần đã xử lý');
+  } catch (e) { sai.push('không chạy được: ' + e.message); }
+  if (sai.length) ghi('Lỗi đã biết', 'do', 'Kế toán đã xử lý: ' + sai.join('; '));
+}
+
 /* TÁI PHÁT 24/12/2026: chuỗi chốt tháng Bước 3 → 7 không được đưa số cũ / số trùng vào SAP. Chạy thật phần tính + soát cổng chặn ở từng nút. */
 function kiemChotThang() {
   const src = HTML.replace(/\r\n/g, '\n'), sai = [], can = (d, c) => { if (!d) sai.push(c); };
@@ -810,7 +826,7 @@ function kiemTroLy() {
 // ------------------------------------------------------------------ chạy
 const NHAN = { ok: '✅', vang: '🟡', do: '🔴' };
 // Mỗi hạng mục chạy riêng: một hạng mục hỏng không được làm mất kết quả các hạng mục khác.
-const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Lỗi đã biết', kiemHanKiemKe], ['Lỗi đã biết', kiemMotDuong], ['Lỗi đã biết', kiemChotBia], ['Lỗi đã biết', kiemChotThang], ['Lỗi đã biết', kiemLechQuaHan], ['Trợ lý', kiemTroLy], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
+const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Lỗi đã biết', kiemHanKiemKe], ['Lỗi đã biết', kiemMotDuong], ['Lỗi đã biết', kiemChotBia], ['Lỗi đã biết', kiemChotThang], ['Lỗi đã biết', kiemLechQuaHan], ['Lỗi đã biết', kiemDaXuLy], ['Trợ lý', kiemTroLy], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
   .concat(OFFLINE ? [] : [['Máy chủ', kiemMayChu], ['CSDL', kiemCsdl], ['Số liệu', kiemSoLieu]]);
 for (const [ten, f] of VIEC) {
   try { await f(); }

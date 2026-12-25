@@ -1938,6 +1938,7 @@
   .xll-so{font-size:13px;font-weight:800;color:var(--red)}
   .xll-l{font-size:12.5px;display:flex;gap:6px;flex-wrap:wrap}.xll-l .xll-n{color:var(--muted);font-weight:700}
   .xll-l.kl span:last-child{font-weight:700}
+  .xll-con{align-self:flex-start;font-size:13px;font-weight:800;padding:4px 10px;border-radius:8px;background:var(--t-amber);color:var(--accent-ink)}.xll-con.het{background:var(--green-bg);color:var(--green)}
   .xll-f{display:flex;flex-direction:column;gap:6px;margin-top:4px}
   .xll-f textarea{width:100%;font-size:16px;min-height:56px;resize:vertical}
   .xll-f .btn{align-self:flex-start}
@@ -4186,7 +4187,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='2512-01';
+const APP_VER='2512-02';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -12849,9 +12850,17 @@ function moSuaPhieuKK(s){
 let xuLyLech=[],xllOK=true;
 const XLL_TT={cho_bp:['Chờ bộ phận xử lý','red'],bp_de_xuat:['BP đã ghi phương án — chờ kế toán','amber'],da_chot:['Kế toán đã chốt phương án','ok'],
   den_hang:['Đền hàng','red'],kt_xu_ly:['Kế toán xử lý','ok'],xong:['Đã xong','ok']};
-function xllMap(r){return {id:r.id,plant:r.plant_code,sloc:r.sloc_code,period:r.period,code:r.code,ten:r.ten_hang||r.code,dvt:r.dvt||'',
+/* Phần kế toán đã xử lý trên SAP: mỗi lần một dòng ở đầu kt_ket_luan, dạng "✔ Đã xử lý 140 CHA · xuất chi phí · SAP 4901353757". Cộng lại ra số đã xử lý, còn lại mới là lệch cần làm tiếp (Khoa 25/12/2026). */
+const XLL_DXL=/^✔ Đã xử lý ([0-9]+(?:[.][0-9]+)?) /;
+function xllTach(kl,lech){
+  const xl=[],kh=[];let da=0;
+  String(kl||'').split('\n').forEach(d=>{const m=XLL_DXL.exec(d);if(m){xl.push(d);da+=Number(m[1]);}else if(d.trim())kh.push(d);});
+  da=Math.round(da*1000)/1000;
+  return {xl,kl:kh.join('\n'),da,con:Math.round((Math.abs(Number(lech)||0)-da)*1000)/1000};
+}
+function xllMap(r){const z=xllTach(r.kt_ket_luan,r.lech);return {xl:z.xl,daXL:z.da,con:z.con,id:r.id,plant:r.plant_code,sloc:r.sloc_code,period:r.period,code:r.code,ten:r.ten_hang||r.code,dvt:r.dvt||'',
   soChot:r.so_chot,soBp:r.so_bp,lech:Number(r.lech)||0,giaTri:r.gia_tri,lyDo:r.ly_do_kt||'',giaiTrinh:r.giai_trinh_bp||'',han:r.han||'',
-  tt:r.trang_thai||'cho_bp',pa:r.bp_phuong_an||'',paBy:r.bp_by||'',paAt:r.bp_at?fmt(r.bp_at):'',kl:r.kt_ket_luan||'',klBy:r.kt_by||'',
+  tt:r.trang_thai||'cho_bp',pa:r.bp_phuong_an||'',paBy:r.bp_by||'',paAt:r.bp_at?fmt(r.bp_at):'',kl:z.kl,klBy:r.kt_by||'',
   klAt:r.kt_at?fmt(r.kt_at):'',nhac:r.nhac_lan||0};}
 function xllCuaKho(p,s){return xuLyLech.filter(r=>r.plant===p&&r.sloc===s);}
 function xllHanVN(h){return h?h.slice(8,10)+'/'+h.slice(5,7)+'/'+h.slice(0,4):'';}
@@ -12893,7 +12902,7 @@ async function xllGuiPA(r,txt,btn,cb){
 async function xllKetLuan(r,tt,txt,btn,cb){
   txt=String(txt||'').trim();
   if(tt==='den_hang'&&!confirm(L('Chuyển dòng này sang ĐỀN HÀNG?')+'\n'+r.ten+' ('+r.code+')'))return;
-  const ok=await xllGhi(r,{trang_thai:tt,kt_ket_luan:txt||null,kt_by:session.name,kt_at:new Date().toISOString()},btn,moi=>{
+  const ok=await xllGhi(r,{trang_thai:tt,kt_ket_luan:r.xl.concat(txt||[]).join('\n')||null,kt_by:session.name,kt_at:new Date().toISOString()},btn,moi=>{
     try{notifyWh(r.plant,r.sloc,'Kế toán '+session.name+' kết luận lệch '+r.ten+' ('+r.code+') kỳ '+periodVN(r.period)+': '+XLL_TT[tt][0]+(txt?' — '+txt:''),'lechcl','Kết luận xử lý lệch',session.name);}catch(e){}
     log('Kết luận xử lý lệch',whName(r.plant,r.sloc)+' · '+r.code+' · '+XLL_TT[tt][0]+(txt?' · '+txt:''));
   });
@@ -12915,7 +12924,14 @@ function xllDong(r,ve){
   dong('Giải trình của BP',r.giaiTrinh);
   dong('Phương án BP',r.pa?(r.pa+(r.paBy?' — '+r.paBy+' '+r.paAt:'')):'');
   const klTxt=r.kl||(r.tt!=='cho_bp'&&r.tt!=='bp_de_xuat'?XLL_TT[r.tt][0]:'');
-  dong('Kết luận KT',klTxt?klTxt+(r.klBy?' — '+r.klBy+' '+r.klAt:''):'','kl');
+  if(r.xl.length){
+    r.xl.forEach(x=>dong('Kế toán đã xử lý',x.replace('✔ Đã xử lý ',''),'kl'));
+    const c=el('div','xll-con'+(r.con>0?'':' het'));
+    c.textContent=r.con>0?L('Còn lệch')+' '+fmtSL(r.con)+' '+r.dvt+' ('+L('đã xử lý')+' '+fmtSL(r.daXL)+' / '+fmtSL(Math.abs(r.lech))+')':r.con<0?L('Đã xử lý quá số lệch, kế toán xem lại')+': '+fmtSL(r.daXL)+' / '+fmtSL(Math.abs(r.lech)):L('Hết lệch');
+    if(r.lech>0&&r.con>=0)c.textContent+=' · '+L('tồn SAP sau xử lý')+' '+fmtSL((Number(r.soChot)||0)-r.daXL)+' '+r.dvt;
+    d.appendChild(c);
+  }
+  dong('Kết luận KT',klTxt&&!(r.xl.length&&!r.kl)?klTxt+(r.klBy?' — '+r.klBy+' '+r.klAt:''):'','kl');
   if(xllBPSua(r)){
     const f=el('div','xll-f');
     const ta=el('textarea','input');ta.rows=2;ta.placeholder=L('Đề xuất / chốt phương án xử lý (VD: bổ sung phiếu nhập, điều chuyển, đền hàng…)');ta.value=r.pa||'';
@@ -12981,20 +12997,22 @@ function xllVaoKho(){const co=r=>r.tt==='cho_bp'&&xllLaBP(r);if(opCtx&&xuLyLech.
 const XLL_LOC=[['bp','Chờ bộ phận','var(--t-red)','var(--red)',r=>r.tt==='cho_bp'],
   ['kt','BP đã ghi phương án — chờ kế toán','var(--t-amber)','var(--accent-ink)',r=>r.tt==='bp_de_xuat'],
   ['den','Đền hàng','var(--t-red)','var(--red)',r=>r.tt==='den_hang'],
-  ['kl','Đã kết luận','var(--green-bg)','var(--green)',r=>['da_chot','kt_xu_ly','xong'].includes(r.tt)]];
+  ['kl','Đã kết luận','var(--green-bg)','var(--green)',r=>['da_chot','kt_xu_ly','xong'].includes(r.tt)&&!(r.tt==='xong'&&r.daXL)],
+  ['xl','Kế toán đã xử lý','var(--green-bg)','var(--green)',r=>r.daXL>0]];
+const xllGT=(r,xl)=>{const a=Math.abs(r.lech);return a?Math.abs(Number(r.giaTri)||0)*(xl?r.daXL:Math.max(0,r.con))/a:0;};   // tiền của phần còn lệch, hoặc của phần đã xử lý
 let _xllLoc=null,_xllNha=null,_xllQ='';
 function xllTongQuan(v){
   if(!xllOK){v.appendChild(el('div','card','<div class="card-b"><div class="list-hint">'+L('Chưa bật bảng xử lý lệch trên máy chủ.')+'</div></div>'));return;}
   const ds=xuLyLech.filter(xllLaKT);
   if(!ds.length){v.appendChild(el('div','card','<div class="card-b"><div class="list-hint">'+L('Không có dòng lệch nào cần xử lý.')+'</div></div>'));return;}
-  if(!_xllLoc){const f=['kt','bp','den','kl'].find(m=>ds.some(XLL_LOC.find(x=>x[0]===m)[4]));_xllLoc=f||'bp';}   // mở ra ở ô kế toán cần làm trước
+  if(!_xllLoc){const f=['kt','bp','den','kl','xl'].find(m=>ds.some(XLL_LOC.find(x=>x[0]===m)[4]));_xllLoc=f||'bp';}   // mở ra ở ô kế toán cần làm trước
   const cur=XLL_LOC.find(x=>x[0]===_xllLoc);
   const st=el('div','stats');
   XLL_LOC.forEach(([m,l,bg,cl,f])=>{const b=el('button','stat'+(m===_xllLoc?' on':''));b.type='button';b.setAttribute('aria-pressed',m===_xllLoc);
     b.innerHTML=`<div class="ic" style="background:${bg};color:${cl}">#</div><div><div class="n tnum">${ds.filter(f).length}</div><div class="l">${escHtml(L(l))}</div></div>`;
     b.onclick=()=>{_xllLoc=m;if(_xllNha&&!ds.some(r=>f(r)&&r.plant+'|'+r.sloc===_xllNha))_xllNha=null;renderView();};st.appendChild(b);});
   v.appendChild(st);
-  const kho={};ds.filter(cur[4]).forEach(r=>{const k=r.plant+'|'+r.sloc;(kho[k]=kho[k]||{k,n:0,gt:0});kho[k].n++;kho[k].gt+=Math.abs(Number(r.giaTri)||0);});
+  const kho={};ds.filter(cur[4]).forEach(r=>{const k=r.plant+'|'+r.sloc;(kho[k]=kho[k]||{k,n:0,gt:0});kho[k].n++;kho[k].gt+=xllGT(r,cur[0]==='xl');});
   const ks=Object.values(kho).sort((a,b)=>b.n-a.n||b.gt-a.gt);
   if(!ks.length){v.appendChild(el('div','card','<div class="card-b"><div class="list-hint">'+escHtml(L('Không có dòng nào ở ô')+' "'+L(cur[1])+'"')+'</div></div>'));return;}
   if(ks.length===1)_xllNha=ks[0].k;
