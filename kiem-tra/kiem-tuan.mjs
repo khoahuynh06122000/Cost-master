@@ -413,6 +413,9 @@ function kiemPhanTreo() {
     const ho = F.ctTinh({ dong: [tc, Object.assign({}, tc, { code: '2', cl: 0, tr: 0, loai: 'khop' })] }, { 1: { cuoi: 60 }, 2: { cuoi: 5 } }, { kk: { 1: 20, 2: 5 }, nhom: { 1: ['Ly', 1, 'CAI'], 2: ['Ly', 1, 'CAI'] } }).ds[0] || {};
     P('họ hàng không tách phần lệch cũ', ho.chon === 'bp' && g(ho.lech, 40) && g(ho.treo, 30));
   } catch (e) { sai.push(e.message); }
+  /* TÁI PHÁT 26/12/2026 (2612-03): chuông 17h đòi giải trình cả dòng chỉ là lệch cũ */
+  const N = createRequire(import.meta.url)('../lib/nhac-giai-trinh.js').chiTreo;
+  if (!N || !N({ chenh_lech: -30, khop: { treo: -30 } }) || N({ chenh_lech: -40, khop: { treo: -30 } }) || N({ chenh_lech: -40 }) || N({ chenh_lech: 0, khop: { treo: 0 } })) sai.push('chuông nhắc giải trình đòi cả dòng chỉ là lệch cũ');
   const i = src.indexOf('\nfunction clXet('), cx = i < 0 ? '' : src.slice(i, i + 1500);
   if (!cx.includes('bc.req.filter(r=>!da.has(r.id))') || !src.includes('bc.da&&bc.da.length')) sai.push('phiếu đã trừ riêng lại được dùng làm bằng chứng (chuyển hai lần)');
   return ghi('Số liệu', sai.length ? 'do' : 'ok', sai.length ? 'Phần lệch chưa xử: ' + sai.join('; ') : 'Phần lệch chưa xử tách đúng khỏi giải trình và xuất bán');
