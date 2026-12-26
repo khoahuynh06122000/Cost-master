@@ -79,7 +79,7 @@ function kiemRaoApi() {
     ['api/nhac-dc.js', ['dungCron(req)']],
     ['api/nhan-su.js', ['timingSafeEqual', "baoBat('nhan-su'"]],
     ['api/nhap-kho-sap.js', ['timingSafeEqual', "baoBat('nhap-kho-sap'"]],
-    ['api/mo-ky-kiem-ke.js', ['timingSafeEqual', "baoBat('mo-ky-kiem-ke'", 'phienMoPin(']],
+    ['api/mo-ky-kiem-ke.js', ['timingSafeEqual', "baoBat('mo-ky-kiem-ke'", 'phienMoPin(', 'baoTongKet(appUrl, ky)']],
     ['lib/pin-ma.js', ['pin_ma_bat_buoc']],
     ['lib/web-push.js', ['laDiaChiPush(s.endpoint)']],
   ];

@@ -75,20 +75,40 @@ async function laAdmin(token) {
   } catch (e) { return null; }
 }
 
-async function baoKho(appUrl, plant, sloc, ten, ky) {
-  const [y, m] = ky.split('-');
-  const msg = 'Đã mở kỳ kiểm kê tháng ' + m + '/' + y + ' cho kho ' + ten + '. Vào app → tab Kiểm kê → chọn kho → "Kiểm đếm trực tiếp" để đếm.';
+// Một tin: ghi chuông + đẩy về máy. noiNhan = điều kiện lọc push_subs.
+async function guiTin(appUrl, tin, title, noiNhan) {
   try {
     await supa('notifications', { method: 'POST', headers: { Prefer: 'return=minimal' },
-      body: JSON.stringify({ id: 'NTK' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), plant_code: plant, sloc_code: sloc,
-        message: msg, kind: 'countlist', created_by: NGUOI, read_flag: false }) });
-  } catch (e) { console.warn('Ghi thông báo lỗi', plant, sloc, e.message); }
+      body: JSON.stringify(Object.assign({ id: 'NTK' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created_by: NGUOI, read_flag: false }, tin)) });
+  } catch (e) { console.warn('Ghi thông báo lỗi', tin.plant_code, tin.sloc_code, e.message); }
   try {
-    const subs = await supa('push_subs?select=endpoint,p256dh,auth&plant_code=eq.' + encodeURIComponent(plant) + '&sloc_code=eq.' + encodeURIComponent(sloc));
+    const subs = await supa('push_subs?select=endpoint,p256dh,auth&limit=200&' + noiNhan);
     const uniq = [...new Map((subs || []).filter(z => z.endpoint).map(z => [z.endpoint, z])).values()];
     if (uniq.length) await fetch(appUrl + '/api/push-send', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-service-key': SVC },
-      body: JSON.stringify({ subs: uniq, title: 'Mở kỳ kiểm kê', body: msg, url: '/', tag: 'countlist' }) });
+      body: JSON.stringify({ subs: uniq, title, body: tin.message, url: '/', tag: tin.kind }) });
   } catch (e) { console.warn('Đẩy thông báo lỗi', e.message); }
+}
+const kyVN = ky => ky.split('-').reverse().join('/');
+function baoKho(appUrl, plant, sloc, ten, ky) {
+  return guiTin(appUrl, { plant_code: plant, sloc_code: sloc, kind: 'countlist',
+    message: 'Đã mở kỳ kiểm kê tháng ' + kyVN(ky) + ' cho kho ' + ten + '. Vào app → tab Kiểm kê → chọn kho → "Kiểm đếm trực tiếp" để đếm.' },
+  'Mở kỳ kiểm kê', 'plant_code=eq.' + encodeURIComponent(plant) + '&sloc_code=eq.' + encodeURIComponent(sloc));
+}
+/* Tổng kết cho kế toán / admin sau lô cuối (26/12/2026): kho kỳ trước có mở, đang hoạt động mà kỳ này chưa mở thì kể tên —
+   SAP báo trống giả một kho mà không ai hay. plant_code 'KT' = chỉ kế toán / admin thấy. */
+async function baoTongKet(appUrl, ky) {
+  const [y, m] = ky.split('-').map(Number), truoc = m === 1 ? (y - 1) + '-12' : y + '-' + String(m - 1).padStart(2, '0');
+  const [nay, cu, dong] = await Promise.all([
+    supa('count_lists?select=plant_code,sloc_code&limit=1000&period=eq.' + ky), supa('count_lists?select=plant_code,sloc_code&limit=1000&period=eq.' + truoc),
+    supa('kho_dong?select=plant_code,sloc_code&dong=eq.true&limit=1000').catch(() => [])]);
+  const k = x => x.plant_code + '|' + x.sloc_code, co = new Set([...(nay || []), ...(dong || [])].map(k));
+  const thieu = (cu || []).filter(x => !co.has(k(x)));
+  const ten = thieu.length ? new Map((await supa('slocs?select=plant_code,sloc_code,sloc_name&plant_code=in.(' + [...new Set(thieu.map(x => encodeURIComponent(x.plant_code)))].join(',') + ')') || []).map(s => [k(s), s.sloc_name])) : new Map();
+  const message = 'Kỳ ' + kyVN(ky) + ': đã mở ' + (nay || []).length + ' kho.' + (thieu.length
+    ? ' ⚠ CHƯA mở ' + thieu.length + ' kho mà kỳ trước có: ' + thieu.slice(0, 12).map(x => (ten.get(k(x)) || '') + ' (' + x.plant_code + '-' + x.sloc_code + ')').join(', ') + (thieu.length > 12 ? '…' : '') + '. Kiểm lại trên SAP rồi mở bù.'
+    : ' Đủ các kho đang hoạt động như kỳ trước.');
+  await guiTin(appUrl, { plant_code: 'KT', sloc_code: '', kind: 'moky', message }, 'Kết quả mở kỳ kiểm kê', 'plant_code=eq.*');
+  return thieu.map(k);
 }
 
 async function xuLy(req, res) {
@@ -180,7 +200,11 @@ async function xuLy(req, res) {
     while (vt < khos.length) { const i = vt++; kq[i] = await motKho(khos[i]); }
   }));
   const loi = kq.filter(x => x.ket_qua === 'bo_qua' && /^Ghi lỗi/.test(x.ly_do || '')).length;
-  return res.status(loi ? 207 : 200).json({ ok: !loi, ky, thu, batch: b.batch_index ? b.batch_index + '/' + (b.total_batches || '?') : undefined,
+  let khoThieu;
+  if (!thu && (!b.total_batches || Number(b.batch_index) === Number(b.total_batches))) {
+    try { khoThieu = await baoTongKet(appUrl, ky); } catch (e) { console.warn('Tổng kết mở kỳ lỗi', e.message); }
+  }
+  return res.status(loi ? 207 : 200).json({ ok: !loi, ky, thu, khoThieu, batch: b.batch_index ? b.batch_index + '/' + (b.total_batches || '?') : undefined,
     kho: kq, boQua: boQua.slice(0, 100), soDongBoQua: boQua.length });
 }
 
