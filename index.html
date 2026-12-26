@@ -6463,8 +6463,9 @@ function kyMacDinhKK(plant,sloc,hom){
      Chưa mở kỳ nào thì theo kỳ hiện tại. Bỏ luật cửa sổ 25 -> cuối tháng (29/10).
      Khoa 26/12/2026: kỳ mới chỉ hiện khi CHỐT TỒN kỳ trước đã lên app (kyChuaChotTon) — trước đây agent mở kỳ hỏng là nhảy
      sang kỳ mới, đầu kỳ thành tồn cũ + cả tháng nhập chưa trừ bán. */
+  const xong=(submissions||[]).concat(closings||[]).reduce((m,x)=>x.plant===plant&&x.sloc===sloc&&x.status==='Đã duyệt'&&x.period>m?x.period:m,'');   // kỳ mới nhất đã duyệt kiểm kê / chốt tồn
   const ds=Object.keys(countLists||{}).map(k=>k.split('|')).filter(a=>a[0]===plant&&a[1]===sloc&&a[2])
-    .map(a=>a[2]).filter(per=>!periodLocked(plant,sloc,per)).sort();
+    .map(a=>a[2]).filter(per=>!periodLocked(plant,sloc,per)&&per>=kyTruoc(cur)&&per>=xong).sort();   // sổ kỳ cũ mở rồi bỏ dở (7 kho T11) thì không tính, kẻo chốt tồn xong app lại lùi về kỳ đó
   const mo=ds.length?ds[ds.length-1]:'',cho=kyChuaChotTon(plant,sloc,_h);
   return cho&&mo<=cho?cho:(mo||cur);
 }
