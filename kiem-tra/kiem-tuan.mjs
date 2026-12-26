@@ -351,6 +351,7 @@ const MAU = [
   { re: /if\(d\.pl\|\|!x\.phan_loai/, mo: false, vi: 'Áp đề xuất cho dòng bộ phận giải trình lại vẫn giữ phân loại / điều chuyển cũ (sửa 22/12, bản 2212-03)' },
   { re: /xll\.push\(\{id:'XL-'\+ky/, mo: false, vi: 'Bước 7 giao cả phần lệch cũ cho bộ phận xử lý (sửa 26/12, bản 2612-03)' },
   { re: /ngoai:\(skNgoaiChot\([^\n]*\|\|\[\]\)\.length/, mo: false, vi: 'Bước 5 đọc bảng khớp SAP hỏng mà ghi "0 mã ngoài bản chốt", Bước 6 không cảnh báo (sửa 26/12, bản 2612-03)' },
+  { re: /soGiongNhau\(y\.items,x\.items\)\)\{await dbDel\(/, mo: false, vi: 'Chuyển kỳ phiếu không xem kết quả xoá, báo sai chuyện đã xảy ra (sửa 26/12, bản 2612-03)' },
   { tep: 'vercel.json', re: /"crons"/, mo: false, canTruoc: 'X-Content-Type-Options', vi: 'Thiếu header bảo vệ nosniff / X-Frame-Options (sửa 26/11, bản 2611-01)' },
 ];
 function kiemTaiPhat() {

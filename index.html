@@ -21343,33 +21343,44 @@ async function deleteSubmission(s,cb){
 let _dangChuyenKy=false;
 async function chuyenKyPhieu(s,per,cb){
   if(!session||session.role!=='admin'||!sb||_dangChuyenKy)return;
-  const kho=whName(s.plant,s.sloc),cu=periodVN(s.period),moi=periodVN(per);
-  if(!confirm('CHUYỂN PHIẾU VỀ KỲ '+moi+NL+s.id+' · '+kho+NL+NL+'· Số đã đếm ('+s.count+' mã): giữ nguyên.'+NL+'· Kỳ: '+cu+' → '+moi+', phiếu có mã số mới.'+NL+'· Chữ ký cũ gắn với kỳ '+cu+' nên bộ phận phải ký lại.'))return;
+  const kho=whName(s.plant,s.sloc),cu=periodVN(s.period),moi=periodVN(per),can0=k0dOK&&k0dCan(s.plant,s.sloc);
+  if(!confirm('CHUYỂN PHIẾU VỀ KỲ '+moi+NL+s.id+' · '+kho+NL+NL+'· Số đã đếm ('+s.count+' mã): giữ nguyên.'+NL+'· Kỳ: '+cu+' → '+moi+', phiếu có mã số mới.'+NL+'· Chữ ký cũ gắn với kỳ '+cu+' nên bộ phận phải ký lại.'+(can0?NL+'· Số hàng 0đ không chuyển theo: thiếu số kỳ '+moi+' thì bộ phận phải nạp lại.':'')))return;
   const hong=(ly,ct)=>errBox('Phiếu CHƯA được chuyển kỳ',[ly,'Phiếu <b>'+s.id+'</b> vẫn còn nguyên.'],'Bảng: submissions'+NL+'Phiếu: '+s.id+(ct?NL+ct:''));
-  _dangChuyenKy=true;
+  const xoa=async m=>{try{return await dbDel('submissions',m);}catch(e){return {ok:false,count:0};}};
+  const con=async id=>{try{const r=await sb.from('submissions').select('*').eq('id',id).limit(1);return r.error?null:(r.data||[]);}catch(e){return null;}};   // null = không hỏi được máy chủ
+  let y=null,x=null,thieu0=false;_dangChuyenKy=true;
   try{
     const q=await sb.from('submissions').select('*').eq('id',s.id).limit(1);
     if(q.error)return hong('Không đọc được phiếu trên máy chủ.',q.error.message);
-    const x=q.data&&q.data[0];
+    x=q.data&&q.data[0];
     if(!x||x.status!=='Chờ duyệt')return hong('Phiếu vừa được xử lý ở nơi khác. Tải lại trang.');
     const k=await sb.from('submissions').select('id,status').eq('plant_code',s.plant).eq('sloc_code',s.sloc).eq('period',per).limit(1);
     if(k.error)return hong('Không kiểm được phiếu kỳ '+moi+'.',k.error.message);
     if(k.data&&k.data.length)return hong('Kho này đã có phiếu kỳ '+moi+' (<b>'+k.data[0].id+'</b>, '+k.data[0].status+'). Mỗi kho mỗi kỳ chỉ một phiếu.');
     const row={...x,id:await nextKKId(s.plant,s.sloc,kkNgayChot(per)),period:per,edits:(x.edits||[]).concat([{at:now(),by:session.name+' (chuyển từ kỳ '+cu+')',changes:[]}])};
     delete row.chu_ky;delete row.updated_at;
-    const g=await sb.from('submissions').insert(row).select(),y=g.data&&g.data[0];
-    if(g.error||!y)return hong('Máy chủ không nhận phiếu kỳ '+moi+'.',g.error?g.error.message:'0 dòng');
-    if(!soGiongNhau(y.items,x.items)){await dbDel('submissions',{id:y.id});return hong('Số trên phiếu mới không khớp phiếu cũ nên app đã bỏ phiếu mới.');}
+    let g;try{g=await sb.from('submissions').insert(row).select();}catch(e){g={error:e};}
+    y=g.data&&g.data[0];
+    if(!y){const c=await con(row.id);   // rớt mạng lúc chờ trả lời: máy chủ có thể đã nhận rồi, phải hỏi lại chứ không đoán
+      if(!c)return errBox('Chưa rõ phiếu đã được chuyển kỳ chưa',['Mất kết nối ngay lúc gửi phiếu kỳ '+moi+'.','Phiếu cũ <b>'+s.id+'</b> vẫn còn. Tải lại trang: thấy phiếu <b>'+row.id+'</b> thì số đã chép xong, khi đó đừng duyệt phiếu cũ.'],'Bảng: submissions'+NL+'Phiếu: '+s.id+' → '+row.id+NL+String((g.error&&g.error.message)||''));
+      if(!c.length)return hong('Máy chủ không nhận phiếu kỳ '+moi+'.',g.error?g.error.message:'0 dòng');y=c[0];}
+    if(!soGiongNhau(y.items,x.items)){const h=await xoa({id:y.id});
+      if(h.ok&&h.count)return hong('Số trên phiếu mới không khớp phiếu cũ nên app đã bỏ phiếu mới.');
+      return errBox('Phiếu kỳ '+moi+' bị sai số mà CHƯA gỡ được',['Phiếu mới <b>'+y.id+'</b> không khớp phiếu cũ và vẫn còn trên máy chủ: <b>đừng duyệt phiếu mới</b>, xoá nó rồi chuyển lại.','Phiếu cũ <b>'+s.id+'</b> vẫn còn nguyên.'],'Bảng: submissions · xoá '+y.id);}
     submissions.unshift(DB_MAP.submissions(y));
-    const d=await dbDel('submissions',{id:s.id,status:'Chờ duyệt'});
-    if(!d.ok||!d.count){errBox('Đã có phiếu kỳ '+moi+' nhưng CHƯA gỡ được phiếu cũ',['Phiếu mới <b>'+y.id+'</b> đã đủ số. Phiếu cũ <b>'+s.id+'</b> vẫn còn: <b>đừng duyệt phiếu cũ</b>.'],'Bảng: submissions · xoá '+s.id);return;}
+    const d=await xoa({id:s.id,status:'Chờ duyệt'}),cn=d.ok&&d.count?[]:await con(s.id);
+    if(!cn||cn.length){errBox('Đã có phiếu kỳ '+moi+' nhưng CHƯA gỡ được phiếu cũ',['Phiếu mới <b>'+y.id+'</b> đã đủ số. Phiếu cũ <b>'+s.id+'</b> '+(cn?'vẫn còn':'chưa rõ còn hay đã gỡ, tải lại trang rồi xem')+': <b>đừng duyệt phiếu cũ</b>.'],'Bảng: submissions · xoá '+s.id);return;}
     submissions=submissions.filter(z=>z.id!==s.id);
+  }catch(e){return hong('Mất kết nối giữa chừng. Tải lại trang rồi xem phiếu đang ở kỳ nào.',String(e&&e.message||e));}
+  finally{_dangChuyenKy=false;}
+  /* Từ đây phiếu đã chuyển xong trên máy chủ: lỗi vẽ màn / gửi tin không được báo thành "chưa chuyển" (26/12/2026) */
+  try{thieu0=can0&&!f0dDu(s.plant,s.sloc,per);
     log('Chuyển phiếu kiểm kê về đúng kỳ (admin)',s.id+' → '+y.id+' · '+kho+' · '+x.count+' mã');
-    notifyWh(s.plant,s.sloc,'Phiếu kiểm kê kho '+kho+' đã được chuyển từ kỳ '+cu+' về đúng kỳ '+moi+'. Số đã đếm giữ nguyên, không phải đếm lại. Vào Kiểm kê, bấm "Ký biên bản" để ký lại.','kkky');
+    notifyWh(s.plant,s.sloc,'Phiếu kiểm kê kho '+kho+' đã được chuyển từ kỳ '+cu+' về đúng kỳ '+moi+'. Số đã đếm giữ nguyên, không phải đếm lại. Vào Kiểm kê, bấm "Ký biên bản" để ký lại.'+(thieu0?' Kho còn thiếu số hàng 0đ kỳ '+moi+', nhờ nạp ở đầu màn Kiểm kê.':''),'kkky');
     toast('✓ Đã chuyển về kỳ '+moi+': '+y.id);
     cb&&cb(submissions.find(z=>z.id===y.id));
-  }catch(e){hong('Mất kết nối giữa chừng. Tải lại trang rồi xem phiếu đang ở kỳ nào.',String(e&&e.message||e));}
-  finally{_dangChuyenKy=false;}
+  }catch(e){errBox('Phiếu đã chuyển về kỳ '+moi,['Phiếu mới <b>'+y.id+'</b> đã lên máy chủ, phiếu cũ đã gỡ. Màn hình chưa cập nhật được, tải lại trang là thấy.'],String(e&&e.message||e));return;}
+  if(thieu0)errBox('Đã chuyển kỳ, còn thiếu số hàng 0đ',['Phiếu <b>'+y.id+'</b> đã về kỳ '+moi+'. Kho này phải có số hàng 0đ của kỳ '+moi+' thì agent mới đổ chênh lệch.','App đã nhắn bộ phận nạp lại.']);
 }
 // HỦY DUYỆT phiếu (chỉ admin) — mở lại kỳ mà KHÔNG mất số liệu phiếu.
 // Dùng được cả khi RLS chưa cho DELETE, vì đây chỉ là UPDATE status (quyền admin đã có sẵn để duyệt).
