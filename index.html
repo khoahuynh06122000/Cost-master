@@ -16657,6 +16657,10 @@ function renderCountSheet(v){
     ? (_tuanTruoc?_tuanTruoc.items:null)
     : (Object.keys(_dkKD.items||{}).length?_dkKD.items:null);
   const _nhanSo=_laTuan?'Tuần trước':'Đầu kỳ';
+  /* Đầu kỳ lấy theo chốt tồn kế toán (SAP) nên khác số kho tự đếm kỳ trước: nói ra cả hai số, kẻo tưởng app sai (22 kho hỏi, 26/12/2026) */
+  const _demTr=!_laTuan&&opening&&_dkKD.chotBoiKeToan?((lockedSub(counting.plant,counting.sloc,kyTruoc(counting.period||curPeriod()))||{}).items||null):null;
+  const _khacDem=m=>!!_demTr&&_demTr[m]!=null&&_demTr[m]!==''&&Math.abs(Number(_demTr[m])-Number(opening[m]||0))>0.01;
+  const _nKhac=_demTr?Object.keys(_demTr).filter(_khacDem).length:0;
   const card=el('div','card');card.id='countCard';card.style.marginTop='16px';
 
   const head=el('div','count-head');
@@ -16679,6 +16683,7 @@ function renderCountSheet(v){
   card.appendChild(head);
 
   const nt=el('div');nt.style.padding='14px 16px 0';
+  if(_nKhac){const nk=el('div','note');nk.id='dkKhacDem';const c=el('div');c.style.minWidth='0';c.textContent=L('Đầu kỳ lấy theo chốt tồn của kế toán (SAP).')+' '+_nKhac+' '+L('mã khác số kho đếm kỳ trước, app ghi cả hai số ở từng mã. Cứ đếm theo hàng thật.');nk.appendChild(c);nt.appendChild(nk);}
   /* Mạng chập chờn lúc đang đếm: chỉ BÁO, không chặn, không vẽ lại màn (Khoa 22/10/2026). */
   {const nn=el('div','note');nn.id='netNote';nn.hidden=mangOK;const ni=el('div');ni.style.minWidth='0';
    const a=el('div');a.style.cssText='font-weight:700;color:var(--accent-ink)';a.textContent=L(MANG_T1);
@@ -17011,8 +17016,8 @@ function renderCountSheet(v){
       const has=hasVal(m.code);
       const r=el('div','item'+(has?' on':''));
       const dev=devHigh(m);
-      const openTag = (opening&&opening[m.code]!=null&&opening[m.code]!=='')
-        ? `<span class="open-tag">${_nhanSo}: ${opening[m.code]}</span>` : '';
+      const _kd=_khacDem(m.code),openTag = (opening&&(_kd||opening[m.code]!=null&&opening[m.code]!==''))
+        ? `<span class="open-tag">${_nhanSo}: ${_kd?Number(opening[m.code]||0)+' · '+L('kho đếm')+' '+Number(_demTr[m.code]):opening[m.code]}</span>` : '';
       const devTag = dev ? `<span class="warn-tag">⚠ lệch lớn</span>` : '';
       const _inPlant=(plantMaterials[counting.plant]||[]).includes(m.code);
       const movedTag = (_moved.has(m.code)&&!_inPlant&&!(opening&&opening[m.code]!=null))
