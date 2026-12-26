@@ -354,6 +354,7 @@ const MAU = [
   { re: /soGiongNhau\(y\.items,x\.items\)\)\{await dbDel\(/, mo: false, vi: 'Chuyển kỳ phiếu không xem kết quả xoá, báo sai chuyện đã xảy ra (sửa 26/12, bản 2612-03)' },
   { re: /const ky=curPeriod\(\),dk=tonDauKy\(p,s,ky\)|tonDauKy\(P\.plant,P\.sloc,curPeriod\(\)\)/, mo: false, vi: 'Đếm đột xuất lấy mốc tồn đầu theo ngày 26 chứ không theo kỳ kho đang làm (sửa 26/12, bản 2612-03)' },
   { re: /function skBangKho\(k,o\)\{\s*if\(!o\.kp\)return null/, mo: false, vi: 'Bảng khớp SAP đọc hỏng mà màn thẩm định im lặng ẩn đi (sửa 26/12, bản 2612-03)' },
+  { tep: 'api/mo-ky-kiem-ke.js', re: /kho_dong\?[^\n]*catch\(\(\) => \[\]\)/, mo: false, vi: 'Tổng kết mở kỳ coi như không có kho đóng khi đọc hỏng danh sách (sửa 26/12, bản 2612-03)' },
   { tep: 'vercel.json', re: /"crons"/, mo: false, canTruoc: 'X-Content-Type-Options', vi: 'Thiếu header bảo vệ nosniff / X-Frame-Options (sửa 26/11, bản 2611-01)' },
 ];
 function kiemTaiPhat() {

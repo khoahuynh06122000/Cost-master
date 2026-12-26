@@ -100,12 +100,12 @@ async function baoTongKet(appUrl, ky) {
   const [y, m] = ky.split('-').map(Number), truoc = m === 1 ? (y - 1) + '-12' : y + '-' + String(m - 1).padStart(2, '0');
   const [nay, cu, dong] = await Promise.all([
     supa('count_lists?select=plant_code,sloc_code&limit=1000&period=eq.' + ky), supa('count_lists?select=plant_code,sloc_code&limit=1000&period=eq.' + truoc),
-    supa('kho_dong?select=plant_code,sloc_code&dong=eq.true&limit=1000').catch(() => [])]);
+    supa('kho_dong?select=plant_code,sloc_code&dong=eq.true&limit=1000').catch(() => null)]);
   const k = x => x.plant_code + '|' + x.sloc_code, co = new Set([...(nay || []), ...(dong || [])].map(k));
   const thieu = (cu || []).filter(x => !co.has(k(x)));
   const ten = thieu.length ? new Map((await supa('slocs?select=plant_code,sloc_code,sloc_name&plant_code=in.(' + [...new Set(thieu.map(x => encodeURIComponent(x.plant_code)))].join(',') + ')') || []).map(s => [k(s), s.sloc_name])) : new Map();
   const message = 'Kỳ ' + kyVN(ky) + ': đã mở ' + (nay || []).length + ' kho.' + (thieu.length
-    ? ' ⚠ CHƯA mở ' + thieu.length + ' kho mà kỳ trước có: ' + thieu.slice(0, 12).map(x => (ten.get(k(x)) || '') + ' (' + x.plant_code + '-' + x.sloc_code + ')').join(', ') + (thieu.length > 12 ? '…' : '') + '. Kiểm lại trên SAP rồi mở bù.'
+    ? ' ⚠ CHƯA mở ' + thieu.length + ' kho mà kỳ trước có: ' + thieu.slice(0, 12).map(x => (ten.get(k(x)) || '') + ' (' + x.plant_code + '-' + x.sloc_code + ')').join(', ') + (thieu.length > 12 ? '…' : '') + '. Kiểm lại trên SAP rồi mở bù.' + (dong ? '' : ' (Chưa đọc được danh sách kho đã đóng nên có thể lẫn kho đóng cửa.)')
     : ' Đủ các kho đang hoạt động như kỳ trước.');
   await guiTin(appUrl, { plant_code: 'KT', sloc_code: '', kind: 'moky', message }, 'Kết quả mở kỳ kiểm kê', 'plant_code=eq.*');
   return thieu.map(k);
