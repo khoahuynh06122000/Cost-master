@@ -4218,7 +4218,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='2512-05';
+const APP_VER='2612-01';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -6358,7 +6358,7 @@ function tonDauKy(plant,sloc,period){
     /* tamTinh = alias của chuaDuyet. Có CẢ HAI tên vì mỗi nơi trong app đọc một tên;
        lệch tên thì trường ra undefined và nhãn TẠM TÍNH im lặng không hiện — đúng lỗi
        đã mắc 18/09, cú pháp sạch nên không bắt được. */
-    return {items:m.items,nguon:m.nguon,chotBoiKeToan:m.uu===2,chuaDuyet:m.tam,tamTinh:m.tam};}
+    return {items:m.items,nguon:m.nguon,at:m.at,by:m.by,chotBoiKeToan:m.uu===2,chuaDuyet:m.tam,tamTinh:m.tam};}
   // Không có mốc nào trước kỳ này -> bản tồn đầu kỳ hiện hành (nạp file / khởi tạo)
   /* ...nhưng KHÔNG lấy bản do chính phiếu kỳ này (hay kỳ sau) chốt: kho kiểm kê lần đầu, duyệt xong thì openingStock
      = số đếm CUỐI kỳ đó — lấy làm ĐẦU kỳ là Xuất (tính) sai vĩnh viễn và tồn ước tính cộng phát sinh hai lần. Lần
@@ -6460,10 +6460,29 @@ function periodLocked(plant,sloc,period){return !!lockedSub(plant,sloc,period);}
 function kyMacDinhKK(plant,sloc,hom){
   const _h=hom||new Date(),cur=kyCuaYmd(_h.getFullYear(),_h.getMonth()+1,_h.getDate());
   /* Khoa 02/11/2026: kỳ kiểm kê tháng là kỳ KẾ TOÁN ĐÃ MỞ SỔ cho kho này (chưa duyệt kiểm kê) — lấy kỳ mở mới nhất.
-     Chưa mở kỳ nào thì theo kỳ hiện tại. Bỏ luật cửa sổ 25 -> cuối tháng (29/10). */
+     Chưa mở kỳ nào thì theo kỳ hiện tại. Bỏ luật cửa sổ 25 -> cuối tháng (29/10).
+     Khoa 26/12/2026: kỳ mới chỉ hiện khi CHỐT TỒN kỳ trước đã lên app (kyChuaChotTon) — trước đây agent mở kỳ hỏng là nhảy
+     sang kỳ mới, đầu kỳ thành tồn cũ + cả tháng nhập chưa trừ bán. */
   const ds=Object.keys(countLists||{}).map(k=>k.split('|')).filter(a=>a[0]===plant&&a[1]===sloc&&a[2])
     .map(a=>a[2]).filter(per=>!periodLocked(plant,sloc,per)).sort();
-  return ds.length?ds[ds.length-1]:cur;
+  const mo=ds.length?ds[ds.length-1]:'',cho=kyChuaChotTon(plant,sloc,_h);
+  return cho&&mo<=cho?cho:(mo||cur);
+}
+/* Khoa 26/12/2026: tồn đầu kỳ mới chỉ có nghĩa khi đã up CHỐT TỒN kỳ trước. Trả kỳ trước nếu kho còn chờ chốt tồn, '' nếu đã sang kỳ mới.
+   Kỳ mới đã được mở sổ thì thôi giữ. Qua ngày KY_GIU_DEN tháng sau cũng thôi: kho không có bản chốt tồn mà giữ mãi thì
+   tới 25 họ đếm kỳ mới lại ghi vào kỳ cũ. */
+const KY_GIU_DEN=15;
+function kyChuaChotTon(plant,sloc,hom){
+  const h=hom||new Date(),d=h.getDate(),cur=kyCuaYmd(h.getFullYear(),h.getMonth()+1,d),tr=kyTruoc(cur);
+  if((d>KY_GIU_DEN&&d<=KY_NGAY_CHOT)||(countLists||{})[plant+'|'+sloc+'|'+cur])return '';
+  return (closings||[]).some(c=>c.plant===plant&&c.sloc===sloc&&c.period===tr&&c.status==='Đã duyệt')?'':tr;
+}
+/* Kỳ đang làm của cả nhóm kho (màn tổng hợp): còn kho đã mở kỳ trước mà chưa chốt tồn, hoặc chưa mở được kho nào -> kỳ trước. */
+function kyDangLam(hom){
+  const h=hom||new Date(),d=h.getDate(),cur=kyCuaYmd(h.getFullYear(),h.getMonth()+1,d),tr=kyTruoc(cur),ks=Object.keys(countLists||{}).map(k=>k.split('|'));
+  if((d>KY_GIU_DEN&&d<=KY_NGAY_CHOT)||ks.some(a=>a[2]===cur))return cur;
+  const m=ks.filter(a=>a[2]===tr);
+  return !m.length||m.some(a=>kyChuaChotTon(a[0],a[1],h))?tr:cur;
 }
 /* Ngày kiểm kê ghi trên phiếu = ngày chốt kỳ (25). Kỳ 10/2026 -> 25/10/2026, dù BP gửi ngày 26–29/10. */
 /* (D2 15/12/2026: đã gỡ kkCuaSo / kkCauCuaSo / kkChanCuaSo — luật cửa sổ 25 → cuối tháng bỏ từ 02/11/2026) */
@@ -6471,11 +6490,12 @@ function kyMacDinhKK(plant,sloc,hom){
    Dùng làm mặc định cho mọi màn kế toán nói về kiểm kê tháng — curPeriod() ngày 26–31 đã là kỳ sau (luật 26 -> 25). */
 /* Sửa 17/12/2026 (bản 1712-02): từ ngày 26 app đã sang kỳ sau, nên các màn kế toán mặc định kỳ MỚI (trống) trong khi bộ phận đang
    nộp kiểm kê kỳ vừa đóng. Giờ: kỳ hiện tại đã có kho kế toán mở kỳ -> kỳ hiện tại; chưa có mà kỳ liền trước còn kho đã mở chưa duyệt
-   xong -> kỳ liền trước (đúng câu Khoa 02/11: "kỳ kiểm kê là kỳ kế toán mở sổ"); còn lại kỳ hiện tại. */
-function kyKiemKe(){
-  const cur=curPeriod(),tr=kyTruoc(cur),ks=Object.keys(countLists||{});
-  if(ks.some(k=>k.split('|')[2]===cur))return cur;
-  return ks.some(k=>{const a=k.split('|');return a[2]===tr&&!periodLocked(a[0],a[1],tr);})?tr:cur;
+   xong -> kỳ liền trước (đúng câu Khoa 02/11: "kỳ kiểm kê là kỳ kế toán mở sổ"); còn lại kỳ hiện tại.
+   26/12/2026: chốt tồn kỳ liền trước chưa lên đủ -> vẫn kỳ liền trước (kyDangLam). */
+function kyKiemKe(hom){
+  const h=hom||new Date(),cur=kyCuaYmd(h.getFullYear(),h.getMonth()+1,h.getDate()),tr=kyTruoc(cur),ks=Object.keys(countLists||{}).map(k=>k.split('|'));
+  if(ks.some(a=>a[2]===cur))return cur;
+  return kyDangLam(h)===tr||ks.some(a=>a[2]===tr&&!periodLocked(a[0],a[1],tr))?tr:cur;
 }
 function kkNgayChot(per){const k=kyKhoang(per);return k?k.den:new Date();}
 let _kkKyTay=false; // người dùng tự chọn kỳ (hoặc mở từ một phiếu) -> không tự đổi về kỳ mặc định
@@ -9129,7 +9149,7 @@ function svgWaterfall(steps){
 function renderPhantich(v){
   const priv=isPrivileged()&&!isScoped();   // kế toán định lượng: chỉ điểm bán được gán
   const scope=priv?null:new Set(allowedPlants().map(p=>p.plant));
-  if(!phPeriod)phPeriod=curPeriod();   // Khoa 08/12/2026: mặc định kỳ đang thực hiện
+  if(!phPeriod)phPeriod=kyDangLam();   // Khoa 08/12/2026: mặc định kỳ đang thực hiện
   const plantsIn=plantsList().filter(p=>!scope||scope.has(p.plant));
   if(phPlant&&!plantsIn.some(p=>p.plant===phPlant))phPlant='';
 
@@ -9711,9 +9731,9 @@ function downloadTemplateXlsx(filename,header,rows){
   }catch(e){console.error(e);errBox('Chưa tạo được file mẫu',['File mẫu <b>chưa được tải về</b>. Thử lại; vẫn lỗi thì gửi nội dung lỗi cho admin.'],String(e&&e.stack||e&&e.message||e));}
 }
 // Xuất Excel tồn đầu kỳ THỰC TẾ của 1 kho (Mã/Tên/ĐVT/Số lượng tồn)
-function exportOpeningXlsx(plant,sloc){
+function exportOpeningXlsx(plant,sloc,ban){
   try{
-    const op=openingStock[plant+'|'+sloc];
+    const op=ban||openingStock[plant+'|'+sloc];
     if(!op||!op.items||!Object.keys(op.items).length){toast('Kho này chưa có tồn đầu kỳ để tải.');return;}
     const rows=Object.entries(op.items).map(([code,qty])=>{const m=masterByCode[code]||DATA.materials.find(x=>x.code===code)||{};return {code,qty,name:m.name||'',uom:m.uom||''};})
       .sort((a,b)=>String(a.name).localeCompare(String(b.name),'vi'))
@@ -10759,8 +10779,8 @@ function nxtVeMotKho(host,w,C){
 }
 function kkDashList(v){
   // Danh sách tháng lấy từ chính các phiếu đang có (mới nhất trước) — chỉ hiện tháng thật có dữ liệu
-  const KYK=dashPeriodKK===null?curPeriod():dashPeriodKK;
-  const periods=[...new Set(submissions.map(s=>s.period).filter(Boolean).concat([curPeriod()]))].sort().reverse();
+  const KYK=dashPeriodKK===null?kyDangLam():dashPeriodKK;
+  const periods=[...new Set(submissions.map(s=>s.period).filter(Boolean).concat([curPeriod(),KYK]))].filter(Boolean).sort().reverse();
   v.appendChild(dashFilterCard(dashPlantKK,dashSlocKK,
     val=>{dashPlantKK=val;dashSlocKK='';renderView();},
     val=>{dashSlocKK=val;renderView();},
@@ -11022,7 +11042,7 @@ function ktTenMa(c){const m=masterByCode[c]||{};return String(m.name&&m.name!==c
 function ktUom(c){return (masterByCode[c]||{}).uom||'';}
 function ktKhoTen(key){const a=String(key||'').split('|');return a.length===2?whName(a[0],a[1]):String(key||'');}
 function ktCung(a,b){return !!a&&!!b&&vnNorm(a)===vnNorm(b);}
-function ktKyMacDinh(){return curPeriod();}   // Khoa 08/12/2026: mặc định kỳ đang thực hiện, cần kỳ cũ thì chọn
+function ktKyMacDinh(){return kyDangLam();}   // Khoa 08/12/2026: mặc định kỳ đang thực hiện, cần kỳ cũ thì chọn
 function ktKy(){if(!ksKy)ksKy=ktKyMacDinh();return ksKy;}
 /* Cơ cấu nguồn hàng vào / ra của một kho (đếm theo LƯỢT = một mã trên một chứng từ — không cộng số lượng khác ĐVT) */
 function ktGoiHang(p,s,idx){
@@ -12350,9 +12370,9 @@ function opDashList(v){
   v.appendChild(dashFilterCard(dashPlantOP,dashSlocOP,
     val=>{dashPlantOP=val;dashSlocOP='';renderView();},
     val=>{dashSlocOP=val;renderView();},
-    {periods:periodOptions(13),period:(dashKyOP===null?curPeriod():dashKyOP),nhanKy:'Tồn đầu kỳ của tháng',moiKy:'Bản chốt hiện hành (mới nhất)',
+    {periods:periodOptions(13),period:(dashKyOP===null?kyDangLam():dashKyOP),nhanKy:'Tồn đầu kỳ của tháng',moiKy:'Bản chốt hiện hành (mới nhất)',
      onPickPeriod:val=>{dashKyOP=val;renderView();}}));
-  {const _k=dashKyOP===null?curPeriod():dashKyOP;if(_k){opDashKy(v,_k);return;}}
+  {const _k=dashKyOP===null?kyDangLam():dashKyOP;if(_k){opDashKy(v,_k);return;}}
   let entries=Object.entries(openingStock); // [key,val], key='plant|sloc'
   if(dashPlantOP)entries=entries.filter(([k])=>k.split('|')[0]===dashPlantOP);
   if(dashPlantOP&&dashSlocOP)entries=entries.filter(([k])=>k.split('|')[1]===dashSlocOP);
@@ -13875,8 +13895,8 @@ function clTongQuan(v){
   const ds0=clKho.filter(clLaKT);
   if(session&&session.role==='admin'&&!_clCT){const h=el('div','note');h.innerHTML='<div></div>';h.firstChild.textContent='ℹ '+L('Đổ chênh lệch và các bước chốt tháng nằm ở mục Kế toán cuối tháng.');
     const go=el('button','btn btn-ghost btn-sm',L('Mở')+' →');go.type='button';go.onclick=()=>{activeTab='cuoithang';hubOpen['cuoithang']='chotthang';renderNav();renderView();window.scrollTo(0,0);};h.appendChild(go);v.appendChild(h);}
-  const kys=[...new Set(ds0.map(k=>k.period).concat([curPeriod()]))].sort().reverse();
-  if(!_clKyKT||!kys.includes(_clKyKT))_clKyKT=curPeriod();   // Khoa 09/12/2026: mặc định kỳ đang thực hiện
+  const kys=[...new Set(ds0.map(k=>k.period).concat([curPeriod(),kyDangLam()]))].sort().reverse();
+  if(!_clKyKT||!kys.includes(_clKyKT))_clKyKT=kyDangLam();   // Khoa 09/12/2026: mặc định kỳ đang thực hiện
   const card=el('div','card');const b=el('div','card-b');card.appendChild(b);v.appendChild(card);
   if(!ds0.length){b.appendChild(el('div','list-hint',L('Chưa có kho nào được đổ chênh lệch. Agent đẩy lên sau khi kế toán duyệt kiểm kê.')));return;}
   const row=el('div','form-row');row.style.cssText='margin-bottom:10px;flex-wrap:wrap';
@@ -22106,11 +22126,14 @@ function opXem(v){
       if(Object.keys(kh).length){const w=el('div','cl-chips');w.style.margin='0 0 12px';const t=el('span','cell-sub');t.textContent=L('Kho khác của bạn còn lệch')+':';w.appendChild(t);
         Object.keys(kh).forEach(x=>{const b=el('button','chip');b.type='button';b.textContent=whName(...x.split('|'))+' '+kh[x];b.onclick=()=>{const [p,s2]=x.split('|');opCtx={plant:p,sloc:s2};renderView();};w.appendChild(b);});holder.appendChild(w);}}
     try{const _xl=xllCard(plantSel.value,slocSel.value);if(_xl){_xl.style.marginBottom='14px';holder.appendChild(_xl);}}catch(e){console.warn('xllCard',e);}
-    const key=plantSel.value+'|'+slocSel.value;const op=openingStock[key];
-    const _dkX=tonDauKy(plantSel.value,slocSel.value,curPeriod());
+    /* Khoa 26/12/2026: chưa up chốt tồn kỳ trước thì vẫn xem đầu kỳ của kỳ trước — kể cả khi phiếu kiểm kê kỳ đó đã duyệt. */
+    const _kyX=kyChuaChotTon(plantSel.value,slocSel.value)||curPeriod();
+    const _dkX=tonDauKy(plantSel.value,slocSel.value,_kyX);
+    const key=plantSel.value+'|'+slocSel.value,_opX=openingStock[key];
+    const op=_opX&&kyCuaMoc(_opX.fromId)>=_kyX&&Object.keys(_dkX.items||{}).length?{items:_dkX.items,fromId:_dkX.nguon,at:_dkX.at||'',by:_dkX.by||''}:_opX;
     const card=el('div','card');
     card.appendChild(el('div','card-h',`<div><span class="ct">${whName(plantSel.value,slocSel.value)}</span><div class="cs">${plantName(plantSel.value)} · Sloc ${slocSel.value}</div></div>${op?`<span class="badge badge-done">✓ từ ${op.fromId}</span>`:'<span class="badge badge-soft">chưa có</span>'}`));
-    if(_dkX.nguon)card.appendChild(clNote('Tồn đầu kỳ đang dùng cho kho này lấy từ <b>'+_dkX.nguon+'</b>'
+    if(_dkX.nguon)card.appendChild(clNote('<b>Kỳ '+periodVN(_kyX)+' ('+kyKhoangVN(_kyX)+')</b> <span>Tồn đầu kỳ đang dùng cho kho này lấy từ </span><b>'+_dkX.nguon+'</b>'
       +(_dkX.tamTinh?' — <b>TẠM TÍNH</b>, kế toán chưa chốt tồn tháng nên số còn có thể đổi.':'.'),
       _dkX.tamTinh?'var(--accent-600)':'var(--brand)'));
     if(!op){card.appendChild(el('div','empty',`<div class="ei">${IC.opening}</div><div class="big">Chưa có tồn đầu kỳ</div><div>Kho này chưa có biên bản kiểm kê nào được duyệt. Tồn đầu kỳ sẽ xuất hiện sau khi kế toán phê duyệt biên bản kỳ trước.</div>`));
@@ -22121,7 +22144,7 @@ function opXem(v){
     }
     else{
       const info=el('div');info.style.cssText='padding:12px 20px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--muted)';
-      info.innerHTML=`Chốt từ biên bản <b>${op.fromId}</b> · duyệt bởi ${op.by} lúc ${op.at} · ${Object.keys(op.items).length} mặt hàng`;
+      info.innerHTML=`Chốt từ biên bản <b>${op.fromId}</b>${op.by?` · duyệt bởi ${op.by} lúc ${op.at}`:''} · ${Object.keys(op.items).length} mặt hàng`;
       card.appendChild(info);
       /* Ô tìm + mỗi lượt 30 dòng (Khoa 14/10/2026): kho bếp 250 mã đổ hết ra một bảng là
          màn dài ~24 màn hình. Số liệu, thứ tự, nút tải Excel giữ nguyên. */
@@ -22157,7 +22180,7 @@ function opXem(v){
       veOp();
       const delBar=el('div');delBar.style.cssText='padding:12px 20px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap';
       const bXls=el('button','btn btn-ghost btn-sm','⬇ Tải Excel tồn đầu kỳ');
-      bXls.onclick=()=>exportOpeningXlsx(plantSel.value,slocSel.value);
+      bXls.onclick=()=>exportOpeningXlsx(plantSel.value,slocSel.value,op);
       delBar.appendChild(bXls);
       if(session&&session.role==='admin'){   // chỉ admin (Khoa 23/10/2026) — trước đây bếp trưởng / nhân viên cũng thấy
         const bDel=el('button','btn btn-ghost btn-sm',nhanNutXoaTon(plantSel.value,slocSel.value,'🗑 Xóa tồn đầu kỳ (để nhập lại)'));
