@@ -4218,7 +4218,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='2612-03';
+const APP_VER='2612-04';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -6483,6 +6483,21 @@ function kyChuaChotTon(plant,sloc,hom){
 function kkSaiKy(s){
   if(!s||s.status!=='Chờ duyệt'||!s.period)return '';
   const k=kyMacDinhKK(s.plant,s.sloc);return s.period>k?k:'';
+}
+/* Phiếu gửi SỚM (Khoa 26/12/2026): gửi từ 26 tháng trước tới ngày KY_GIU_DEN thì kỳ đó chưa đếm được, số trong phiếu là của kỳ TRƯỚC — 4 bếp
+   gửi lại số T11 ngày 03/12, kỳ 11 đã khoá bằng file nhầm nên app ghi thành kỳ 12, tồn đầu kỳ 12 vẫn là file nhầm. Trả kỳ đúng, '' nếu
+   không phải. Kỳ trước đã chốt tồn thì đầu kỳ lấy theo bản chốt, không cần thay. */
+function kkGuiSom(s){
+  if(!s||s.status!=='Chờ duyệt'||!s.period||kkSaiKy(s))return '';
+  const m=/(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(s.time||''));if(!m)return '';
+  if(kyCuaYmd(+m[3],+m[2],+m[1])!==s.period||!(+m[1]>KY_NGAY_CHOT||+m[1]<=KY_GIU_DEN))return '';
+  const tr=kyTruoc(s.period);
+  return (closings||[]).some(c=>c.plant===s.plant&&c.sloc===s.sloc&&c.period===tr&&c.status==='Đã duyệt')?'':(lockedSub(s.plant,s.sloc,tr)?tr:'');
+}
+/* Phiếu của kho KHÁC cùng kỳ có số giống hệt (từ 5 mã trở lên): nạp nhầm file. T11: 5 bếp cùng một file 12 dòng, duyệt lọt cả 5. */
+function kkTrungKho(plant,sloc,period,items){
+  const n=Object.keys(items||{}).filter(c=>items[c]!==''&&items[c]!=null).length;
+  return n<5?null:(submissions||[]).find(x=>x.period===period&&!(x.plant===plant&&x.sloc===sloc)&&soGiongNhau(x.items,items))||null;
 }
 /* Kỳ đang làm của cả nhóm kho (màn tổng hợp): còn kho đã mở kỳ trước mà chưa chốt tồn, hoặc chưa mở được kho nào -> kỳ trước. */
 function kyDangLam(hom){
@@ -9959,6 +9974,9 @@ function commitKKUpload(r,period,cb,tuan,thay){
       'Cần sửa số thì bấm <b>✎ Sửa số / đếm bổ sung phiếu này</b> ở màn Kiểm kê.'
     ],'Kho: '+whName(r.plant,r.sloc)+String.fromCharCode(10)+'Phiếu đang chờ: '+_dup.id);return Promise.resolve();}
   }
+  if(!tuan){const _tr=kkTrungKho(r.plant,r.sloc,period,r.items);
+    if(_tr){errBox('File này là của kho khác',['Số trong file <b>giống hệt</b> phiếu <b>'+escHtml(_tr.id)+'</b> của kho <b>'+escHtml(whName(_tr.plant,_tr.sloc))+'</b> ('+r.ok+' mã).',
+      'Phiếu <b>chưa được tạo</b>. Chọn lại đúng file của kho <b>'+escHtml(whName(r.plant,r.sloc))+'</b>. File có nhiều trang tính thì app chỉ đọc trang đầu tiên.'],'Kho: '+whName(r.plant,r.sloc)+NL+'Trùng phiếu: '+_tr.id);return Promise.resolve();}}
   /* Tuần: còn nháp đếm tay của tuần đó thì HỎI — lưu từ file sẽ bỏ phần đếm tay (23/10/2026). */
   if(tuan){const _nh=drafts[r.plant+'|'+r.sloc+'|'+tuan];
     const _soNh=_nh&&_nh.items?Object.values(_nh.items).filter(v=>v!==''&&v!=null).length:0;
@@ -20852,11 +20870,11 @@ function renderTonghop(v){
       {const tamDs=arr.map(s=>({s,md:mocDuyet(s.plant,s.sloc,s.period||curPeriod(),1)})).filter(x=>x.md.tam&&!(x.md.prev&&arr.some(y=>y.id===x.md.prev.fromId)));
        if(!_hoiMocTam(tamDs))return;}
       /* Ký số (26/11/2026): kế toán nhập PIN MỘT lần, ký mọi biên bản chưa ký trong lô; biên bản ký không được thì không duyệt. */
-      if(kySoKKBat()){const can=arr.filter(s=>!(s.chuKy&&s.chuKy.kt)&&!kkSaiKy(s));if(can.length){const k=await kyBienBan(can,'kt');if(k===false)return;}}
+      if(kySoKKBat()){const can=arr.filter(s=>!(s.chuKy&&s.chuKy.kt)&&!kkCauChan(s));if(can.length){const k=await kyBienBan(can,'kt');if(k===false)return;}}
       bb.disabled=true;
       try{
         for(const s of arr){
-          {const c=kkCauSaiKy(s);if(c){truot.push(s.id+' · '+whName(s.plant,s.sloc)+' — '+c);continue;}}
+          {const c=kkCauChan(s);if(c){truot.push(s.id+' · '+whName(s.plant,s.sloc)+' — '+c);continue;}}
           if(kySoKKBat()&&!(s.chuKy&&s.chuKy.kt)){truot.push(s.id+' · '+whName(s.plant,s.sloc)+' — chưa ký được biên bản');continue;}
           const md=mocDuyet(s.plant,s.sloc,s.period||curPeriod(),1);
           const kq=await _duyetKK(s,md);
@@ -20918,6 +20936,10 @@ function showDetail(s){
     bar.appendChild(el('span','',`<span style="font-size:12.5px;color:var(--muted)">Chờ Kế toán viên phê duyệt.</span>`));
   }
   {const kd=kkSaiKy(s);   /* phiếu ghi nhầm kỳ sau (26/12/2026) */
+   const so=kd?'':kkGuiSom(s);
+   if(!kd&&kkCauChan(s)){const nb=el('div','note');nb.style.margin='12px 20px 0';const c=el('div');c.textContent='⚠ '+kkCauChan(s);nb.appendChild(c);
+    if(so&&session.role==='admin'){const bc=el('button','btn btn-primary btn-sm','📅 Dùng làm số kỳ '+periodVN(so));bc.id='kkThayKyTruoc';bc.type='button';bc.onclick=async()=>{bc.disabled=true;await thayPhieuKyTruoc(s,so,showDetail);bc.disabled=false;};nb.appendChild(bc);}
+    card.appendChild(nb);}
    if(kd){const nb=el('div','note');nb.style.margin='12px 20px 0';const c=el('div');c.textContent='⚠ Phiếu ghi kỳ '+periodVN(s.period)+' nhưng kho đang ở kỳ '+periodVN(kd)+'. Chuyển về đúng kỳ rồi mới duyệt.';nb.appendChild(c);
     if(session.role==='admin'){const bc=el('button','btn btn-primary btn-sm','📅 Chuyển về kỳ '+periodVN(kd));bc.id='kkChuyenKy';bc.type='button';bc.onclick=async()=>{bc.disabled=true;await chuyenKyPhieu(s,kd,showDetail);bc.disabled=false;};nb.appendChild(bc);}
     card.appendChild(nb);}}
@@ -21154,7 +21176,7 @@ ${body}
    kỳ bằng số trên máy chủ (chỉ khi không cũ hơn mốc đang có).
    Trả {ok} | {ok:false, ly, chiTiet} | {ok:false, daDuyet:true} (phiếu đã duyệt, tồn đầu kỳ chưa ghi được). */
 async function _duyetKK(s,md){
-  {const c=kkCauSaiKy(s);if(c)return {ok:false,ly:c};}
+  {const c=kkCauChan(s);if(c)return {ok:false,ly:c};}
   const ld=lastDayVN(s.period||curPeriod());
   const key=s.plant+'|'+s.sloc;
   let items={...(s.items||{})};
@@ -21187,9 +21209,14 @@ function _hoiMocTam(ds){
     +ds.slice(0,6).map(x=>'· '+x.s.id+' ← '+x.md.nguon).join(NL)+NL+NL
     +'Duyệt bây giờ sẽ chốt số đầu kỳ theo bản đó — bản đó còn sửa thì Xuất (tính) của phiếu này KHÔNG tự đổi theo. Nên duyệt kỳ trước trước.'+NL+NL+'Vẫn duyệt?');
 }
-function kkCauSaiKy(s){const kd=kkSaiKy(s);return kd?'Phiếu ghi kỳ '+periodVN(s.period)+' nhưng kho đang ở kỳ '+periodVN(kd)+'. Nhờ quản trị mở phiếu, bấm "Chuyển về kỳ '+periodVN(kd)+'" rồi mới duyệt.':'';}
+function kkCauChan(s){   // câu nói vì sao phiếu chưa duyệt được, '' = duyệt được
+  const kd=kkSaiKy(s),so=kd?'':kkGuiSom(s),tr=kd||so?null:kkTrungKho(s.plant,s.sloc,s.period,s.items);
+  if(kd)return 'Phiếu ghi kỳ '+periodVN(s.period)+' nhưng kho đang ở kỳ '+periodVN(kd)+'. Nhờ quản trị mở phiếu, bấm "Chuyển về kỳ '+periodVN(kd)+'" rồi mới duyệt.';
+  if(so)return 'Phiếu gửi lúc '+s.time+', khi kỳ '+periodVN(s.period)+' chưa kết thúc, nên đây là số kiểm kê kỳ '+periodVN(so)+'. Nhờ quản trị mở phiếu, bấm "Dùng làm số kỳ '+periodVN(so)+'".';
+  return tr?'Số trên phiếu giống hệt phiếu '+tr.id+' của kho '+whName(tr.plant,tr.sloc)+': nạp nhầm file. '+(s.status==='Đã duyệt'?'Tồn đầu kỳ sau đang sai theo: hủy duyệt rồi từ chối phiếu':'Từ chối phiếu')+' để bộ phận nạp lại đúng file.':'';
+}
 async function approveSubmission(s){
-  {const c=kkCauSaiKy(s);if(c){errBox('Phiếu đang ghi sai kỳ',[c],'Phiếu: '+s.id);return;}}
+  {const c=kkCauChan(s);if(c){errBox('Phiếu chưa duyệt được',[escHtml(c)],'Phiếu: '+s.id);return;}}
   const md=mocDuyet(s.plant,s.sloc,s.period||curPeriod(),1);
   if(md.tam&&!_hoiMocTam([{s,md}]))return;
   /* Ký số biên bản (26/11/2026): kế toán ký trước khi duyệt. Ký rồi mà duyệt trượt thì bấm lại không phải ký lần hai. */
@@ -21385,6 +21412,40 @@ async function chuyenKyPhieu(s,per,cb){
     cb&&cb(submissions.find(z=>z.id===y.id));
   }catch(e){errBox('Phiếu đã chuyển về kỳ '+moi,['Phiếu mới <b>'+y.id+'</b> đã lên máy chủ, phiếu cũ đã gỡ. Màn hình chưa cập nhật được, tải lại trang là thấy.'],String(e&&e.message||e));return;}
   if(thieu0)errBox('Đã chuyển kỳ, còn thiếu số hàng 0đ',['Phiếu <b>'+y.id+'</b> đã về kỳ '+moi+'. Kho này phải có số hàng 0đ của kỳ '+moi+' thì agent mới đổ chênh lệch.','App đã nhắn bộ phận nạp lại.']);
+}
+/* PHIẾU GỬI SỚM LÀ SỐ KỲ TRƯỚC (Khoa 26/12/2026, chỉ admin): đưa số vào phiếu kỳ trước đang khoá, phiếu đó về Chờ duyệt để ký + duyệt lại
+   theo đường thường (duyệt xong tồn đầu kỳ tự đúng), rồi gỡ phiếu gửi sớm cho bộ phận gửi số kỳ này. Một lệnh sửa duy nhất nên không có
+   lúc nào mất số; số cũ nằm trong edits. */
+async function thayPhieuKyTruoc(s,per,cb){
+  if(!session||session.role!=='admin'||!sb||_dangChuyenKy)return;
+  const kho=whName(s.plant,s.sloc),nay=periodVN(s.period),tr=periodVN(per),cu=lockedSub(s.plant,s.sloc,per);if(!cu)return;
+  if(!confirm('DÙNG LÀM SỐ KỲ '+tr+NL+kho+NL+NL+'· Phiếu '+cu.id+' đang có '+Object.keys(cu.items||{}).length+' mã → thay bằng '+Object.keys(s.items||{}).length+' mã của phiếu gửi lúc '+s.time+'.'+NL+'· Phiếu kỳ '+tr+' về Chờ duyệt: anh/chị duyệt lại là tồn đầu kỳ '+nay+' đúng theo.'+NL+'· Phiếu '+s.id+' được gỡ, bộ phận gửi số kiểm kê kỳ '+nay+' vào.'+NL+'· Số cũ vẫn lưu trong lịch sử sửa của phiếu.'))return;
+  const hong=(ly,ct)=>errBox('CHƯA thay được số kỳ '+tr,[ly,'Hai phiếu <b>'+escHtml(cu.id)+'</b> và <b>'+escHtml(s.id)+'</b> vẫn như cũ.'],'Bảng: submissions'+NL+cu.id+' ← '+s.id+(ct?NL+ct:''));
+  let y=null;_dangChuyenKy=true;
+  try{
+    const q=await sb.from('submissions').select('*').in('id',[s.id,cu.id]);
+    if(q.error)return hong('Không đọc được phiếu trên máy chủ.',q.error.message);
+    const x=(q.data||[]).find(z=>z.id===s.id),c=(q.data||[]).find(z=>z.id===cu.id);
+    if(!x||x.status!=='Chờ duyệt'||!c||c.status!=='Đã duyệt')return hong('Phiếu vừa được xử lý ở nơi khác. Tải lại trang.');
+    if(!soGiongNhau(x.items,s.items))return hong('Bộ phận vừa sửa số phiếu này. Tải lại trang, xem bản mới rồi mới thay.');
+    const a=c.items||{},b=x.items||{},so=v=>v==null||v===''?null:Number(v),changes=[];
+    new Set([...Object.keys(a),...Object.keys(b)]).forEach(m=>{const f=so(a[m]),g=so(b[m]);if(f!==g){const v=masterByCode[m]||{};changes.push({code:m,name:v.name||m,uom:v.uom||'',from:f,to:g});}});
+    const patch={items:b,count:Object.keys(b).length,zones:x.zones||null,item_notes:x.item_notes||null,status:'Chờ duyệt',approved_by:null,approved_at:null,
+      edits:(c.edits||[]).concat([{at:now(),by:session.name+' (lấy số phiếu '+x.id+' gửi '+s.time+')',changes}])};
+    let u;try{u=await sb.from('submissions').update(patch).match({id:cu.id,status:'Đã duyệt'}).select();}catch(e){u={error:e};}
+    if(!u.data||!u.data.length){
+      if(u.error&&laLoiMang(u.error))return errBox('Chưa rõ số kỳ '+tr+' đã thay chưa',['Mất kết nối ngay lúc gửi. Tải lại trang rồi mở phiếu <b>'+escHtml(cu.id)+'</b>: đang Chờ duyệt với '+patch.count+' mã là đã thay xong.','Phiếu <b>'+escHtml(s.id)+'</b> chưa bị gỡ, không mất số.'],String(u.error.message||''));
+      return hong('Máy chủ không nhận số mới.',u.error?u.error.message:'0 dòng');}
+    y=DB_MAP.submissions(u.data[0]);submissions=submissions.map(z=>z.id===cu.id?y:z);
+    log('Thay số phiếu kỳ trước bằng phiếu gửi sớm (admin)',s.id+' → '+cu.id+' · '+kho+' · '+patch.count+' mã');
+    const d=await dbDel('submissions',{id:s.id,status:'Chờ duyệt'});
+    if(!d.ok||!d.count){errBox('Đã thay số kỳ '+tr+' nhưng CHƯA gỡ được phiếu gửi sớm',['Phiếu <b>'+escHtml(cu.id)+'</b> đã có số đúng. Phiếu <b>'+escHtml(s.id)+'</b> chưa gỡ được: xoá phiếu đó để bộ phận gửi được số kỳ '+nay+'.'],'Bảng: submissions · xoá '+s.id);cb&&cb(y);return;}
+    submissions=submissions.filter(z=>z.id!==s.id);
+  }catch(e){return errBox('Mất kết nối giữa chừng',['Tải lại trang rồi xem hai phiếu <b>'+escHtml(cu.id)+'</b> và <b>'+escHtml(s.id)+'</b> trước khi bấm lại.'],String(e&&e.message||e));}
+  finally{_dangChuyenKy=false;}
+  try{notifyWh(s.plant,s.sloc,'Số kho '+kho+' gửi ngày '+s.time+' đã được đưa về đúng kỳ '+tr+'. Kho chưa có phiếu kiểm kê kỳ '+nay+': vào Kiểm kê, đếm và gửi số ngày 25.','kkky');
+    toast('✓ Đã đưa số vào '+cu.id+'. Bấm Duyệt để chốt lại tồn đầu kỳ '+nay);cb&&cb(y);
+  }catch(e){errBox('Đã thay số kỳ '+tr,['Màn hình chưa cập nhật được, tải lại trang là thấy.'],String(e&&e.message||e));}
 }
 // HỦY DUYỆT phiếu (chỉ admin) — mở lại kỳ mà KHÔNG mất số liệu phiếu.
 // Dùng được cả khi RLS chưa cho DELETE, vì đây chỉ là UPDATE status (quyền admin đã có sẵn để duyệt).
