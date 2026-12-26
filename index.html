@@ -22325,12 +22325,12 @@ function dxMoc(p,s){
   const sub=ds[0];
   if(sub){let t=nkLuc(sub);if(!t){const k=kyKhoang(sub.period);t=k?k.den.getTime():0;}
     return {sub,items:sub.items||{},luc:t,ngay:t?ksIsoNgay(new Date(t)):'',nhan:'Biên bản '+sub.id+(sub.time?' lúc '+sub.time:'')};}
-  const ky=curPeriod(),dk=tonDauKy(p,s,ky),k=kyKhoang(ky),t=k?k.tu.getTime():0;
-  return {sub:null,items:dk.items||{},luc:t,ngay:k?ksIsoNgay(k.tu):'',nhan:'Tồn đầu kỳ '+periodVN(ky)};
+  const ky=kyMacDinhKK(p,s),dk=tonDauKy(p,s,ky),k=kyKhoang(ky),t=k?k.tu.getTime():0;   // kỳ kho đang làm, không theo ngày 26 (26/12/2026)
+  return {sub:null,ky,items:dk.items||{},luc:t,ngay:k?ksIsoNgay(k.tu):'',nhan:'Tồn đầu kỳ '+periodVN(ky)};
 }
 function dxMocTu(P){
   const sub=P.moc.subId?(submissions||[]).find(x=>x.id===P.moc.subId):null;
-  return Object.assign({},P.moc,{sub,items:sub?(sub.items||{}):(tonDauKy(P.plant,P.sloc,curPeriod()).items||{})});
+  return Object.assign({},P.moc,{sub,items:sub?(sub.items||{}):(tonDauKy(P.plant,P.sloc,P.moc.ky||kyMacDinhKK(P.plant,P.sloc)).items||{})});
 }
 /* Hàng vào / ra của từng mã SAU mốc: chứng từ ngày sau ngày mốc, hoặc cùng ngày mà lưu sau giờ mốc */
 function dxSauMoc(p,s,moc){
@@ -22342,7 +22342,7 @@ function dxSauMoc(p,s,moc){
 }
 /* Lượng dùng bình quân / ngày của từng mã = xuất (tính) của kỳ biên bản mốc ÷ số ngày của kỳ */
 function dxDungNgay(p,s,moc){
-  const per=moc.sub?moc.sub.period:kyTruoc(curPeriod());
+  const per=moc.sub?moc.sub.period:kyTruoc(moc.ky||kyMacDinhKK(p,s));
   if(!per||!nxtPhieuCua(p,s,per))return {};
   const k=kyKhoang(per);if(!k)return {};
   const ngay=Math.round((k.den-k.tu)/864e5)+1,o={};
@@ -22362,7 +22362,7 @@ function dxKq(x){
 const DX_KQ={khop:['ok','Khớp'],thieu:['cao','Thiếu'],thua:['tb','Thừa']};
 function dxBatDau(p,s,codes,lyDo,ky){
   const moc=dxMoc(p,s),sau=dxSauMoc(p,s,moc),dung=dxDungNgay(p,s,moc);
-  dxLap={by:session.name,plant:p,sloc:s,ky:ky||ktKy(),lyDo:lyDo||'',moc:{nhan:moc.nhan,luc:moc.luc,ngay:moc.ngay,subId:moc.sub?moc.sub.id:''},
+  dxLap={by:session.name,plant:p,sloc:s,ky:ky||ktKy(),lyDo:lyDo||'',moc:{nhan:moc.nhan,luc:moc.luc,ngay:moc.ngay,subId:moc.sub?moc.sub.id:'',ky:moc.ky||''},
     batDau:Date.now(),lines:[...new Set(codes||[])].map(c=>dxDong(c,moc,sau,dung)),ghiChu:'',tien:''};
   dxLuuNhap();
 }
