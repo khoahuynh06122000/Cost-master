@@ -6473,9 +6473,10 @@ function kyMacDinhKK(plant,sloc,hom){
    Kỳ mới đã được mở sổ thì thôi giữ. Qua ngày KY_GIU_DEN tháng sau cũng thôi: kho không có bản chốt tồn mà giữ mãi thì
    tới 25 họ đếm kỳ mới lại ghi vào kỳ cũ. */
 const KY_GIU_DEN=15;
+function kyHetGiu(d){return d>KY_GIU_DEN&&d<=KY_NGAY_CHOT;}   // ngày 16 → 25: thôi chờ chốt tồn kỳ trước
 function kyChuaChotTon(plant,sloc,hom){
   const h=hom||new Date(),d=h.getDate(),cur=kyCuaYmd(h.getFullYear(),h.getMonth()+1,d),tr=kyTruoc(cur);
-  if((d>KY_GIU_DEN&&d<=KY_NGAY_CHOT)||(countLists||{})[plant+'|'+sloc+'|'+cur])return '';
+  if(kyHetGiu(d)||(countLists||{})[plant+'|'+sloc+'|'+cur])return '';
   return (closings||[]).some(c=>c.plant===plant&&c.sloc===sloc&&c.period===tr&&c.status==='Đã duyệt')?'':tr;
 }
 /* Phiếu chờ duyệt ghi kỳ SAU kỳ kho đang làm (Khoa 26/12/2026) -> trả kỳ đúng, '' nếu phiếu đúng kỳ. */
@@ -6486,7 +6487,7 @@ function kkSaiKy(s){
 /* Kỳ đang làm của cả nhóm kho (màn tổng hợp): còn kho đã mở kỳ trước mà chưa chốt tồn, hoặc chưa mở được kho nào -> kỳ trước. */
 function kyDangLam(hom){
   const h=hom||new Date(),d=h.getDate(),cur=kyCuaYmd(h.getFullYear(),h.getMonth()+1,d),tr=kyTruoc(cur),ks=Object.keys(countLists||{}).map(k=>k.split('|'));
-  if((d>KY_GIU_DEN&&d<=KY_NGAY_CHOT)||ks.some(a=>a[2]===cur))return cur;
+  if(kyHetGiu(d)||ks.some(a=>a[2]===cur))return cur;
   const m=ks.filter(a=>a[2]===tr);
   return !m.length||m.some(a=>kyChuaChotTon(a[0],a[1],h))?tr:cur;
 }
@@ -13761,7 +13762,7 @@ async function clTai(id){
   if(a.error)throw a.error;
   if(!b||b.error)throw (b&&b.error)||new Error('cl_chung_tu');   // không đọc được chứng từ mà coi như chưa nộp thì sẽ đòi bộ phận nộp lại (25/12/2026)
   if(c&&!c.error&&c.data){const m=clkMap(c.data),i=clKho.findIndex(y=>y.id===id);if(i>=0)clKho[i]=m;else clKho.push(m);}
-  const o={ds:(a.data||[]).map(cldMap),ct:b.data||[],soBan:(c&&!c.error&&c.data&&Array.isArray(c.data.so_ban))?c.data.so_ban:[],kp:(c&&!c.error&&c.data&&c.data.khop&&Array.isArray(c.data.khop.ma))?c.data.khop:null,t:Date.now()};
+  const o={ds:(a.data||[]).map(cldMap),ct:b.data||[],soBan:(c&&!c.error&&c.data&&Array.isArray(c.data.so_ban))?c.data.so_ban:[],kp:(c&&!c.error&&c.data&&c.data.khop&&Array.isArray(c.data.khop.ma))?c.data.khop:null,kpLoi:!c||!!c.error,t:Date.now()};
   _clCache[id]=o;return o;
 }
 /* Thẻ ở đầu màn Kiểm kê của bộ phận */
@@ -14139,6 +14140,7 @@ function skDSTreo(k,ds){
 /* Cả kho: 4 ô bấm để lọc, mỗi mã hai hàng App / SAP. Hàng của bảng: [mã, tên, đvt, a, s, chênh, treo, {cu,cho}, muc, kiểm kê, lệch tổng] */
 function skTT(m){const c=(m[8]||[]).map(u=>u.loai);return c.includes('cho')||c.includes('cu')?'cho':c.includes('la')?'la':c.includes('xong')?'xong':'khop';}
 function skBangKho(k,o){
+  if(o.kpLoi){const l=el('div','note');l.id='skLoi';l.innerHTML='<div></div>';l.firstChild.textContent='⚠ '+L('Chưa đọc được bảng khớp SAP của kho này. Mở lại bảng để tải lại.');return l;}
   if(!o.kp)return null;const ma=o.kp.ma,N={khop:[],xong:[],cho:[],la:[]};if(!ma.length)return null;ma.forEach(m=>N[skTT(m)].push(m));
   const c=el('div','card sk-kho'),b=el('div','card-b');c.appendChild(b);
   const h=el('div','sk-kh'),t=el('b'),s=el('span');t.textContent=L('N-X-T của kho: SAP so với app');
@@ -14159,6 +14161,8 @@ function skBangKho(k,o){
     q.oninput=veDs;veDs();};
   ve();return c;}
 /* Bước 5: mã KHÔNG có trong bản chốt mà tồn SAP đã khác lúc đổ (nền = bảng khớp của kho). Mã đó lúc đổ khớp nên chưa ai xem */
+/* Số các phiếu điều chuyển chờ lên SAP đã trừ riêng khỏi lệch của dòng này */
+function skMaCho(d){return new Set(d.kp&&d.kp.ct&&d.kp.ct.cho?(d.kp.muc||[]).filter(u=>u.loai==='cho').map(u=>u.ma):[]);}
 function skNgoaiChot(c,nen,sapKho){
   if(!nen||!Array.isArray(nen.ma)||!sapKho)return null;const co=new Set((c.dong||[]).map(r=>String(r.code))),da=new Set(),ra=[];
   nen.ma.forEach(m=>{da.add(String(m[0]));if(co.has(String(m[0])))return;const cu=_rd(m[4][0]+m[4][1]+m[4][2]),s=sapKho[m[0]],moi=_rd(s?s.cuoi:0);if(Math.abs(moi-cu)>5e-4)ra.push({code:m[0],ten:m[1],dvt:m[2],cu,moi});});
@@ -14258,7 +14262,7 @@ function gtPhieu(k,d,o){
   const ma=d.laNhom?(o.ds||[]).filter(x=>x.nhom===d.nhom&&!x.laNhom).map(x=>x.code):[d.code];
   const ky=kyKhoang(k.period);if(!ky)return [];
   const tu=_isoNgay(new Date(+ky.tu-3*864e5)),den=_isoNgay(new Date(+ky.den+3*864e5)),out=[];
-  const da=d.kp&&d.kp.ct&&d.kp.ct.cho?new Set((d.kp.muc||[]).filter(u=>u.loai==='cho').map(u=>u.ma)):new Set();   // phiếu đã tách riêng, không gợi làm lý do
+  const da=skMaCho(d);   // phiếu đã tách riêng, không gợi làm lý do
   (trReqs||[]).forEach(r=>{const di=r.fromPlant===k.plant&&r.fromSloc===k.sloc,ve=r.toPlant===k.plant&&r.toSloc===k.sloc;if((!di&&!ve)||da.has(r.id))return;
     if(r.status==='Từ chối'&&(!xMoDuoc(r)||dcPhieuGuiLaiCua(r)))return;   // phiếu quá hạn vẫn gợi: kế toán duyệt bù được (24/12/2026)
     const ng=r.createdAt?_isoNgay(new Date(r.createdAt)):'';if(!ng||ng<tu||ng>den)return;
@@ -14597,7 +14601,7 @@ function xBiaTuoi(ten,dvt){return ['LIT','L'].includes(String(dvt||'').toUpperCa
 /* Xét một dòng → {nhan, loai, bang_chung, phan_hoi, yeu_cau, hoi, phan_loai, dc}. gt: câu giải trình cần xét (mặc định câu đã lưu) */
 function clXet(k,d,ds,bc,gt){
   gt=gt==null?d.gt:gt;bc=bc||xBangChung(k);
-  if(d.kp&&d.kp.ct&&d.kp.ct.cho){const da=new Set((d.kp.muc||[]).filter(u=>u.loai==='cho').map(u=>u.ma));bc=Object.assign({},bc,{da:[...da].filter(x=>x&&String(gt||'').includes(x)),req:bc.req.filter(r=>!da.has(r.id))});}   // phiếu chờ lên SAP đã trừ riêng rồi, dùng lại làm bằng chứng là chuyển hai lần
+  {const da=skMaCho(d);if(da.size)bc=Object.assign({},bc,{da:[...da].filter(x=>x&&String(gt||'').includes(x)),req:bc.req.filter(r=>!da.has(r.id))});}   // phiếu chờ lên SAP đã trừ riêng rồi, dùng lại làm bằng chứng là chuyển hai lần
   const p=k.plant,s=k.sloc,code=d.laNhom?'':d.code,ten=d.ten||'',dvt=d.dvt||'',cl=Number(d.cl)||0,ac=Math.abs(cl),thieu=cl<0,tu12=k.period>='2026-12';
   let t=' '+xKd(gt).replace(/[^a-z0-9]+/g,' ')+' ';const co=n=>_X_RX[n].test(t);
   const sl=(xSo(ac)+' '+dvt).trim(),tenM=ten+' ('+(d.code||d.nhom)+')',tk=xKd(ten).replace(/^ +/,''),bia=xBiaTuoi(ten,dvt);
