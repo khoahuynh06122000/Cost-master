@@ -158,12 +158,12 @@ async function xuLy(req, res) {
     supa('slocs?select=plant_code,sloc_code,sloc_name&plant_code=in.(' + plants + ')'),
     supa('count_lists?select=plant_code,sloc_code,items,created_by,created_at&period=eq.' + ky + '&plant_code=in.(' + plants + ')'),
     supa('submissions?select=plant_code,sloc_code&status=eq.' + encodeURIComponent('Đã duyệt') + '&period=eq.' + ky + '&plant_code=in.(' + plants + ')'),
-    supa('kho_dong?select=plant_code,sloc_code&dong=eq.true&plant_code=in.(' + plants + ')').catch(() => []),
+    supa('kho_dong?select=plant_code,sloc_code&dong=eq.true&plant_code=in.(' + plants + ')'),   // đọc hỏng thì dừng cả lượt: không biết kho nào đóng thì không được mở
   ]);
   const tenKho = new Map((slocs || []).map(s => [s.plant_code + '|' + s.sloc_code, s.sloc_name]));
   const clMap = new Map((cls || []).map(c => [c.plant_code + '|' + c.sloc_code, c]));
   const daDuyet = new Set((subs || []).map(s => s.plant_code + '|' + s.sloc_code));
-  const khoDong = new Set((Array.isArray(dongs) ? dongs : []).map(s => s.plant_code + '|' + s.sloc_code));
+  const khoDong = new Set((dongs || []).map(s => s.plant_code + '|' + s.sloc_code));
   const appUrl = APP_URL;
 
   // 25/11/2026: chạy 6 kho cùng lúc — chạy lần lượt ~87 kho × 4 lượt gọi máy chủ có thể vượt hạn 60 giây của Vercel.
