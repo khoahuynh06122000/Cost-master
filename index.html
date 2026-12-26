@@ -4218,7 +4218,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='2612-01';
+const APP_VER='2612-02';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -6476,6 +6476,11 @@ function kyChuaChotTon(plant,sloc,hom){
   const h=hom||new Date(),d=h.getDate(),cur=kyCuaYmd(h.getFullYear(),h.getMonth()+1,d),tr=kyTruoc(cur);
   if((d>KY_GIU_DEN&&d<=KY_NGAY_CHOT)||(countLists||{})[plant+'|'+sloc+'|'+cur])return '';
   return (closings||[]).some(c=>c.plant===plant&&c.sloc===sloc&&c.period===tr&&c.status==='Đã duyệt')?'':tr;
+}
+/* Phiếu chờ duyệt ghi kỳ SAU kỳ kho đang làm (Khoa 26/12/2026) -> trả kỳ đúng, '' nếu phiếu đúng kỳ. */
+function kkSaiKy(s){
+  if(!s||s.status!=='Chờ duyệt'||!s.period)return '';
+  const k=kyMacDinhKK(s.plant,s.sloc);return s.period>k?k:'';
 }
 /* Kỳ đang làm của cả nhóm kho (màn tổng hợp): còn kho đã mở kỳ trước mà chưa chốt tồn, hoặc chưa mở được kho nào -> kỳ trước. */
 function kyDangLam(hom){
@@ -16136,6 +16141,9 @@ function renderKiemke(v){
     const bSee=el('button','btn btn-ghost','Xem phiếu');bSee.onclick=()=>showDetail(_pend);
     if(coTheThayBangFile(_pend)&&!_pend._choGui){const bT=el('button','btn btn-ghost');bT.textContent=L('♻ Hủy số cũ, up file mới');bT.onclick=()=>moThayBangFile(_pend);pr.appendChild(bT);}
     if(coTheXoaPhieuKK(_pend)){const bX=el('button','btn btn-ghost');bX.style.color='var(--red)';bX.textContent=L('🗑 Xóa phiếu để làm lại');bX.onclick=()=>xoaPhieuChoDuyet(_pend);pr.appendChild(bX);}
+    if(kySoKKBat()&&!_pend._choGui&&!isViewer()&&!(_pend.chuKy&&_pend.chuKy.bp)){   /* phiếu chưa ký: ký ngay tại đây (26/12/2026) */
+      const bK=el('button','btn btn-primary');bK.type='button';bK.id='kkKyLai';bK.textContent='✍ '+L('Ký biên bản');
+      bK.onclick=async()=>{bK.disabled=true;const k=await kyBienBan([_pend],'bp');bK.disabled=false;if(k&&k.ky&&k.ky[_pend.id])renderView();};pr.appendChild(bK);}
     pr.appendChild(bEd);pr.appendChild(bSee);pb.appendChild(pr);pc.appendChild(pb);v.appendChild(pc);
     return;
   }
@@ -20818,10 +20826,11 @@ function renderTonghop(v){
       {const tamDs=arr.map(s=>({s,md:mocDuyet(s.plant,s.sloc,s.period||curPeriod(),1)})).filter(x=>x.md.tam&&!(x.md.prev&&arr.some(y=>y.id===x.md.prev.fromId)));
        if(!_hoiMocTam(tamDs))return;}
       /* Ký số (26/11/2026): kế toán nhập PIN MỘT lần, ký mọi biên bản chưa ký trong lô; biên bản ký không được thì không duyệt. */
-      if(kySoKKBat()){const can=arr.filter(s=>!(s.chuKy&&s.chuKy.kt));if(can.length){const k=await kyBienBan(can,'kt');if(k===false)return;}}
+      if(kySoKKBat()){const can=arr.filter(s=>!(s.chuKy&&s.chuKy.kt)&&!kkSaiKy(s));if(can.length){const k=await kyBienBan(can,'kt');if(k===false)return;}}
       bb.disabled=true;
       try{
         for(const s of arr){
+          {const c=kkCauSaiKy(s);if(c){truot.push(s.id+' · '+whName(s.plant,s.sloc)+' — '+c);continue;}}
           if(kySoKKBat()&&!(s.chuKy&&s.chuKy.kt)){truot.push(s.id+' · '+whName(s.plant,s.sloc)+' — chưa ký được biên bản');continue;}
           const md=mocDuyet(s.plant,s.sloc,s.period||curPeriod(),1);
           const kq=await _duyetKK(s,md);
@@ -20882,6 +20891,10 @@ function showDetail(s){
   }else{
     bar.appendChild(el('span','',`<span style="font-size:12.5px;color:var(--muted)">Chờ Kế toán viên phê duyệt.</span>`));
   }
+  {const kd=kkSaiKy(s);   /* phiếu ghi nhầm kỳ sau (26/12/2026) */
+   if(kd){const nb=el('div','note');nb.style.margin='12px 20px 0';const c=el('div');c.textContent='⚠ Phiếu ghi kỳ '+periodVN(s.period)+' nhưng kho đang ở kỳ '+periodVN(kd)+'. Chuyển về đúng kỳ rồi mới duyệt.';nb.appendChild(c);
+    if(session.role==='admin'){const bc=el('button','btn btn-primary btn-sm','📅 Chuyển về kỳ '+periodVN(kd));bc.id='kkChuyenKy';bc.type='button';bc.onclick=async()=>{bc.disabled=true;await chuyenKyPhieu(s,kd,showDetail);bc.disabled=false;};nb.appendChild(bc);}
+    card.appendChild(nb);}}
   card.appendChild(bar);
   card.appendChild(khoiKyKK(s));   /* chữ ký số biên bản + PDF (26/11/2026) */
   const bXls=el('button','btn btn-ghost btn-sm','📥 Xuất biên bản Excel (in ký)');
@@ -21115,6 +21128,7 @@ ${body}
    kỳ bằng số trên máy chủ (chỉ khi không cũ hơn mốc đang có).
    Trả {ok} | {ok:false, ly, chiTiet} | {ok:false, daDuyet:true} (phiếu đã duyệt, tồn đầu kỳ chưa ghi được). */
 async function _duyetKK(s,md){
+  {const c=kkCauSaiKy(s);if(c)return {ok:false,ly:c};}
   const ld=lastDayVN(s.period||curPeriod());
   const key=s.plant+'|'+s.sloc;
   let items={...(s.items||{})};
@@ -21147,7 +21161,9 @@ function _hoiMocTam(ds){
     +ds.slice(0,6).map(x=>'· '+x.s.id+' ← '+x.md.nguon).join(NL)+NL+NL
     +'Duyệt bây giờ sẽ chốt số đầu kỳ theo bản đó — bản đó còn sửa thì Xuất (tính) của phiếu này KHÔNG tự đổi theo. Nên duyệt kỳ trước trước.'+NL+NL+'Vẫn duyệt?');
 }
+function kkCauSaiKy(s){const kd=kkSaiKy(s);return kd?'Phiếu ghi kỳ '+periodVN(s.period)+' nhưng kho đang ở kỳ '+periodVN(kd)+'. Nhờ quản trị mở phiếu, bấm "Chuyển về kỳ '+periodVN(kd)+'" rồi mới duyệt.':'';}
 async function approveSubmission(s){
+  {const c=kkCauSaiKy(s);if(c){errBox('Phiếu đang ghi sai kỳ',[c],'Phiếu: '+s.id);return;}}
   const md=mocDuyet(s.plant,s.sloc,s.period||curPeriod(),1);
   if(md.tam&&!_hoiMocTam([{s,md}]))return;
   /* Ký số biên bản (26/11/2026): kế toán ký trước khi duyệt. Ký rồi mà duyệt trượt thì bấm lại không phải ký lần hai. */
@@ -21299,6 +21315,39 @@ async function deleteSubmission(s,cb){
     delete openingStock[key];log('Xóa phiếu kiểm kê + gỡ tồn đầu kỳ (admin)',`${s.id} · ${whName(s.plant,s.sloc)}`);toast('Đã xóa '+s.id+' & gỡ tồn đầu kỳ (trước đó chưa có)');}
   else{log('Xóa phiếu kiểm kê (admin)',`${s.id} · ${whName(s.plant,s.sloc)}`);toast('Đã xóa phiếu '+s.id);}
   cb&&cb();
+}
+/* CHUYỂN PHIẾU VỀ ĐÚNG KỲ (Khoa 26/12/2026, chỉ admin): chép nguyên phiếu sang kỳ đúng rồi mới gỡ phiếu cũ — hỏng giữa chừng thì
+   thừa một phiếu chứ không mất số đếm. Chữ ký cũ gắn với kỳ cũ nên máy chủ không nhận theo, bộ phận ký lại. */
+let _dangChuyenKy=false;
+async function chuyenKyPhieu(s,per,cb){
+  if(!session||session.role!=='admin'||!sb||_dangChuyenKy)return;
+  const kho=whName(s.plant,s.sloc),cu=periodVN(s.period),moi=periodVN(per);
+  if(!confirm('CHUYỂN PHIẾU VỀ KỲ '+moi+NL+s.id+' · '+kho+NL+NL+'· Số đã đếm ('+s.count+' mã): giữ nguyên.'+NL+'· Kỳ: '+cu+' → '+moi+', phiếu có mã số mới.'+NL+'· Chữ ký cũ gắn với kỳ '+cu+' nên bộ phận phải ký lại.'))return;
+  const hong=(ly,ct)=>errBox('Phiếu CHƯA được chuyển kỳ',[ly,'Phiếu <b>'+s.id+'</b> vẫn còn nguyên.'],'Bảng: submissions'+NL+'Phiếu: '+s.id+(ct?NL+ct:''));
+  _dangChuyenKy=true;
+  try{
+    const q=await sb.from('submissions').select('*').eq('id',s.id).limit(1);
+    if(q.error)return hong('Không đọc được phiếu trên máy chủ.',q.error.message);
+    const x=q.data&&q.data[0];
+    if(!x||x.status!=='Chờ duyệt')return hong('Phiếu vừa được xử lý ở nơi khác. Tải lại trang.');
+    const k=await sb.from('submissions').select('id,status').eq('plant_code',s.plant).eq('sloc_code',s.sloc).eq('period',per).limit(1);
+    if(k.error)return hong('Không kiểm được phiếu kỳ '+moi+'.',k.error.message);
+    if(k.data&&k.data.length)return hong('Kho này đã có phiếu kỳ '+moi+' (<b>'+k.data[0].id+'</b>, '+k.data[0].status+'). Mỗi kho mỗi kỳ chỉ một phiếu.');
+    const row={...x,id:await nextKKId(s.plant,s.sloc,kkNgayChot(per)),period:per,edits:(x.edits||[]).concat([{at:now(),by:session.name+' (chuyển từ kỳ '+cu+')',changes:[]}])};
+    delete row.chu_ky;delete row.updated_at;
+    const g=await sb.from('submissions').insert(row).select(),y=g.data&&g.data[0];
+    if(g.error||!y)return hong('Máy chủ không nhận phiếu kỳ '+moi+'.',g.error?g.error.message:'0 dòng');
+    if(!soGiongNhau(y.items,x.items)){await dbDel('submissions',{id:y.id});return hong('Số trên phiếu mới không khớp phiếu cũ nên app đã bỏ phiếu mới.');}
+    submissions.unshift(DB_MAP.submissions(y));
+    const d=await dbDel('submissions',{id:s.id,status:'Chờ duyệt'});
+    if(!d.ok||!d.count){errBox('Đã có phiếu kỳ '+moi+' nhưng CHƯA gỡ được phiếu cũ',['Phiếu mới <b>'+y.id+'</b> đã đủ số. Phiếu cũ <b>'+s.id+'</b> vẫn còn: <b>đừng duyệt phiếu cũ</b>.'],'Bảng: submissions · xoá '+s.id);return;}
+    submissions=submissions.filter(z=>z.id!==s.id);
+    log('Chuyển phiếu kiểm kê về đúng kỳ (admin)',s.id+' → '+y.id+' · '+kho+' · '+x.count+' mã');
+    notifyWh(s.plant,s.sloc,'Phiếu kiểm kê kho '+kho+' đã được chuyển từ kỳ '+cu+' về đúng kỳ '+moi+'. Số đã đếm giữ nguyên, không phải đếm lại. Vào Kiểm kê, bấm "Ký biên bản" để ký lại.','kkky');
+    toast('✓ Đã chuyển về kỳ '+moi+': '+y.id);
+    cb&&cb(submissions.find(z=>z.id===y.id));
+  }catch(e){hong('Mất kết nối giữa chừng. Tải lại trang rồi xem phiếu đang ở kỳ nào.',String(e&&e.message||e));}
+  finally{_dangChuyenKy=false;}
 }
 // HỦY DUYỆT phiếu (chỉ admin) — mở lại kỳ mà KHÔNG mất số liệu phiếu.
 // Dùng được cả khi RLS chưa cho DELETE, vì đây chỉ là UPDATE status (quyền admin đã có sẵn để duyệt).
@@ -24739,9 +24788,9 @@ function myNotifs(){
   return arr.slice(0,80);
 }
 function unreadNotifs(){const st=notifReadSet();return myNotifs().filter(x=>!st.has(x.id));}
-const NOTIF_ICO={chung:'📣',hankk:'⏰',clgt:'📋',lechcl:'⛔',doikho:'🔁',sapdc:'🔍',kkxoa:'🗑',dcnhac:'⏰',transfer:'🔄',reject:'⚠️',countlist:'🗂',reconcile:'🔁',mala:'🏷'};
+const NOTIF_ICO={chung:'📣',hankk:'⏰',clgt:'📋',lechcl:'⛔',doikho:'🔁',sapdc:'🔍',kkxoa:'🗑',dcnhac:'⏰',transfer:'🔄',reject:'⚠️',countlist:'🗂',moky:'🗂',kkky:'✍',reconcile:'🔁',mala:'🏷'};
 const NOTIF_TITLE={chung:'Thông báo từ quản trị',hankk:'Hạn gửi kiểm kê',clgt:'Giải trình chênh lệch',lechcl:'Lệch kiểm kê cần xử lý',doikho:'Yêu cầu đổi kho',sapdc:'Đối chiếu nhập kho với SAP',kkxoa:'Phiếu kiểm kê đã bị xóa',dcnhac:'Phiếu điều chuyển chờ duyệt',transfer:'Phiếu điều chuyển',reject:'Biên bản kiểm kê bị từ chối',mala:'Mã chưa có trong master data',
-  countlist:'Kế toán đã mở kỳ kiểm kê',reconcile:'Kết quả đối chiếu chốt tồn',
+  countlist:'Kế toán đã mở kỳ kiểm kê',moky:'Kết quả mở kỳ kiểm kê',kkky:'Cần ký lại biên bản kiểm kê',reconcile:'Kết quả đối chiếu chốt tồn',
   late:'Kho chưa cập nhật kiểm kê'};
 function paintBell(){
   try{chungBatLen();}catch(e){}
@@ -24826,7 +24875,7 @@ function gotoNotif(x){
     const canDuyet=String(x.message||'').indexOf('Chờ tôi duyệt')>=0;
     if(go('dieuchuyen',isViewer()?(canDuyet?'duyet':'theodoi'):(canDuyet?'duyet':'ds')))return;
   }
-  if(x.kind==='reject'||x.kind==='countlist'||x.kind==='kkxoa'||x.kind==='hankk'){if(go('kiemke',null))return;}
+  if(x.kind==='reject'||x.kind==='countlist'||x.kind==='kkky'||x.kind==='kkxoa'||x.kind==='hankk'){if(go('kiemke',null))return;}
   if(x.kind==='reconcile'){if(go('opening',null))return;}
   if(x.kind==='lechcl'){if(!isViewer())xllVaoKho();if(go('opening',isViewer()?'xll':'xem'))return;}
   if(x.kind==='clgt'&&tabs.indexOf('kiemke')>=0){

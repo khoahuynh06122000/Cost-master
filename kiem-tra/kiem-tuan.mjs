@@ -407,13 +407,16 @@ function kiemKyMacDinh() {
   const lay = a => { const i = src.indexOf('\n' + a); if (i < 0) return ''; return src.slice(i + 1).match(/^[\s\S]*?\n(?=(?:async )?(?:function|const|let|var|\/\*))/)[0]; };
   try {
     const X = vm.createContext({});
-    vm.runInContext('let countLists={},submissions=[],closings=[];' + ['const KY_NGAY_CHOT=', 'const KY_MOC_YMD=', 'const KY_GIU_DEN=', 'function _p2(', 'function kyCuaYmd(', 'function curPeriod(', 'function kyTruoc(', 'function lockedSub(', 'function periodLocked(', 'function kyMacDinhKK(', 'function kyChuaChotTon(', 'function kyDangLam(', 'function kyKiemKe('].map(lay).join('\n')
-      + ";globalThis.F=(ngay,mo,duyet,chot)=>{const k={plant:'1',sloc:'2',status:'Đã duyệt'};countLists=Object.fromEntries(mo.map(x=>['1|2|'+x,{}]));submissions=duyet.map(x=>({...k,period:x}));closings=chot.map(x=>({...k,period:x}));const h=new Date(ngay+'T09:00:00');return [kyMacDinhKK('1','2',h),kyKiemKe(h)];};", X);
+    vm.runInContext('let countLists={},submissions=[],closings=[];' + ['const KY_NGAY_CHOT=', 'const KY_MOC_YMD=', 'const KY_GIU_DEN=', 'function _p2(', 'function kyCuaYmd(', 'function curPeriod(', 'function kyTruoc(', 'function lockedSub(', 'function periodLocked(', 'function kyMacDinhKK(', 'function kkSaiKy(', 'function kyChuaChotTon(', 'function kyDangLam(', 'function kyKiemKe('].map(lay).join('\n')
+      + ";globalThis.F=(ngay,mo,duyet,chot)=>{const k={plant:'1',sloc:'2',status:'Đã duyệt'};countLists=Object.fromEntries(mo.map(x=>['1|2|'+x,{}]));submissions=duyet.map(x=>({...k,period:x}));closings=chot.map(x=>({...k,period:x}));const h=new Date(ngay+'T09:00:00');return [kyMacDinhKK('1','2',h),kyKiemKe(h)];};globalThis.G=(ky,mo)=>{countLists=Object.fromEntries(mo.map(x=>['1|2|'+x,{}]));submissions=[];closings=[];return kkSaiKy({plant:'1',sloc:'2',status:'Chờ duyệt',period:ky});};", X);
     const C = '2026-11', T = '2026-12', S = '2027-01';
     [['2026-12-26', [], [], [], T, T], ['2026-12-31', [C], [C], [C], T, T], ['2026-12-26', [C], [], [], T, T], ['2026-12-27', [T], [], [], T, T],
       ['2026-12-29', [T], [T], [], T, T], ['2026-12-31', [T], [T], [T], S, S], ['2027-01-05', [T], [T], [], T, T], ['2027-01-05', [T], [T], [T], S, S],
       ['2027-01-20', [T], [T], [], S, S], ['2027-01-25', [T, S], [T], [], S, S], ['2027-01-26', [T, S], [T], [T], S, S], ['2026-12-25', [C], [C], [], T, T]]
       .forEach(([ng, mo, du, ch, a, b]) => { const r = X.F(ng, mo, du, ch); if (r[0] !== a || r[1] !== b) sai.push(ng + ' mở [' + mo + '] duyệt [' + du + '] chốt tồn [' + ch + '] ra ' + r.join(' / ') + ', phải là ' + a + ' / ' + b); });
+    /* phiếu ghi kỳ xa hơn kỳ kho đang mở thì phải bị nhận ra, và hai đường duyệt đều chặn (2612-02) */
+    if (X.G('2099-01', ['2098-12']) !== '2098-12' || X.G('2098-12', ['2098-12']) !== '') sai.push('kkSaiKy không nhận ra phiếu ghi nhầm kỳ sau');
+    if (!/async function approveSubmission\(s\)\{\n  \{const c=kkCauSaiKy\(s\)/.test(src) || !/async function _duyetKK\(s,md\)\{\n  \{const c=kkCauSaiKy\(s\)/.test(src)) sai.push('duyệt được phiếu ghi nhầm kỳ');
   } catch (e) { sai.push(e.message); }
   return ghi('Lỗi đã biết', sai.length ? 'do' : 'ok', sai.length ? 'TÁI PHÁT: app sang kỳ mới khi chưa up chốt tồn, tồn đầu kỳ sai theo (sửa 26/12, bản 2612-01): ' + sai.join('; ') : 'Kỳ mới chỉ hiện khi đã chốt tồn kỳ trước');
 }
