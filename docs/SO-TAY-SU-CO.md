@@ -3,7 +3,7 @@
 > File này do bot **tự xuất** từ bảng `so_tay` + `su_co` sau mỗi lượt kiểm (8h, 17h). **Đừng sửa tay** — sửa trong app:
 > *Sự cố hệ thống → Sổ tay & bài học* (chỉ admin). Bài học có **dấu hiệu nhận diện** thì bot tự báo ♻️ TÁI PHÁT khi lỗi quay lại.
 
-Cập nhật: 06:21 27/12/2026 · 10 hướng dẫn · 121 bài học · 6 sự cố 30 ngày
+Cập nhật: 06:27 28/12/2026 · 10 hướng dẫn · 121 bài học · 6 sự cố 30 ngày
 
 ## Mục lục
 - [Hướng dẫn xử lý](#hướng-dẫn-xử-lý)
@@ -1240,7 +1240,7 @@ Cập nhật: 06:21 27/12/2026 · 10 hướng dẫn · 121 bài học · 6 sự 
 
 | Mã | Mức | Sự cố | Mở lúc | Đóng | Trạng thái |
 |---|---|---|---|---|---|
-| SC-2612-01 | 🟠 NẶNG | Tái phát: Người đang làm việc bị đẩy ra màn chờ duyệt, báo "Chưa ghi được hồ sơ chờ duyệt" | 09:30 26/12/2026 |  | **Đang mở** |
+| SC-2612-01 | 🟠 NẶNG | Tái phát: Người đang làm việc bị đẩy ra màn chờ duyệt, báo "Chưa ghi được hồ sơ chờ duyệt" | 09:30 26/12/2026 | 09:30 27/12/2026 | Đã ổn lại |
 | SC-1912-01 | 🟠 NẶNG | Agent nhập kho SAP chưa đẩy số ngày 18/12/2026 | 09:30 19/12/2026 | 09:30 21/12/2026 | Đã ổn lại |
 | SC-1912-02 | 🟠 NẶNG | Tái phát: Ký biên bản / phiếu báo "đã ký" trong khi thực tế chưa ký hết | 09:30 19/12/2026 | 09:30 23/12/2026 | Đã ổn lại |
 | SC-1812-01 | 🟠 NẶNG | Hàm máy chủ /api/ocr lỗi liên tục | 09:30 18/12/2026 | 09:30 19/12/2026 | Đã ổn lại |
