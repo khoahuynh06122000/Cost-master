@@ -1035,3 +1035,9 @@ notify pgrst, 'reload schema';
 -- KIỂM: phải ra so_cot = 2, so_ham = 2
 select (select count(*) from information_schema.columns where table_schema = 'public' and table_name in ('cl_dong', 'cl_kho') and column_name = 'khop') as so_cot,
        (select count(*) from pg_proc where proname in ('cl_dong_rao', 'cl_kho_rao') and prosrc like '%new.khop%') as so_ham;
+
+-- ================== PHẦN 67 — THÊM ĐIỂM BÁN NOEL 3743 (28/12/2026, đã chạy qua API) ==================
+insert into public.plants(plant_code,plant_name) values ('3743','Điểm bán Noel') on conflict do nothing;
+insert into public.slocs(plant_code,sloc_code,sloc_name)
+select v.p,v.s,v.t from (values ('3743','1000','Điểm bán Noel-NH'),('3743','1001','Đ.bán Noel-Bếp')) v(p,s,t)
+where not exists (select 1 from public.slocs k where k.plant_code=v.p and k.sloc_code=v.s);
