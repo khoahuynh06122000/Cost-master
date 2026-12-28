@@ -738,18 +738,20 @@ async function kiemHanKiemKe() {
     process.env.SUPABASE_SERVICE_ROLE_KEY = 'thu'; delete process.env.VAPID_PRIVATE_KEY; delete rq.cache[f]; delete rq.cache[rq.resolve('../lib/nhac-dc.js')];
     const { nhacKiemKe } = rq(f);
     if (/kkChanHan|KK_HAN/.test(rq('fs').readFileSync(rq.resolve('../index.html'), 'utf8'))) sai.push('app đang khoá nhập kiểm kê');
-    const P = (s, status, ngay) => ({ id: 'KK' + s, plant_code: '1', sloc_code: s, status, created_at: ngay + 'T09:00:00Z', updated_at: ngay + 'T09:00:00Z' });
+    const P = (s, status, ngay, period, ky) => ({ id: 'KK' + s, plant_code: '1', sloc_code: s, status, period: period || '2026-12', chu_ky: ky === 0 ? null : { bp: { ten: 'x' } }, created_at: ngay + 'T09:00:00Z', updated_at: ngay + 'T09:00:00Z' });
     const chay = async ngay => { const tin = [];
       globalThis.fetch = async (u, o = {}) => { u = String(u); let d = [];
-        if (o.method === 'POST') tin.push(JSON.parse(o.body)); else if (/count_lists/.test(u)) d = ['a', 'b', 'c', 'd', 'e', 'z'].map(s => ({ plant_code: '1', sloc_code: s }));
+        if (o.method === 'POST') tin.push(JSON.parse(o.body)); else if (/count_lists/.test(u)) d = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'z'].map(s => ({ plant_code: '1', sloc_code: s }));
         else if (/kho_dong/.test(u)) d = [{ plant_code: '1', sloc_code: 'z' }];
-        else if (/submissions/.test(u)) d = [P('b', 'Chờ duyệt', '2026-12-25'), P('c', 'Đã duyệt', '2026-12-25'), P('d', 'Từ chối', '2026-12-25'), P('e', 'Chờ duyệt', '2026-12-03')];
+        else if (/submissions/.test(u)) d = [P('b', 'Chờ duyệt', '2026-12-25'), P('c', 'Đã duyệt', '2026-12-25'), P('d', 'Từ chối', '2026-12-25'), P('e', 'Chờ duyệt', '2026-12-03'), P('f', 'Chờ duyệt', '2026-12-26', '2027-01'), P('g', 'Chờ duyệt', '2026-12-26', '', 0)].filter(x => /in\.\(2026-12,2027-01\)/.test(u) || x.period === '2026-12');
         return { ok: true, status: 200, json: async () => d, text: async () => '' }; };
       await nhacKiemKe({ now: Date.parse(ngay) }); return tin; };
     const t = await chay('2026-12-26T01:00:00Z');
-    if (t.map(x => x.sloc_code).join() !== 'a,d,e') sai.push('nhắc sai kho: ' + t.map(x => x.sloc_code).join());
-    if (t.some(x => x.kind !== 'hankk' || !/28\/12/.test(x.message)) || !/số gửi từ 03\/12/.test((t[2] || {}).message || '')) sai.push('câu nhắc sai');
-    const q = await chay('2026-12-29T01:00:00Z'); if (q.map(x => x.sloc_code).join() !== 'a,d,e' || q.some(x => /app khoá/.test(x.message))) sai.push('qua 28/12 nhắc sai');
+    if (t.map(x => x.sloc_code).join() !== 'a,d,e,f,g') sai.push('nhắc sai kho: ' + t.map(x => x.sloc_code).join());
+    const [tf, tg] = ['f', 'g'].map(s => t.find(x => x.sloc_code === s) || { message: '' });   // TÁI PHÁT 28/12: gửi rồi mà báo "chưa gửi"
+    if (/chưa gửi/.test(tf.message + tg.message) || !/ghi nhầm kỳ 01\/2027\. Không phải đếm lại/.test(tf.message) || !/CHƯA KÝ/.test(tg.message)) sai.push('TÁI PHÁT: kho đã gửi (ghi nhầm kỳ / chưa ký) vẫn bị báo chưa kiểm kê');
+    if (t.slice(0, 3).some(x => x.kind !== 'hankk' || !/28\/12/.test(x.message)) || !/số gửi từ 03\/12/.test((t[2] || {}).message || '')) sai.push('câu nhắc sai');
+    const q = await chay('2026-12-29T01:00:00Z'); if (q.map(x => x.sloc_code).join() !== 'a,d,e,f,g' || q.some(x => /app khoá/.test(x.message))) sai.push('qua 28/12 nhắc sai');
     if ((await chay('2026-12-10T01:00:00Z')).length) sai.push('chưa tới hạn đã nhắc');
   } catch (e) { sai.push('không chạy được: ' + e.message); }
   finally { globalThis.fetch = that; ['SUPABASE_SERVICE_ROLE_KEY', 'VAPID_PRIVATE_KEY'].forEach((k, i) => { if (cu[i] === undefined) delete process.env[k]; else process.env[k] = cu[i]; }); }
