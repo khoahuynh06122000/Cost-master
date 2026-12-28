@@ -461,6 +461,24 @@ function kiemPhieuNhamFile() {
   } catch (e) { sai.push(e.message); }
   return ghi('Lỗi đã biết', sai.length ? 'do' : 'ok', sai.length ? 'TÁI PHÁT: phiếu nhầm file / gửi sớm lọt vào tồn đầu kỳ (sửa 26/12, bản 2612-04): ' + sai.join('; ') : 'Phiếu nhầm file và phiếu gửi sớm bị chặn trước khi thành tồn đầu kỳ');
 }
+function kiemKhoaDC() {
+  const src = HTML.replace(/\r\n/g, '\n'), sai = [];
+  const lay = a => { const i = src.indexOf('\n' + a); if (i < 0) throw new Error('không thấy ' + a); return src.slice(i + 1).match(/^[\s\S]*?\n(?=(?:async )?(?:function|const|let|var|\/\*|\/\/))/)[0]; };
+  try {
+    const X = vm.createContext({});
+    vm.runInContext('let _gio=0,countLists={},closings=[],submissions=[];const D0=Date;Date=class extends D0{constructor(...a){a.length?super(...a):super(_gio);}static now(){return _gio;}};const whName=(p,s)=>p+"/"+s;function periodVN(p){return p;}function periodLocked(){return false;}\n'
+      + ['const KY_NGAY_CHOT=', 'const KY_MOC_YMD=', 'function _p2(', 'function _isoNgay(', 'function kyCuaYmd(', 'function periodOfDate(', 'function curPeriod(', 'function kyTruoc(', 'function ngayLapPhieu(', 'function ngayChuyenCuaPhieu(', 'const DC_KHOA_GIO=', 'function dcDaKhoa(', 'function dcKyGhi(', 'function dcBlockers('].map(lay).join('\n')
+      + `;const k={fromPlant:'1',fromSloc:'2',toPlant:'3',toSloc:'4'},g=(d,h,m)=>new D0(2098,11,d,h,m||0).getTime();
+      globalThis.K=(d,h,m,coGio)=>{countLists={'1|2|2098-12':coGio===false?{}:{moLuc:new D0(g(25,17)).toISOString()}};_gio=g(d,h,m);return dcBlockers('1','2','3','4','2098-12').length;};
+      globalThis.G=(lapD,lapH,d,h,them,chot)=>{closings=chot?[{plant:'3',sloc:'4',period:'2098-12',status:'Đã duyệt'}]:[];_gio=g(d,h);return dcKyGhi({...k,kind:'xin',createdAt:new D0(g(lapD,lapH)).toISOString(),...(them||{})});};`, X);
+    [[25, 17, 1, 0], [26, 4, 59, 0], [26, 5, 0, 1], [27, 9, 0, 1]].forEach(([d, h, m, ra]) => { if (X.K(d, h, m) !== ra) sai.push('mở kỳ 17h ngày 25, lúc ' + h + ':' + m + ' ngày ' + d + ' phải ' + (ra ? 'khóa' : 'mở')); });
+    if (X.K(25, 18, 0, false) !== 1) sai.push('bản mở kỳ không có giờ phải coi là đã khóa');
+    [[[25, 22, 26, 2], '2098-12'], [[25, 8, 26, 9], '2098-12'], [[26, 1, 26, 2], '2099-01'], [[25, 22, 25, 23], '2098-12'], [[25, 22, 26, 2, { _kyGhiSo: '2099-01' }], '2099-01'], [[25, 22, 29, 8, null, 1], '2099-01'], [[25, 22, 26, 8, { kind: 'du' }], '2098-12']]
+      .forEach(([a, ra]) => { const r = X.G(...a); if (r !== ra) sai.push('phiếu lập ' + a[1] + 'h ngày ' + a[0] + ' duyệt ' + a[3] + 'h ngày ' + a[2] + ' ghi kỳ ' + r + ', phải là ' + ra); });
+    if (!/const per=dcKyGhi\(r\);/.test(lay('function dcReqCard(')) || !/const _k=dcKyGhi\(r\)/.test(lay('async function _approveTransferReq('))) sai.push('thẻ duyệt và lúc ghi sổ không dùng chung dcKyGhi');
+  } catch (e) { sai.push(e.message); }
+  return ghi('Lỗi đã biết', sai.length ? 'do' : 'ok', sai.length ? 'TÁI PHÁT: phiếu điều chuyển ngày 25 bị khóa sớm / nhảy sang kỳ sau (sửa 28/12, bản 2812-02): ' + sai.join('; ') : 'Điều chuyển khóa sau khi mở kỳ 12 giờ, phiếu lập ngày 25 vẫn ở đúng kỳ');
+}
 function kiemXetGiaiTrinh() {
   const src = HTML.replace(/\r\n/g, '\n'), tu = src.indexOf('/* ===== XÉT GIẢI TRÌNH TỨC THÌ'), den = src.indexOf('/* ===== HẾT XÉT GIẢI TRÌNH');
   const lay = a => { const i = src.indexOf('\n' + a); if (i < 0) throw new Error('không thấy ' + a); const m = src.slice(i + 1).match(/^[\s\S]*?\n(?=(?:async )?(?:function|const|let|var|\/\*))/); return m[0]; };
@@ -927,7 +945,7 @@ function kiemTroLy() {
 // ------------------------------------------------------------------ chạy
 const NHAN = { ok: '✅', vang: '🟡', do: '🔴' };
 // Mỗi hạng mục chạy riêng: một hạng mục hỏng không được làm mất kết quả các hạng mục khác.
-const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Số liệu', kiemPhanTreo], ['Lỗi đã biết', kiemKyMacDinh], ['Lỗi đã biết', kiemPhieuNhamFile], ['Lỗi đã biết', kiemHanKiemKe], ['Lỗi đã biết', kiemMotDuong], ['Lỗi đã biết', kiemChotBia], ['Lỗi đã biết', kiemChotThang], ['Lỗi đã biết', kiemLechQuaHan], ['Lỗi đã biết', kiemDaXuLy], ['Trợ lý', kiemTroLy], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
+const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Số liệu', kiemPhanTreo], ['Lỗi đã biết', kiemKyMacDinh], ['Lỗi đã biết', kiemPhieuNhamFile], ['Lỗi đã biết', kiemKhoaDC], ['Lỗi đã biết', kiemHanKiemKe], ['Lỗi đã biết', kiemMotDuong], ['Lỗi đã biết', kiemChotBia], ['Lỗi đã biết', kiemChotThang], ['Lỗi đã biết', kiemLechQuaHan], ['Lỗi đã biết', kiemDaXuLy], ['Trợ lý', kiemTroLy], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
   .concat(OFFLINE ? [] : [['Máy chủ', kiemMayChu], ['CSDL', kiemCsdl], ['Số liệu', kiemSoLieu]]);
 for (const [ten, f] of VIEC) {
   try { await f(); }
