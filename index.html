@@ -4218,7 +4218,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='2612-04';
+const APP_VER='2812-01';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -5352,14 +5352,23 @@ function dcDauSo(t){const ok=k=>k&&k.indexOf('|')>0;return ok(t.toKey)?[t.toKey.
 function dcHopLoai(dau){return !dashLoaiDC||dau.some(x=>dcLoaiKho(x[0],x[1])===dashLoaiDC);}
 /* Hàng chip chọn loại kho — dùng chung cho Theo dõi sổ và Toàn bộ phiếu yêu cầu */
 function dcChipLoai(host,dsPhieu){
+  veChipLoai(host,dashLoaiDC,k=>(dsPhieu||[]).filter(r=>!k||dcDauPhieu(r).some(x=>dcLoaiKho(x[0],x[1])===k)).length,k=>{dashLoaiDC=k;renderView();});
+}
+function veChipLoai(host,chon,dem,dat){
   const bar=el('div');bar.style.cssText='display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 10px';
   bar.appendChild(el('span','ctx-lb','Loại kho'));
-  const dem=k=>(dsPhieu||[]).filter(r=>!k||dcDauPhieu(r).some(x=>dcLoaiKho(x[0],x[1])===k)).length;
   [['','Tất cả'],['nh','🍽 Nhà hàng'],['bep','🍳 Bếp']].forEach(([k,lb])=>{
-    const b=el('button','btn btn-sm '+(dashLoaiDC===k?'btn-brand':'btn-ghost'),lb+' ('+dem(k)+')');
-    b.onclick=()=>{dashLoaiDC=k;renderView();};bar.appendChild(b);});
+    const b=el('button','btn btn-sm '+(chon===k?'btn-brand':'btn-ghost'),lb+' ('+dem(k)+')');b.type='button';b.setAttribute('aria-pressed',chon===k);
+    b.onclick=()=>dat(k);bar.appendChild(b);});
   host.appendChild(bar);
 }
+/* Duyệt phiếu kiểm kê (Khoa 28/12/2026): admin cũng là kế toán nên duyệt được; bếp là việc của kế toán định lượng → admin mặc định chỉ xem nhà hàng,
+   bấm chip để xem bếp. null = chưa chọn. */
+let dashLoaiKK=null,dashTTKK='';
+function kkLoaiLoc(){return dashLoaiKK===null?(session&&session.role==='admin'?'nh':''):dashLoaiKK;}
+function kkHopLoai(s,k){return !k||dcLoaiKho(s.plant,s.sloc)===k;}
+function kkChoToi(){const k=session&&session.role==='admin'?'nh':'';return submissions.filter(s=>s.status==='Chờ duyệt'&&kkHopLoai(s,k));}
+function kkChipLoai(host,ds){veChipLoai(host,kkLoaiLoc(),k=>ds.filter(s=>kkHopLoai(s,k)).length,k=>{dashLoaiKK=k;renderView();});}
 let dashKyDC=null;     // tháng đang lọc ở Theo dõi sổ điều chuyển: null = chưa chọn (mặc định tháng này), '' = tất cả
 let dashPlantDC='';    // khu (plant) CHO hàng đang lọc ở Theo dõi sổ điều chuyển
  let dashSlocDC='';     // kho nguồn cụ thể trong khu đó
@@ -9331,8 +9340,8 @@ function viecCuaToi(){
     ds.push({t:(huy?'Duyệt phiếu hủy ':r.kind==='du'?'Nhận hàng dư ':'Duyệt phiếu xin hàng ')+r.id,
       sub:whName(r.fromPlant,r.fromSloc)+(huy?'':' → '+whName(r.toPlant,r.toSloc))+' · '+Object.keys(r.items||{}).length+' mã',
       han:huy?'':vcConGio(con),ic:'dc',muc:!huy&&con<12*3600e3?'do':'gap',gap:true,ord:huy?9e12:con,go:()=>vcDi('dieuchuyen','duyet','dieuchuyenDash')});});}catch(e){}
-  try{if(viewer){const cho=submissions.filter(s=>s.status==='Chờ duyệt'&&!s._choGui);
-    if(cho.length)ds.push({t:'Duyệt '+cho.length+' biên bản kiểm kê',sub:[...new Set(cho.map(s=>whName(s.plant,s.sloc)))].slice(0,3).join(', ')+(cho.length>3?'…':''),ic:'kk',muc:'gap',gap:true,ord:1e12,go:()=>vcDi('kiemke','theodoi','kiemkeDash')});}}catch(e){}
+  try{if(viewer){const cho=kkChoToi().filter(s=>!s._choGui);
+    if(cho.length)ds.push({t:'Duyệt '+cho.length+' biên bản kiểm kê'+(session.role==='admin'?' nhà hàng':''),sub:[...new Set(cho.map(s=>whName(s.plant,s.sloc)))].slice(0,3).join(', ')+(cho.length>3?'…':''),ic:'kk',muc:'gap',gap:true,ord:1e12,go:()=>vcDi('kiemke','theodoi','kiemkeDash')});}}catch(e){}
   try{const n=viewer?clDemKT():clDemBP();if(n)ds.push({t:viewer?('Thẩm định giải trình chênh lệch · '+n+' kho'):('Giải trình chênh lệch · '+n+' kho'),sub:viewer?'Bộ phận đã gửi, chờ kế toán xem':'Kế toán đã đổ bảng chênh lệch — giải trình từng dòng rồi gửi',
     ic:'cl',muc:viewer?'gap':'do',gap:true,ord:2e12,go:()=>{clMo=gtVaoThang();activeTab='kiemke';if(viewer){hubOpen['kiemkeDash']='giaitrinh';}renderNav();renderView();window.scrollTo(0,0);}});}catch(e){}
   try{const n=xllDemCanXuLy();if(n)ds.push({t:'Xử lý '+n+' mã lệch sau chốt tồn',sub:viewer?'Bộ phận đã đề xuất — kế toán chốt':'Ghi phương án xử lý trước ngày 25',ic:'cl',muc:'gap',gap:true,ord:3e12,go:()=>{if(!viewer)xllVaoKho();vcDi('opening',viewer?'xll':'xem','openingDash');}});}catch(e){}
@@ -10292,7 +10301,7 @@ function renderKiemkeDash(v){
       bb.appendChild(bGo);bn.appendChild(bb);v.appendChild(bn);
     }
   }
-  const _cho=submissions.filter(s=>s.status==='Chờ duyệt').length;
+  const _cho=kkChoToi().length;
   renderHubView(v,'kiemkeDash',[
     {k:'moky',ico:HIC.sheet,title:'Mở kỳ kiểm kê',sub:'Nạp danh mục cần đếm rồi gửi cho giám sát',render:renderOpenCountCard},
     {k:'upxls',ico:HIC.box,title:'Nhập số kiểm kê từ Excel',sub:'Nhập thay điểm bán khi giám sát không tự đếm được',render:v2=>renderKKUpload(v2)},
@@ -10808,22 +10817,26 @@ function kkDashList(v){
   const periods=[...new Set(submissions.map(s=>s.period).filter(Boolean).concat([curPeriod(),KYK]))].filter(Boolean).sort().reverse();
   v.appendChild(dashFilterCard(dashPlantKK,dashSlocKK,
     val=>{dashPlantKK=val;dashSlocKK='';renderView();},
-    val=>{dashSlocKK=val;renderView();},
+    val=>{dashSlocKK=val;if(val&&!kkHopLoai({plant:dashPlantKK,sloc:val},kkLoaiLoc()))dashLoaiKK='';renderView();},
     {periods,period:KYK,onPickPeriod:val=>{dashPeriodKK=val;renderView();}}));
   let rows=dashPlantKK?submissions.filter(s=>s.plant===dashPlantKK):submissions;
   if(dashPlantKK&&dashSlocKK)rows=rows.filter(s=>s.sloc===dashSlocKK);
   if(KYK)rows=rows.filter(s=>s.period===KYK);
-  const total=rows.length;
+  const hopTT=s=>!dashTTKK||s.status===dashTTKK;
+  if(!isScoped())kkChipLoai(v,rows.filter(hopTT));   // kế toán định lượng chỉ có kho bếp của mình
+  rows=rows.filter(s=>kkHopLoai(s,kkLoaiLoc()));
+  const tong=rows.length;
   const cho=rows.filter(s=>s.status==='Chờ duyệt').length;
   const duyet=rows.filter(s=>s.status==='Đã duyệt').length;
   const plantsWith=new Set(rows.map(s=>s.plant)).size;
   const stats=el('div','stats');
-  stats.innerHTML=`
-    <div class="stat"><div class="ic" style="background:var(--t-mint);color:var(--brand-ink)">📋</div><div><div class="n tnum">${total}</div><div class="l">Tổng phiếu</div></div></div>
-    <div class="stat"><div class="ic" style="background:var(--t-amber);color:var(--accent-ink)">⏳</div><div><div class="n tnum">${cho}</div><div class="l">Chờ duyệt</div></div></div>
-    <div class="stat"><div class="ic" style="background:var(--green-bg);color:var(--green)">✓</div><div><div class="n tnum">${duyet}</div><div class="l">Đã duyệt</div></div></div>
-    <div class="stat"><div class="ic" style="background:var(--t-red);color:var(--red)">🏪</div><div><div class="n tnum">${dashPlantKK?new Set(rows.map(s=>s.sloc)).size:plantsWith}</div><div class="l">${dashPlantKK?'Kho có phiếu':'Điểm bán có phiếu'}</div></div></div>`;
+  [['',tong,'Tổng phiếu','📋','var(--t-mint)','var(--brand-ink)'],['Chờ duyệt',cho,'Chờ duyệt','⏳','var(--t-amber)','var(--accent-ink)'],['Đã duyệt',duyet,'Đã duyệt','✓','var(--green-bg)','var(--green)'],
+   [null,dashPlantKK?new Set(rows.map(s=>s.sloc)).size:plantsWith,dashPlantKK?'Kho có phiếu':'Điểm bán có phiếu','🏪','var(--t-red)','var(--red)']].forEach(([m,n,l,ic,bg,cl])=>{
+    const o=el(m===null?'div':'button','stat'+(m===dashTTKK?' on':''),`<div class="ic" style="background:${bg};color:${cl}">${ic}</div><div><div class="n tnum">${n}</div><div class="l">${l}</div></div>`);
+    if(m!==null){o.type='button';o.setAttribute('aria-pressed',m===dashTTKK);o.onclick=()=>{dashTTKK=m;renderView();};}
+    stats.appendChild(o);});
   v.appendChild(stats);
+  rows=rows.filter(hopTT);const total=rows.length;
   let bars;
   if(dashPlantKK){const bySloc={};rows.forEach(s=>{bySloc[s.sloc]=(bySloc[s.sloc]||0)+1;});bars=Object.entries(bySloc).map(([sl,n])=>[whName(dashPlantKK,sl),n]).sort((a,b)=>b[1]-a[1]).slice(0,12);}
   else{const byPlant={};rows.forEach(s=>{byPlant[s.plant]=(byPlant[s.plant]||0)+1;});bars=Object.entries(byPlant).map(([p,n])=>[plantName(p),n]).sort((a,b)=>b[1]-a[1]).slice(0,10);}
@@ -10833,7 +10846,7 @@ function kkDashList(v){
   card.appendChild(el('div','card-h',`<span class="ct">${KYK?'Phiếu tháng '+periodVN(KYK):'Phiếu gần đây'}</span><span class="badge badge-soft">${total}</span>`));
   const body=el('div');
   if(!total)body.appendChild(el('div','empty',KYK
-    ?`<div class="big">Tháng ${periodVN(KYK)} chưa có phiếu</div><div>Không có phiếu nào khớp bộ lọc hiện tại. Chọn "Tất cả tháng" để xem lại toàn bộ.</div>`
+    ?`<div class="big">Tháng ${periodVN(KYK)} chưa có phiếu</div><div>Không có phiếu nào khớp bộ lọc hiện tại. Bấm "Tổng phiếu", đổi loại kho hoặc chọn "Tất cả tháng" để xem lại.</div>`
     :`<div class="big">Chưa có phiếu</div><div>Khi điểm bán gửi số, phiếu sẽ hiện ở đây.</div>`));
   else{
     const w=el('div','tbl-wrap');const tbl=el('table');
@@ -20806,12 +20819,14 @@ function nhanChoGui(){
     : '<span class="badge badge-wait">📴 Chưa gửi — chờ có mạng</span>';
 }
 function renderTonghop(v){
-  const isKTV = session && (session.role==='ketoan_vien'||session.role==='ketoan_dl');   // KT định lượng duyệt hàng loạt phiếu bếp của mình (30/10/2026)
+  const isKTV = isPrivileged();   // KT định lượng duyệt hàng loạt phiếu bếp của mình (30/10/2026); admin cũng duyệt (28/12/2026)
+  const dsPhieu=submissions.filter(s=>kkHopLoai(s,kkLoaiLoc()));
   v.appendChild(el('div','page-head',`<div><h1>Tổng hợp số liệu</h1><div class="ph-sub">Cập nhật tức thì khi điểm bán gửi số đếm và điều chuyển.</div></div>`));
-  const pending=submissions.filter(s=>s.status==='Chờ duyệt').length;
+  if(!isScoped())kkChipLoai(v,submissions);
+  const pending=dsPhieu.filter(s=>s.status==='Chờ duyệt').length;
   const stats=el('div','stats');
   stats.innerHTML=`
-    <div class="stat"><div class="ic" style="background:var(--green-bg);color:var(--green)">${IC.count}</div><div><div class="n tnum">${submissions.length}</div><div class="l">Phiếu kiểm kê đã gửi</div></div></div>
+    <div class="stat"><div class="ic" style="background:var(--green-bg);color:var(--green)">${IC.count}</div><div><div class="n tnum">${dsPhieu.length}</div><div class="l">Phiếu kiểm kê đã gửi</div></div></div>
     <div class="stat"><div class="ic" style="background:var(--t-amber);color:var(--accent-ink)">⏳</div><div><div class="n tnum">${pending}</div><div class="l">Đang chờ phê duyệt</div></div></div>
     <div class="stat"><div class="ic" style="background:var(--t-mint);color:var(--brand-ink)">${IC.transfer}</div><div><div class="n tnum">${transfers.length}</div><div class="l">Phiếu điều chuyển</div></div></div>`;
   v.appendChild(stats);
@@ -20840,14 +20855,14 @@ function renderTonghop(v){
   const bulkBtn = isKTV&&pending>0 ? `<button class="btn btn-primary btn-sm" id="bulkApprove"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Duyệt đã chọn (<span id="selCount">0</span>)</button>` : '';
   card.appendChild(el('div','card-h',`<div><span class="ct">Phiếu kiểm kê đã nộp</span> <span class="cs">· cập nhật tức thì</span></div><div style="display:flex;gap:8px">${bulkBtn}<button class="btn btn-ghost btn-sm" onclick="exportCounts()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Xuất CSV</button></div>`));
   const body=el('div');
-  if(!submissions.length){body.appendChild(el('div','empty',`<div class="ei">${IC.count}</div><div class="big">Chưa có phiếu kiểm kê nào</div><div>Khi điểm bán gửi số đếm, phiếu sẽ hiện ở đây ngay lập tức.</div>`));}
+  if(!dsPhieu.length){body.appendChild(el('div','empty',`<div class="ei">${IC.count}</div><div class="big">Chưa có phiếu kiểm kê nào</div><div>Khi điểm bán gửi số đếm, phiếu sẽ hiện ở đây ngay lập tức.</div>`));}
   else{
     const sel=new Set();
     const w=el('div','tbl-wrap');const tbl=el('table');
     const chkHead=isKTV?'<th style="width:34px"></th>':'';
     tbl.innerHTML=`<thead><tr>${chkHead}<th>Mã phiếu</th><th>Kho</th><th>Người gửi</th><th>Thời gian</th><th class="num">Số mã</th><th>Trạng thái</th><th></th></tr></thead>`;
     const tb=el('tbody');
-    submissions.forEach(s=>{
+    dsPhieu.forEach(s=>{
       const canSel=isKTV&&s.status==='Chờ duyệt';
       const chkCell=isKTV?`<td>${canSel?`<input type="checkbox" class="rowchk">`:''}</td>`:'';
       const tr=el('tr',null,`${chkCell}<td class="cell-strong tnum">${s.id}</td>
@@ -20908,8 +20923,8 @@ function showDetail(s){
   const card=el('div','card');
   card.appendChild(el('div','card-h',`<div><span class="ct">${s.id} · ${whName(s.plant,s.sloc)}</span><div class="cs">${plantName(s.plant)} · Sloc ${s.sloc} · gửi bởi ${s.user} lúc ${s.time}</div></div>${statusBadge(s.status)}`));
 
-  // hàng nút hành động (phê duyệt / AI) — kế toán viên và kế toán định lượng
-  const isKTV = session.role==='ketoan_vien'||session.role==='ketoan_dl';
+  // hàng nút hành động (phê duyệt / AI) — kế toán viên, kế toán định lượng và admin (Khoa 28/12/2026)
+  const isKTV = isPrivileged();
   const bar=el('div');bar.style.cssText='padding:14px 20px;border-bottom:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap;align-items:center';
   if(isKTV && s.status==='Chờ duyệt'){
     const bApprove=el('button','btn btn-primary btn-sm','<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Phê duyệt biên bản');
@@ -20917,7 +20932,7 @@ function showDetail(s){
     const bReject=el('button','btn btn-ghost btn-sm','✕ Từ chối duyệt');bReject.style.color='var(--red)';
     bReject.onclick=()=>rejectSubmission(s);
     bar.appendChild(bApprove);bar.appendChild(bReject);
-    bar.appendChild(el('span','',`<span style="font-size:12.5px;color:var(--muted)">Duyệt: số đếm thành <b>tồn cuối kỳ</b> & lưu làm <b>tồn đầu kỳ</b> kỳ sau. Từ chối: <b>xóa số liệu</b> & báo giám sát kiểm lại.</span>`));
+    bar.appendChild(el('span','',`<span style="font-size:12.5px;color:var(--muted)">Duyệt: số đếm thành <b>tồn cuối kỳ</b> & lưu làm <b>tồn đầu kỳ</b> kỳ sau. Từ chối: <b>xóa số liệu</b> & báo giám sát kiểm lại.${session.role==='admin'&&laKhoBep(s.plant,s.sloc)?' <b>Phiếu bếp: kế toán định lượng duyệt.</b>':''}</span>`));
   }else if(s.status==='Đã duyệt'){
     bar.appendChild(el('span','',`<span style="font-size:12.5px;color:var(--green);font-weight:600">✓ Đã duyệt bởi ${s.approvedBy||'—'} lúc ${s.approvedAt||'—'} · đã chốt làm tồn đầu kỳ.</span>`));
     if(session.role==='admin'){
@@ -25123,7 +25138,7 @@ function myTodoCount(){
     if(typeof pendingUsersForMe==='function')n+=pendingUsersForMe().length;
     if(typeof ycdkChoToi==='function')n+=ycdkChoToi().length;
     if(session&&(session.role==='ketoan_vien'||session.role==='admin'))
-      n+=submissions.filter(s=>s.status==='Chờ duyệt').length;
+      n+=kkChoToi().length;
     if(session&&session.wh&&session.wh.length){
       const mine=new Set(session.wh.map(w=>w.plant+'|'+w.sloc));
       n+=shifts.filter(s=>s.status==='Chờ nhận'&&mine.has(s.plant+'|'+s.sloc)).length;
