@@ -367,6 +367,21 @@ function kiemTaiPhat() {
   }
 }
 
+/* Nhập phiếu giấy (28/12/2026, bản 2812-08): đường dự phòng CHỈ admin, máy chủ chặn vai, và chỉ ghi sổ qua approveTransferReq — thêm đường ghi riêng là một lần chuyển vào sổ hai lần. */
+function kiemPhieuGiay() {
+  const loi = [], khuc = (HTML.match(/\/\* NHẬP PHIẾU GIẤY[\s\S]*?(?=\/\* NHẬP KHO CỦA BỘ PHẬN)/) || [''])[0];
+  const ham = ten => (khuc.match(new RegExp('function ' + ten + '\\([\\s\\S]*?\\n(?=(?:async )?function |let |const |/\\*)')) || [''])[0];
+  if (!khuc) loi.push('không tìm thấy khối mã nhập phiếu giấy');
+  if (!/session&&session\.role==='admin'&&\{k:'giay'/.test(HTML)) loi.push('thẻ hiện cho vai khác admin');
+  for (const h of ['renderPhieuGiay', 'pgGhi']) if (!/session\.role!=='admin'/.test(ham(h))) loi.push(h + ' không chặn vai khác admin');
+  if (!/approveTransferReq\(/.test(ham('pgGhi')) || /from\('transfers'\)/.test(khuc)) loi.push('ghi sổ không qua approveTransferReq');
+  if (!/phiếu giấy số %/.test(ham('pgGhi'))) loi.push('không kiểm trùng số phiếu giấy trên máy chủ');
+  if (/getDocument\(/.test(khuc) && !/isEvalSupported:false/.test(khuc)) loi.push('đọc PDF chưa tắt eval (CVE-2024-4367)');
+  let api = ''; try { api = fs.readFileSync(path.join(ROOT, 'api/ocr.js'), 'utf8'); } catch (e) { /* báo ở dưới */ }
+  if (!/vaiCua\([^)]*\)\)?\s*!==\s*'admin'/.test(api)) loi.push('api/ocr.js không chặn vai khác admin khi đọc phiếu giấy');
+  if (loi.length) ghi('Lỗi đã biết', 'do', 'Nhập phiếu giấy: ' + loi.join('; '));
+}
+
 /* Nhãn lý do giải trình (GT_LY trong app) phải khớp từng chữ với NHAN_CAU của agent đề xuất — lệch là agent âm thầm đoán theo chữ. */
 function kiemNhanGiaiTrinh() {
   const tep = path.join(ROOT, '..', '..', 'agent-chenh-lech', 'de_xuat.py');
@@ -950,7 +965,7 @@ function kiemTroLy() {
 // ------------------------------------------------------------------ chạy
 const NHAN = { ok: '✅', vang: '🟡', do: '🔴' };
 // Mỗi hạng mục chạy riêng: một hạng mục hỏng không được làm mất kết quả các hạng mục khác.
-const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Số liệu', kiemPhanTreo], ['Lỗi đã biết', kiemKyMacDinh], ['Lỗi đã biết', kiemPhieuNhamFile], ['Lỗi đã biết', kiemKhoaDC], ['Lỗi đã biết', kiemHanKiemKe], ['Lỗi đã biết', kiemMotDuong], ['Lỗi đã biết', kiemChotBia], ['Lỗi đã biết', kiemChotThang], ['Lỗi đã biết', kiemLechQuaHan], ['Lỗi đã biết', kiemDaXuLy], ['Trợ lý', kiemTroLy], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
+const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemPhieuGiay], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Số liệu', kiemPhanTreo], ['Lỗi đã biết', kiemKyMacDinh], ['Lỗi đã biết', kiemPhieuNhamFile], ['Lỗi đã biết', kiemKhoaDC], ['Lỗi đã biết', kiemHanKiemKe], ['Lỗi đã biết', kiemMotDuong], ['Lỗi đã biết', kiemChotBia], ['Lỗi đã biết', kiemChotThang], ['Lỗi đã biết', kiemLechQuaHan], ['Lỗi đã biết', kiemDaXuLy], ['Trợ lý', kiemTroLy], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
   .concat(OFFLINE ? [] : [['Máy chủ', kiemMayChu], ['CSDL', kiemCsdl], ['Số liệu', kiemSoLieu]]);
 for (const [ten, f] of VIEC) {
   try { await f(); }

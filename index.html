@@ -1891,6 +1891,11 @@
   .kyso-nut{display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap}
   .kyso-nd{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface-2);max-height:220px;overflow:auto}
   .kyso-nd1{font-weight:700;font-size:13px;margin:2px 0}
+.pg-dau{font-weight:800;font-size:15px}.pg .btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}.pg-nut{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.pg-the{margin-top:14px}.pg-doi{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;align-items:start}.pg-ruot{min-width:0}
+.pg-anh{min-width:0;position:sticky;top:calc(96px + env(safe-area-inset-top,0px))}.pg-anh img{display:block;width:100%;max-height:70vh;object-fit:contain;background:var(--surface-2);border:1px solid var(--line);border-radius:10px}.pg-the.xong .pg-anh img{max-height:120px}.pg-to img{max-width:100%;height:auto}
+.pg-luoi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}.pg-luoi .field{margin:0;min-width:0}.pg-dong{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:space-between;border-top:1px solid var(--line);padding:10px 0;margin-top:10px}.pg-ten{flex:1 1 240px;min-width:0}.pg-ten .btn{margin-top:6px}
+.pg-goi{display:flex;flex-direction:column;align-items:flex-start;gap:4px}.pg-goi .btn{white-space:normal;text-align:left;height:auto;max-width:100%}.pg-sl{display:flex;align-items:center;gap:8px;align-self:flex-start}.pg-sl .input{width:92px;text-align:right}.pg-mo{color:var(--accent-ink);font-weight:700;font-size:12.5px;margin-top:4px}.pg-loi{color:var(--red);font-weight:700;font-size:13px}.pg-duoi{margin-top:8px}
+@media(max-width:760px){.pg-doi{grid-template-columns:minmax(0,1fr)}.pg-anh{position:static}.pg-anh img{max-height:46vh}}
 .dc-bu{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:8px;font-size:13px}.dc-bu span{min-width:0;flex:1}.dc-bu .input{width:96px;flex:none;text-align:right}
   .kyso-nd2{font-size:12.5px;color:var(--ink);line-height:1.5}
   .kyso-o{border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center;background:#fff;color:#14213d}
@@ -4218,7 +4223,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='2812-07';
+const APP_VER='2812-08';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -11843,9 +11848,189 @@ function renderDieuchuyenDash(v){
     /* Bỏ thẻ việc riêng cho "Xuất Excel mẫu SAP" (Khoa 24/09/2026): nó chỉ là một
        nút tải file, tách thành một khung riêng làm màn rườm ra. Nút giờ nằm ngay
        cuối màn "Theo dõi sổ điều chuyển" — chỗ người ta vốn đang xem sổ. */
+    session&&session.role==='admin'&&{k:'giay',ico:HIC.sheet,title:'Nhập phiếu giấy (PDF)',sub:'Phiếu viết tay bổ sung bất thường: máy đọc ra bảng nháp, đối chiếu rồi ghi từng phiếu',render:renderPhieuGiay},
     {k:'xls',ico:HIC.sheet,title:'Nạp Excel điều chuyển',sub:'File SharePoint — ghi nhận việc đã xảy ra, vào thẳng sổ',render:dcNapExcel},
   ]);
 }
+/* NHẬP PHIẾU GIẤY (Khoa 28/12/2026) — đường dự phòng, CHỈ admin: bộ phận bổ sung phiếu chuyển viết tay, admin đẩy PDF / ảnh lên, máy đọc ra
+   bảng nháp để admin sửa rồi ghi từng phiếu. Không tự ghi gì từ kết quả đọc. Ghi = tạo phiếu xin (ngày lập = ngày trên giấy) rồi đi qua
+   approveTransferReq như mọi phiếu: ký số, kiểm máy chủ, sổ trước phiếu sau. File PDF không lưu lại. */
+const PG={trang:[],phieu:[],nap:'',so:0};let _pgLibP=null,_pgChay=0;
+const PG_TEN={'1040|2017':['kavkaz','kav kaz','la pensee'],'1047|2024':['mango','mango holic'],'1038|2013':['b8','nh b8','brasseries'],'2115|2000':['sky','rosa sky'],
+  '1046|2023':['b1','nh b1'],'2341|1000':['eric kayser','kayser'],'1043|2020':['le petrin','lepetrin','petrin'],'1049|2028':['sunbun','sunbuns'],'3743|1000':['noel','nh noel','noel nh'],'3743|1001':['bep noel','noel bep']};
+const pgChu=s=>_kdau(s).replace(/[^a-z0-9]+/g,' ').trim();
+const pgSoGon=s=>String(s||'').replace(/\D/g,'').replace(/^0+/,'');
+function pgSoCua(reason){const m=/phiếu giấy số (\S+)/.exec(String(reason||''));return m?pgSoGon(m[1]):'';}
+/* Đoán kho CHỈ khi chữ trên phiếu trùng hẳn tên quen / tên kho và chỉ ra đúng một kho; không thì để admin chọn */
+function pgDoanKho(chu){const g=pgChu(chu);if(!g)return '';
+  const a=Object.keys(PG_TEN).filter(k=>PG_TEN[k].includes(g));if(a.length===1)return a[0];
+  const b=DATA.warehouses.filter(w=>pgChu(w.sloc_name)===g);return b.length===1?b[0].plant+'|'+b[0].sloc:'';}
+const PG_DVT={kilogam:'kg',kilogram:'kg',ky:'kg',ki:'kg',can:'kg',chai:'cha',ch:'cha',lit:'lit',l:'lit',g:'gr',gam:'gr',gram:'gr',cay:'cay',c:'cai',chiec:'cai',thung:'thu',binh:'bin',bich:'bic',tui:'tui'};
+function pgDvt(s){const g=pgChu(s).split(' ')[0]||'';return PG_DVT[g]||g;}
+function pgNgay(s){const m=/(\d{1,2})\D+(\d{1,2})(?:\D+(\d{2,4}))?/.exec(String(s||''));if(!m)return '';
+  const nam=m[3]?(m[3].length===2?'20'+m[3]:m[3]):String(new Date().getFullYear()),d=new Date(+nam,+m[2]-1,+m[1]);
+  return d.getMonth()===+m[2]-1&&d.getDate()===+m[1]?_isoNgay(d):'';}
+function pgTonSo(kho,ky){if(!kho)return {};const [p,s]=kho.split('|'),o={};try{ksTinhKho(p,s,ky,'','',ksIndex(ky)).rows.forEach(r=>{o[r.code]=r.cuoi;});}catch(e){console.warn('pgTonSo',e);}return o;}
+/* Tên trùng tuyệt đối và chỉ thuộc một mã mới tự điền (luật 15/09: không khớp mờ tên hàng); còn lại chỉ GỢI Ý để admin bấm */
+function pgMaTrung(ten){const g=pgChu(ten);if(!g)return '';const a=(DATA.materials||[]).filter(m=>m&&m.name&&pgChu(m.name)===g);return a.length===1?String(a[0].code):'';}
+function pgGoiY(ten,kho,ton){const t=[...new Set(pgChu(ten).split(' ').filter(x=>x.length>1||/\d/.test(x)))];if(!t.length)return [];
+  return (DATA.materials||[]).filter(m=>m&&m.name).map(m=>{const w=new Set(pgChu(m.name).split(' ')),d=t.filter(x=>w.has(x)).length/t.length;return {m,d:d+(d>=.5&&ton[m.code]>0?.6:0)};})
+    .filter(x=>x.d>=.5).sort((a,b)=>b.d-a.d||a.m.name.length-b.m.name.length).slice(0,5).map(x=>x.m);}
+function pgChonMa(h,ma){const m=masterByCode[ma]||{};h.ma=String(ma);h.uom=m.uom||'';h.tenMa=m.name||String(ma);h.tim='';
+  h.lechDvt=!!h.dvt&&!!h.uom&&pgDvt(h.dvt)!==pgDvt(h.uom);
+  h.sl=h.slGiay==null||h.lechDvt||!h.dvt&&!h.tay?'':fmtSL(h.slGiay);}
+function pgThemPhieu(tr,x){const p={id:++PG.so,tr:tr.id,so:x.so||'',ngay:pgNgay(x.ngay),tuGhi:x.tu||'',denGhi:x.den||'',tu:pgDoanKho(x.tu),den:pgDoanKho(x.den),hang:[],tt:''};
+  (x.hang||[]).forEach(h=>{const r={ten:h.name||'',slGiay:h.qty>0?h.qty:null,dvt:h.uom||'',mo:!!h.mo,ma:'',sl:'',tim:''};const ma=pgMaTrung(r.ten);if(ma)pgChonMa(r,ma);p.hang.push(r);});
+  if(!p.hang.length)p.hang.push({ten:'',slGiay:null,dvt:'',ma:'',sl:'',tim:'',tay:true});
+  PG.phieu.push(p);return p;}
+function pgLib(){if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);if(_pgLibP)return _pgLibP;const G='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  _pgLibP=new Promise((ok,loi)=>{const t=document.createElement('script');t.src=G+'pdf.min.js';t.async=true;t.onload=()=>{if(!window.pdfjsLib)return loi(new Error('khong_tai_thu_vien'));pdfjsLib.GlobalWorkerOptions.workerSrc=G+'pdf.worker.min.js';ok(pdfjsLib);};
+    t.onerror=()=>loi(new Error('khong_tai_thu_vien'));document.head.appendChild(t);}).catch(e=>{_pgLibP=null;throw e;});return _pgLibP;}
+function pgVeAnh(nguon,w,h,xoay){const s=Math.min(1,1600/Math.max(w,h)),W=Math.round(w*s),H=Math.round(h*s),c=document.createElement('canvas');c.width=xoay?H:W;c.height=xoay?W:H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  if(xoay){x.translate(H,0);x.rotate(Math.PI/2);}x.drawImage(nguon,0,0,W,H);return c.toDataURL('image/jpeg',.82);}
+function pgTaiAnh(url){return new Promise((ok,loi)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>loi(new Error('anh_hong'));i.src=url;});}
+async function pgNap(files){
+  const them=(ten,url)=>{const t={id:++PG.so,ten,url,tt:'cho'};PG.trang.push(t);pgDocTiep();};
+  for(const f of files){PG.nap=f.name;pgVeLai();
+    try{
+      if(f.size>40*1048576)throw new Error('qua_nang');
+      if(/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)){
+        const lib=await pgLib(),d=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise;   // tắt eval: bản 3.x có lỗ hổng phông chữ CVE-2024-4367; vẽ kiểu 'print' để chuyển sang tab khác vẫn chạy
+        try{if(d.numPages>30)throw new Error('qua_trang');
+          for(let i=1;i<=d.numPages;i++){const pg=await d.getPage(i),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:1600/Math.max(v0.width,v0.height)}),c=document.createElement('canvas');
+            c.width=Math.round(v.width);c.height=Math.round(v.height);await pg.render({canvasContext:c.getContext('2d'),viewport:v,intent:'print'}).promise;them(f.name+' · trang '+i,pgVeAnh(c,c.width,c.height));pg.cleanup();}}
+        finally{d.destroy();}
+      }else{const u=URL.createObjectURL(f);try{const i=await pgTaiAnh(u);them(f.name,pgVeAnh(i,i.naturalWidth,i.naturalHeight));}finally{URL.revokeObjectURL(u);}}
+    }catch(e){const m=String(e&&e.message||e);console.error('phieu giay',e);
+      errBox('Chưa mở được file',[escHtml(f.name),m==='qua_nang'?'File nặng quá 40 MB. Tách nhỏ rồi đưa lên lại.':m==='qua_trang'?'File dài quá 30 trang. Tách nhỏ rồi đưa lên lại.':m==='khong_tai_thu_vien'?'Chưa tải được phần đọc PDF. Kiểm tra mạng rồi thử lại, hoặc đưa ảnh chụp lên thay.':/password/i.test(m)?'PDF có mật khẩu. Lưu lại bản không mật khẩu rồi đưa lên.':'File hỏng hoặc không phải PDF / ảnh JPG, PNG.'],m);}
+  }
+  PG.nap='';pgVeLai();}
+/* Mỗi trang một lượt đọc, tối đa 2 lượt cùng lúc (như quét phiếu nhập kho) */
+function pgDocTiep(){while(_pgChay<2){const t=PG.trang.find(x=>x.tt==='cho');if(!t)break;t.tt='doc';_pgChay++;pgDoc(t).finally(()=>{_pgChay--;pgDocTiep();pgVeLai();});}pgVeLai();}
+async function pgDoc(t){const ac=new AbortController(),to=setTimeout(()=>ac.abort(),75000);
+  try{
+    if(!(getCfg().gemini||'').trim()){try{await aiKeyKeoVe();}catch(e){}}
+    const tk=((await sb.auth.getSession()).data.session||{}).access_token||'';
+    const r=await fetch('/api/ocr',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},signal:ac.signal,body:JSON.stringify({loai:'phieu_giay',images:[t.url],key:(getCfg().gemini||'').trim(),model:getCfg().gmodel||''})});
+    const j=await r.json().catch(()=>({}));if(!PG.trang.includes(t))return;
+    if(!r.ok){console.error('phieu giay',r.status,j.detail||j.error);t.tt='loi';t.loi=String(j.error||('Lỗi '+r.status));return;}
+    if(!Array.isArray(j.phieu)||!j.phieu.length){t.tt='loi';t.loi='Không đọc được phiếu nào trên trang này';return;}
+    t.tt='xong';j.phieu.forEach(x=>pgThemPhieu(t,x));
+  }catch(e){t.tt='loi';t.loi=e&&e.name==='AbortError'?'Quá lâu không có trả lời':'Không gửi được ảnh đi, kiểm tra mạng';}
+  finally{clearTimeout(to);}}
+function pgRec(p){const [fp,fs]=p.tu.split('|'),[tp,ts]=p.den.split('|');return {kind:'xin',fromPlant:fp,fromSloc:fs,toPlant:tp,toSloc:ts,createdAt:p.ngay+'T08:00:00+07:00'};}
+function pgKyGhi(p){return p.ngay&&p.tu&&p.den?dcKyGhi(pgRec(p)):'';}
+function pgKiem(p){const l=[],nay=_isoNgay(new Date());
+  if(!p.so.trim())l.push('Nhập số phiếu in trên giấy');
+  if(!p.ngay)l.push('Chọn ngày trên phiếu');else if(p.ngay>nay)l.push('Ngày trên phiếu ở tương lai');
+  if(!p.tu)l.push('Chọn kho giao');if(!p.den)l.push('Chọn kho nhận');if(p.tu&&p.tu===p.den)l.push('Kho giao và kho nhận đang trùng nhau');
+  if(!p.hang.length)l.push('Phiếu chưa có dòng hàng nào');
+  const dem={};p.hang.forEach((h,i)=>{const n='Dòng '+(i+1);if(!h.ma)l.push(n+': chọn mã hàng');else{dem[h.ma]=(dem[h.ma]||0)+1;if(!(gtSo(h.sl)>0))l.push(n+': nhập số lượng theo '+(h.uom||'đơn vị SAP'));}});
+  Object.keys(dem).filter(c=>dem[c]>1).forEach(c=>l.push('Mã '+c+' đang nằm ở '+dem[c]+' dòng, gộp lại một dòng'));return l;}
+/* Phiếu khác gần ngày, cùng hai kho, có mã cùng số lượng: dễ là một lần chuyển đã lên app rồi */
+function pgGiong(p){const q={};p.hang.forEach(h=>{q[h.ma]=gtSo(h.sl);});const [a,b]=[p.tu,p.den],t0=Date.parse(p.ngay);
+  return (trReqs||[]).filter(r=>r.status!=='Từ chối'&&r.fromPlant+'|'+r.fromSloc===a&&r.toPlant+'|'+r.toSloc===b&&Math.abs(Date.parse(ngayLapPhieu(r))-t0)<=3*864e5
+    &&Object.keys(r.items||{}).some(c=>q[c]&&Math.abs(Number(r.items[c].qtyOk||r.items[c].qtyReq)-q[c])<5e-4)).map(r=>r.id);}
+async function pgGhi(p){
+  if(!session||session.role!=='admin'||p.tt)return;
+  const loi=pgKiem(p);if(!p.rec&&loi.length){errBox('Phiếu chưa đủ để ghi',loi.map(escHtml));return;}
+  if(!mangOK){errBox('Cần có mạng để ghi phiếu',['Kết nối mạng rồi bấm lại. Số đã sửa trên màn vẫn giữ nguyên.']);return;}
+  p.tt='dang';pgVeLai();
+  try{
+    if(!p.rec){
+      const items={},ten=p.so.trim();p.hang.forEach(h=>{const q=gtSo(h.sl);items[h.ma]={name:h.tenMa,uom:h.uom,qtyReq:q,qtyOk:q,exp:''};});
+      const R=pgRec(p),gon=pgSoGon(ten);let co=null;
+      if(gon){let q;try{q=await sb.from('transfer_requests').select('*').like('reason','%phiếu giấy số %'+gon+'%').limit(200);}catch(e){q={error:e};}
+        if(q.error){errBox('Chưa kiểm được phiếu trùng',['Máy chủ chưa trả lời nên app chưa ghi gì. Bấm lại sau ít phút.'],String(q.error.message||q.error));return;}
+        co=(q.data||[]).filter(x=>x.status!=='Từ chối'&&pgSoCua(x.reason)===gon);
+        if(co.length){const x=co[0],i=x.items||{};   // lượt trước rớt mạng: phiếu đã lên máy chủ mà chưa duyệt, y hệt thì làm tiếp phiếu đó
+          const y=x.status==='Chờ duyệt'&&x.created_by===session.name&&x.from_plant+'|'+x.from_sloc===p.tu&&x.to_plant+'|'+x.to_sloc===p.den&&ngayLapPhieu({createdAt:x.created_at})===p.ngay
+            &&Object.keys(i).length===Object.keys(items).length&&Object.keys(items).every(c=>i[c]&&Number(i[c].qtyReq)===items[c].qtyReq);
+          if(!y){errBox('Số phiếu giấy này đã có trên app',['Phiếu giấy số <b>'+escHtml(ten)+'</b> đã nhập thành phiếu <b>'+escHtml(x.id)+'</b> ('+escHtml(x.status)+').','Ghi thêm là chuyển hàng hai lần nên app dừng ở đây.'],'Phiếu: '+x.id);return;}
+          p.rec=(trReqs||[]).find(r=>r.id===x.id)||DB_MAP.transfer_requests(x);}}
+      if(!p.rec){
+        const hoi=[],ky=pgKyGhi(p),ton=pgTonSo(p.tu,ky),am=p.hang.filter(h=>gtSo(h.sl)>(ton[h.ma]||0)+5e-4),gi=pgGiong(p);
+        if(gi.length)hoi.push('• Gần ngày này đã có phiếu cùng hai kho, có mã cùng số lượng: '+gi.slice(0,5).join(', ')+'. Có thể là cùng một lần chuyển.');
+        if(am.length)hoi.push('• Vượt tồn sổ kho giao:\n'+am.slice(0,12).map(h=>'   − '+h.tenMa+': phiếu '+fmtSL(gtSo(h.sl))+' / tồn '+fmtSL(ton[h.ma]||0)).join('\n'));
+        if(hoi.length&&!confirm('KIỂM LẠI PHIẾU GIẤY '+ten+'\n\n'+hoi.join('\n\n')+'\n\nBấm OK nếu vẫn ghi phiếu này.'))return;
+        const luc=R.createdAt,base=dcIdBase('xin',R.fromPlant,R.fromSloc,R.toPlant,R.toSloc,luc);
+        const row={id:await nextDCId('xin',R.fromPlant,R.fromSloc,R.toPlant,R.toSloc,luc),kind:'xin',from_plant:R.fromPlant,from_sloc:R.fromSloc,to_plant:R.toPlant,to_sloc:R.toSloc,items,
+          reason:'Nhập từ phiếu giấy số '+ten+' ngày '+p.ngay.split('-').reverse().join('/'),status:'Chờ duyệt',created_by:session.name,created_at:luc};
+        const k=await insTrReqSafe(row,base);
+        if(k.mang){errBox('Mạng rớt lúc tạo phiếu',['Chưa ghi sổ. Có mạng thì bấm lại: phiếu đã lên máy chủ thì app làm tiếp phiếu đó, không tạo thêm.']);return;}
+        if(!k.ok)return;
+        p.rec=Object.assign(R,{id:row.id,items,reason:row.reason,status:'Chờ duyệt',period:null,by:session.name,time:p.ngay.split('-').reverse().join('/'),approvedBy:null,approvedAt:null,rejectNote:''});
+        log('Nhập phiếu giấy',row.id+' · số '+ten+' · '+Object.keys(items).length+' mã');}
+      if(!(trReqs||[]).some(r=>r.id===p.rec.id))trReqs.unshift(p.rec);
+    }
+    const r=(trReqs||[]).find(x=>x.id===p.rec.id)||p.rec,q={};Object.keys(r.items).forEach(c=>{q[c]=Number(r.items[c].qtyReq);});p.rec=r;
+    if(r.status!=='Đã duyệt'&&r.status!=='Chờ duyệt'){p.rec=null;errBox('Phiếu này đã bị hủy ở nơi khác',['Phiếu <b>'+escHtml(r.id)+'</b> đang là '+escHtml(r.status)+'. Muốn nhập lại thì bấm Ghi phiếu này lần nữa.'],'Phiếu: '+r.id);return;}
+    if(r.status!=='Đã duyệt'){r._ngayGhiSo=p.ngay;try{await approveTransferReq(r,q);}finally{delete r._ngayGhiSo;}}
+    if(r.status==='Đã duyệt')p.tt='xong';
+  }finally{if(p.tt==='dang')p.tt='';pgVeLai();}}
+let _pgHost=null;
+function pgVeLai(){if(_pgHost&&_pgHost.isConnected)pgVe();}
+function renderPhieuGiay(v){
+  if(!session||session.role!=='admin'){v.appendChild(el('div','empty','Màn này chỉ dành cho quản trị viên.'));return;}
+  if(PG.ai!==session.name){PG.ai=session.name;PG.trang=[];PG.phieu=[];}
+  _pgHost=el('div','pg');v.appendChild(_pgHost);pgVe();}
+function pgVe(){
+  const v=_pgHost,cuon=document.activeElement&&v.contains(document.activeElement)?document.activeElement.id:'';v.innerHTML='';
+  const nut=(chu,lop,f)=>{const b=el('button','btn '+lop);b.type='button';b.textContent=chu;b.onclick=f;return b;};
+  const c=el('div','card'),b=el('div','card-b');c.appendChild(b);v.appendChild(c);
+  b.appendChild(el('div','pg-dau','Phiếu chuyển viết tay bộ phận bổ sung'));
+  b.appendChild(el('div','cell-sub','Đưa file PDF hoặc ảnh lên, máy đọc ra bảng nháp. Đối chiếu với ảnh, sửa chỗ sai rồi ghi từng phiếu. File không lưu lại trên app.'));
+  const ip=el('input');ip.type='file';ip.accept='.pdf,application/pdf,image/*';ip.multiple=true;ip.hidden=true;ip.id='pgFile';ip.onchange=()=>{const f=[...ip.files];ip.value='';if(f.length)pgNap(f);};b.appendChild(ip);
+  const h=el('div','pg-nut');const bc=nut(PG.nap?'Đang mở '+PG.nap+'…':'Chọn PDF / ảnh phiếu','btn-primary',()=>ip.click());bc.disabled=!!PG.nap;h.appendChild(bc);
+  const dem=t=>PG.trang.filter(x=>x.tt===t).length,xong=PG.phieu.filter(p=>p.tt==='xong').length,dangDoc=dem('cho')+dem('doc');
+  if(PG.trang.length){const bx=nut('Dọn màn','btn-ghost',()=>{const con=PG.phieu.length-xong;if(con&&!confirm('Còn '+con+' phiếu chưa ghi. Dọn hết khỏi màn?'))return;PG.trang=[];PG.phieu=[];pgVe();});bx.disabled=PG.phieu.some(p=>p.tt==='dang');h.appendChild(bx);}
+  b.appendChild(h);
+  if(PG.trang.length){const s=el('div','cell-sub');s.setAttribute('role','status');s.textContent=PG.trang.length+' trang · '+(dangDoc?'đang đọc '+dangDoc+' trang · ':'')+PG.phieu.length+' phiếu, đã ghi '+xong;b.appendChild(s);}
+  PG.trang.forEach(t=>{const ds=PG.phieu.filter(p=>p.tr===t.id);
+    if(!ds.length){const k=el('div','card pg-the'),kb=el('div','card-b pg-doi');k.appendChild(kb);kb.appendChild(pgAnh(t,nut));const r=el('div');kb.appendChild(r);
+      const a=el('div','cell-strong');a.textContent=t.ten;r.appendChild(a);const s=el('div',t.tt==='loi'?'pg-loi':'cell-sub');s.textContent=t.tt==='loi'?t.loi:t.tt==='doc'?'Đang đọc phiếu, mất khoảng 10–60 giây…':'Chờ tới lượt đọc';r.appendChild(s);
+      if(t.tt==='loi'){const n=el('div','pg-nut');n.append(nut('Đọc lại','btn-ghost',()=>{t.tt='cho';pgDocTiep();}),nut('Tự nhập phiếu này','btn-primary',()=>{t.tt='xong';pgThemPhieu(t,{});pgVe();}),nut('Bỏ trang','btn-ghost',()=>{PG.trang=PG.trang.filter(x=>x!==t);pgVe();}));r.appendChild(n);}
+      v.appendChild(k);}
+    ds.forEach(p=>v.appendChild(pgThe(p,t,nut)));});
+  if(cuon){const e=document.getElementById(cuon);if(e)e.focus();}}
+function pgAnh(t,nut){const d=el('div','pg-anh'),i=el('img');i.src=t.url;i.alt='Ảnh '+t.ten;d.appendChild(i);
+  const n=el('div','pg-nut');n.append(nut('Xoay ảnh','btn-ghost btn-sm',async()=>{const x=await pgTaiAnh(t.url);t.url=pgVeAnh(x,x.naturalWidth,x.naturalHeight,true);pgVe();}),
+    nut('Phóng to','btn-ghost btn-sm',()=>{const H=_hopKy('Ảnh phiếu','');H.b.classList.add('pg-to');const g=el('img');g.src=t.url;g.alt='';H.b.appendChild(g);const k=el('div','kyso-nut');k.appendChild(nut('Đóng','btn-primary',()=>H.dong()));H.b.appendChild(k);}));d.appendChild(n);return d;}
+function pgThe(p,t,nut){
+  const k=el('div','card pg-the'+(p.tt==='xong'?' xong':'')),kb=el('div','card-b pg-doi');k.appendChild(kb);kb.appendChild(pgAnh(t,nut));const r=el('div','pg-ruot');kb.appendChild(r);
+  if(p.tt==='xong'){const a=el('div','cell-strong');a.textContent='✓ Đã ghi phiếu giấy '+p.so+' thành '+p.rec.id;r.appendChild(a);
+    const s=el('div','cell-sub');s.textContent=whName(p.rec.fromPlant,p.rec.fromSloc)+' → '+whName(p.rec.toPlant,p.rec.toSloc)+' · '+Object.keys(p.rec.items).length+' mã · sổ kỳ '+periodVN(p.rec.period)+' · chưa hạch toán SAP';r.appendChild(s);return k;}
+  const khoa=!!p.rec||p.tt==='dang',ky=pgKyGhi(p),ton=pgTonSo(p.tu,ky||kyDangLam());
+  const o=(nhan,x,phu)=>{const l=el('label','field'),s=el('span');s.textContent=nhan;l.append(s,x);if(phu){const f=el('small','cell-sub');f.textContent=phu;l.appendChild(f);}return l;};
+  const inp=(id,gt,f)=>{const i=el('input','input');i.id='pg'+id+p.id;i.value=gt;i.disabled=khoa;i.oninput=()=>{f(i.value);duoi();};return i;};
+  const L1=el('div','pg-luoi');r.appendChild(L1);L1.appendChild(o('Số phiếu giấy',inp('So',p.so,x=>{p.so=x;})));
+  const ng=inp('Ngay',p.ngay,()=>{});ng.type='date';ng.value=p.ngay;ng.max=_isoNgay(new Date());ng.oninput=null;ng.onchange=()=>{p.ngay=ng.value;pgVe();};L1.appendChild(o('Ngày trên phiếu',ng));
+  const kho=(id,cur,f)=>{const s=el('select','input');s.id='pg'+id+p.id;s.disabled=khoa;const z=el('option',null,'— Chọn kho —');z.value='';s.appendChild(z);
+    DATA.warehouses.slice().sort((a,b)=>a.sloc_name.localeCompare(b.sloc_name,'vi')).forEach(w=>{const q=el('option');q.value=w.plant+'|'+w.sloc;q.textContent=w.sloc_name+' ('+w.plant+'-'+w.sloc+')';s.appendChild(q);});s.value=cur;s.onchange=()=>{f(s.value);pgVe();};return s;};
+  L1.append(o('Kho giao',kho('Tu',p.tu,x=>{p.tu=x;}),p.tuGhi?'Phiếu ghi: '+p.tuGhi:''),o('Kho nhận',kho('Den',p.den,x=>{p.den=x;}),p.denGhi?'Phiếu ghi: '+p.denGhi:''));
+  p.hang.forEach((h,i)=>{const d=el('div','pg-dong');r.appendChild(d);const g=el('div','pg-ten');d.appendChild(g);
+    const a=el('div','cell-sub');a.textContent='Dòng '+(i+1)+(h.ten?' · phiếu ghi: '+h.ten+(h.slGiay!=null?' · '+fmtSL(h.slGiay)+' '+h.dvt:''):'');g.appendChild(a);
+    if(h.mo){const m=el('div','pg-mo');m.textContent='Chữ khó đọc, xem lại trên ảnh';g.appendChild(m);}
+    if(h.ma){const n=el('div','cell-strong');n.textContent=h.tenMa;g.appendChild(n);const s=el('div','cell-sub');s.textContent=h.ma+(p.tu?' · tồn sổ kho giao '+fmtSL(ton[h.ma]||0)+' '+h.uom:'');g.appendChild(s);
+      if(h.lechDvt||h.slGiay!=null&&!h.dvt){const m=el('div','pg-mo');m.textContent='Phiếu ghi '+fmtSL(h.slGiay)+' '+(h.dvt||'không rõ đơn vị')+', nhập số theo '+(h.uom||'đơn vị SAP');g.appendChild(m);}
+      if(!khoa){const x=nut('Đổi mã','btn-ghost btn-sm',()=>{h.ma='';h.sl='';pgVe();});g.appendChild(x);}
+    }else if(!khoa){const ti=el('input','input');ti.id='pgTim'+p.id+'-'+i;ti.placeholder='Tìm mã hoặc tên hàng';ti.setAttribute('aria-label','Tìm mã hàng dòng '+(i+1));ti.value=h.tim;g.appendChild(ti);const ds=el('div','pg-goi');g.appendChild(ds);
+      const ve=()=>{ds.innerHTML='';const q=vnTerms(h.tim);(q.length?(DATA.materials||[]).filter(m=>m&&m.name&&vnAll(vnNorm(m.name)+'|'+vnNorm(m.code),q)).sort((x,y)=>(ton[y.code]>0?1:0)-(ton[x.code]>0?1:0)).slice(0,8):pgGoiY(h.ten,p.tu,ton)).forEach(m=>{
+        ds.appendChild(nut(m.name+' · '+m.code+' · '+(m.uom||'')+(ton[m.code]>0?' · tồn '+fmtSL(ton[m.code]):''),'btn-ghost btn-sm',()=>{pgChonMa(h,m.code);pgVe();}));});if(!ds.children.length)ds.appendChild(el('div','cell-sub',q.length?'Không thấy mã nào khớp.':'Gõ tên hoặc mã để tìm.'));};
+      ti.oninput=()=>{h.tim=ti.value;ve();};ve();}
+    const sl=oSo(inp('Sl'+i+'-',h.sl,x=>{h.sl=x;}));sl.setAttribute('aria-label','Số lượng dòng '+(i+1));const w=el('div','pg-sl');w.appendChild(sl);const u=el('span','cell-sub');u.textContent=h.uom||'';w.appendChild(u);d.appendChild(w);
+    if(!khoa)w.appendChild(nut('Bỏ dòng','btn-ghost btn-sm',()=>{p.hang.splice(i,1);pgVe();}));});
+  const du=el('div','pg-duoi');r.appendChild(du);
+  const n=el('div','pg-nut');r.appendChild(n);
+  if(!khoa)n.appendChild(nut('+ Thêm dòng','btn-ghost',()=>{p.hang.push({ten:'',slGiay:null,dvt:'',ma:'',sl:'',tim:'',tay:true});pgVe();}));
+  const bg=nut(p.tt==='dang'?'Đang ghi…':p.rec?'Ký và ghi sổ phiếu '+p.rec.id:'Ghi phiếu này','btn-primary',()=>pgGhi(p));n.appendChild(bg);
+  if(!khoa)n.appendChild(nut('Bỏ phiếu này','btn-ghost',()=>{if(!confirm('Bỏ phiếu giấy '+(p.so||'này')+' khỏi màn? Chưa ghi gì lên app.'))return;PG.phieu=PG.phieu.filter(x=>x!==p);if(!PG.phieu.some(x=>x.tr===t.id))PG.trang=PG.trang.filter(x=>x!==t);pgVe();}));
+  function duoi(){du.innerHTML='';const loi=p.rec?[]:pgKiem(p);bg.disabled=p.tt==='dang'||!!loi.length;
+    if(p.rec){const s=el('div','pg-mo');s.textContent='Phiếu '+p.rec.id+' đã tạo nhưng CHƯA ký, chưa ghi sổ. Bấm nút dưới để làm tiếp.';du.appendChild(s);return;}
+    if(loi.length){const s=el('div','cell-sub');s.textContent='Còn thiếu: '+loi.join(' · ');du.appendChild(s);return;}
+    const s=el('div','cell-sub'),k2=pgKyGhi(p),cung=periodOfDate(p.ngay)===k2;s.textContent='Ghi sổ kỳ '+periodVN(k2)+', ngày '+(cung?p.ngay:ngayGhiSoChoKy(k2)).split('-').reverse().join('/')+(cung?'':' vì kỳ của ngày trên phiếu đã chốt tồn hoặc quá cũ');du.appendChild(s);
+    const v2=p.hang.filter(h=>gtSo(h.sl)>(ton[h.ma]||0)+5e-4);if(v2.length){const m=el('div','pg-mo');m.textContent='Vượt tồn sổ kho giao: '+v2.map(h=>h.tenMa+' ('+fmtSL(gtSo(h.sl))+' / '+fmtSL(ton[h.ma]||0)+')').join(', ');du.appendChild(m);}}
+  duoi();return k;}
 /* NHẬP KHO CỦA BỘ PHẬN (Khoa 09/11/2026) — kế toán/admin xem hàng các kho nhận từ kho tổng. Chỉ xem.
    3 tầng: lọc kỳ + NGÀY + điểm bán → danh sách KHO → bấm kho ra danh sách PHIẾU → bấm phiếu mới ra bảng hàng.
    "Phiếu" = các dòng cùng kho + cùng ngày + cùng nguồn (gõ tay / quét ảnh / Excel):
@@ -19344,6 +19529,7 @@ async function _approveTransferReq(r,qtys){
   /* Kỳ ghi sổ (theo ngày lập, hoặc người duyệt chọn) khác kỳ hôm nay -> lấy kỳ đó, và dời ngày ghi sổ
      vào trong kỳ đó luôn cho `date` và `period` khớp nhau. */
   {const _k=dcKyGhi(r);if(_k!==per){per=_k;dateStr=ngayGhiSoChoKy(per);}}
+  if(r._ngayGhiSo&&periodOfDate(r._ngayGhiSo)===per)dateStr=r._ngayGhiSo;   // phiếu giấy: ghi sổ đúng ngày trên giấy
   /* Hàng dư cuối ngày: ghi sổ vào NGÀY CHUYỂN (ngày lập phiếu) — hàng rời điểm bán từ tối
      hôm đó, bếp sáng hôm sau mới bấm nhận thì vẫn tính đúng ngày. Không vướng khóa kiểm kê. */
   const _laDu=r.kind==='du';
