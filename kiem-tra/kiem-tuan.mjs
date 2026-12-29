@@ -495,15 +495,17 @@ function kiemPhamViDL() {
   try {
     const X = vm.createContext({});
     vm.runInContext("let session=null;const allowedPlants=()=>[...new Set((session.wh||[]).map(w=>w.plant))].map(plant=>({plant}));\n"
-      + ['function isPrivileged(', 'function isViewer(', 'function isScoped(', 'function ktTrongKho(', 'function clThu(', 'function clLaKT(', 'function xllLaKT('].map(lay).join('')
-      + ";globalThis.F=(role,wh,plant,sloc)=>{session={role,wh};const k={plant,sloc};return [clLaKT(k),xllLaKT(k)].map(Number).join('');};", X);
+      + ['function isPrivileged(', 'function isViewer(', 'function isScoped(', 'function ktTrongKho(', 'function clThu(', 'function clCua(', 'function clLaBP(', 'function clLaKT(', 'function xllLaKT(', 'function xllLaBP('].map(lay).join('')
+      + ";globalThis.F=(role,wh,plant,sloc)=>{session={role,wh};const k={plant,sloc};return [clLaKT(k),xllLaKT(k)].map(Number).join('');};globalThis.B=(role,wh,plant,sloc)=>{session={role,wh};const k={plant,sloc};return [clLaBP(k),xllLaBP(k)].map(Number).join('');};", X);
     const BEP = [{ plant: '2118', sloc: '2001' }];
     [['ketoan_dl', BEP, '2118', '2000', '00'], ['ketoan_dl', BEP, '2118', '2001', '11'], ['ketoan_dl', BEP, '1050', '2001', '00'], ['ketoan_dl', [{ plant: '2118', sloc: null }], '2118', '2000', '11'], ['ketoan_dl', [], '2118', '2000', '00'],
       ['admin', [], '2118', '2000', '11'], ['ketoan_vien', [], '2118', '2000', '11'], ['nhan_vien', BEP, '2118', '2001', '00']]
       .forEach(([r, w, p, s, ra]) => { const x = X.F(r, w, p, s); if (x !== ra) sai.push(r + ' gán ' + (w.map(y => y.plant + '-' + (y.sloc || 'cả điểm')).join() || 'trống') + ' xem ' + p + '-' + s + ' ra ' + x + ', phải là ' + ra); });
+    /* TÁI PHÁT 29/12/2026 (2912-03): bếp thấy và ghi hộ được dòng xử lý lệch của nhà hàng cùng điểm bán */
+    ['nhan_vien', 'giam_sat', 'bep_truong'].forEach(r => [['2001', '11'], ['2000', '00']].forEach(([s, ra]) => { const x = X.B(r, BEP, '2118', s); if (x !== ra) sai.push(r + ' giữ bếp 2118-2001 giải trình / xử lý lệch kho 2118-' + s + ' ra ' + x + ', phải là ' + ra); }));
     if (!/Object\.values\(kho0d\)\.filter\(k=>isPrivileged\(\)&&ktTrongKho\(k\.plant,k\.sloc\)\)/.test(src)) sai.push('màn File hàng 0đ không lọc theo kho');
   } catch (e) { sai.push(e.message); }
-  return ghi('Lỗi đã biết', sai.length ? 'do' : 'ok', sai.length ? 'TÁI PHÁT: kế toán định lượng thấy kho ngoài phạm vi được gán (sửa 29/12, bản 2912-02): ' + sai.join('; ') : 'Kế toán định lượng chỉ thấy đúng kho được gán');
+  return ghi('Lỗi đã biết', sai.length ? 'do' : 'ok', sai.length ? 'TÁI PHÁT: thấy kho ngoài phạm vi được gán (sửa 29/12, bản 2912-02, 2912-03): ' + sai.join('; ') : 'Kế toán định lượng và bộ phận chỉ thấy lệch của đúng kho được gán');
 }
 function kiemKhoaDC() {
   const src = HTML.replace(/\r\n/g, '\n'), sai = [];

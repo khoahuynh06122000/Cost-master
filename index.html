@@ -4223,7 +4223,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='2912-02';
+const APP_VER='2912-03';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -13170,7 +13170,7 @@ function xllMap(r){const z=xllTach(r.kt_ket_luan,r.lech);return {xl:z.xl,daXL:z.
 function xllCuaKho(p,s){return xuLyLech.filter(r=>r.plant===p&&r.sloc===s);}
 function xllHanVN(h){return h?h.slice(8,10)+'/'+h.slice(5,7)+'/'+h.slice(0,4):'';}
 function xllLaKT(r){return isPrivileged()&&ktTrongKho(r.plant,r.sloc);}
-function xllLaBP(r){return !isViewer()&&(session&&session.wh?session.wh:[]).some(w=>w.plant===r.plant);}
+function xllLaBP(r){return !isViewer()&&(session&&session.wh?session.wh:[]).some(w=>w.plant===r.plant&&(!w.sloc||w.sloc===r.sloc));}   /* kho nào người đó xử lý, không ghi hộ kho khác cùng điểm bán (Khoa 29/12/2026) */
 function xllBPSua(r){return xllLaBP(r)&&(r.tt==='cho_bp'||r.tt==='bp_de_xuat');}
 /* Số dòng cần xử lý cho badge nav: bộ phận = dòng chưa có phương án; kế toán = dòng bộ phận đã ghi phương án chờ kết luận */
 function xllDemCanXuLy(){
@@ -13268,7 +13268,7 @@ function xllDong(r,ve){
 }
 /* Thẻ đỏ của một kho — dùng ở màn Tồn đầu kỳ (bộ phận) và màn đối chiếu chốt tồn (kế toán) */
 function xllCard(p,s,loc){
-  const ds=xllCuaKho(p,s);if(!ds.length)return null;
+  const ds=xllCuaKho(p,s).filter(r=>xllLaBP(r)||xllLaKT(r));if(!ds.length)return null;
   const c=el('div','card xll-card');let mo='bp';
   const ve=()=>{
     c.innerHTML='';

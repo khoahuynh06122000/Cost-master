@@ -1041,3 +1041,28 @@ insert into public.plants(plant_code,plant_name) values ('3743','Điểm bán No
 insert into public.slocs(plant_code,sloc_code,sloc_name)
 select v.p,v.s,v.t from (values ('3743','1000','Điểm bán Noel-NH'),('3743','1001','Đ.bán Noel-Bếp')) v(p,s,t)
 where not exists (select 1 from public.slocs k where k.plant_code=v.p and k.sloc_code=v.s);
+
+-- ================== PHẦN 68 — CHÊNH LỆCH: KHO NÀO NGƯỜI ĐÓ XEM / GIẢI TRÌNH (Khoa 29/12/2026) ==================
+-- Trước đây máy chủ cho theo điểm bán (plant): giữ bếp thì đọc / ghi được cả nhà hàng cùng điểm bán. Nay thêm cổng RESTRICTIVE
+-- theo plant + sloc, AND với mọi policy đang có nên không đụng policy cũ. Admin, kế toán viên vẫn thấy hết. Agent dùng service key, không ảnh hưởng.
+-- Chạy lại an toàn. Hoàn tác: drop policy dung_kho on từng bảng.
+create or replace function public.trong_kho(p text, s text) returns boolean
+language sql stable security definer set search_path = public as $fn$
+  select public.is_privileged() or exists (
+    select 1 from public.user_plants up join public.profiles pr on pr.id = up.user_id
+    where pr.id = auth.uid() and pr.status = 'active' and up.plant_code = p and (coalesce(up.sloc_code, '') = '' or up.sloc_code = s))
+$fn$;
+revoke all on function public.trong_kho(text, text) from public, anon;
+grant execute on function public.trong_kho(text, text) to authenticated;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['cl_kho', 'cl_dong', 'cl_chung_tu', 'xu_ly_lech', 'file_0d'] loop
+    execute format('drop policy if exists dung_kho on public.%I', t);
+    execute format('create policy dung_kho on public.%I as restrictive for all to authenticated using (public.trong_kho(plant_code, sloc_code)) with check (public.trong_kho(plant_code, sloc_code))', t);
+  end loop;
+end $$;
+
+-- KIỂM: phải ra 5
+select count(*) as so_bang_da_khoa from pg_policies where policyname = 'dung_kho' and permissive = 'RESTRICTIVE';
