@@ -600,6 +600,8 @@ async function kiemGuiThang() {
     const n = [{ id: 1, plant: '1', sloc: '2', by: 'Agent chênh lệch' }, { id: 2, plant: '1', sloc: '2', by: 'BP' }];
     if (X.chuong(true, n) !== 1 || X.chuong(false, n) !== 2) sai.push('tin agent giao việc chỉ hiện ở chuông bộ phận');
     if (!/if\(tu&&!res\.error/.test(cat('async function clLuuKL(', 'async function clApDeXuat('))) sai.push('app tự chốt ra 0 dòng phải đọc lại trước khi báo lỗi');
+    /* TÁI PHÁT 29/12/2026 (2912-04): hai kế toán cùng thẩm định một kho, người lưu sau đè mất kết luận của người lưu trước */
+    { const lk = cat('async function clLuuKL(', 'async function clApDeXuat('); if (!/qr\.eq\('chot_at',d\.chotGoc\):qr\.is\('chot_at',null\)/.test(lk) || !/d\.chotGoc=x\.chot_at/.test(lk) || !/chotGoc:r\.chot_at\|\|null/.test(HTML)) sai.push('TÁI PHÁT: lưu kết luận đè lên kết luận người khác vừa ghi'); }
     if (!/clTraXep\(k,d\)/.test(cat('async function clLuuKL(', 'async function clApDeXuat('))) sai.push('kết luận trả bộ phận mà không xếp tin báo');
   } catch (e) { sai.push('không chạy được: ' + e.message); }
   if (sai.length) ghi('Lỗi đã biết', 'do', 'Luồng gửi thẳng bộ phận sai: ' + sai.join('; '));
