@@ -4223,7 +4223,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='2912-01';
+const APP_VER='2912-02';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -6145,6 +6145,8 @@ function isViewer(){return session&&(session.role==='admin'||session.role==='ket
    Tách riêng cờ này để quyền thao tác và phạm vi kho là hai chuyện khác nhau —
    isPrivileged() vẫn đúng (được duyệt, được mở kỳ), còn danh sách kho thì không nở ra. */
 function isScoped(){return !!(session&&session.role==='ketoan_dl');}
+/* Kế toán định lượng chỉ thấy đúng KHO được gán (plant + sloc), không phải cả điểm bán: được gán bếp thì không thấy nhà hàng cùng điểm bán (29/12/2026) */
+function ktTrongKho(plant,sloc){return !isScoped()||(session.wh||[]).some(w=>w.plant===plant&&(!w.sloc||w.sloc===sloc));}
 /* ---- KHO BẾP ----
    Khoa chốt 21/09: nhận theo TÊN KHO. Trong 79 kho có 23 kho mang chữ "Bếp", đủ kiểu
    viết: 'Bếp Taiga' · 'NH ROSA ALC-Bếp' · 'HC Châu Âu- Bếp' · 'NH Bulgogi_Bếp' ·
@@ -13167,7 +13169,7 @@ function xllMap(r){const z=xllTach(r.kt_ket_luan,r.lech);return {xl:z.xl,daXL:z.
   klAt:r.kt_at?fmt(r.kt_at):'',nhac:r.nhac_lan||0};}
 function xllCuaKho(p,s){return xuLyLech.filter(r=>r.plant===p&&r.sloc===s);}
 function xllHanVN(h){return h?h.slice(8,10)+'/'+h.slice(5,7)+'/'+h.slice(0,4):'';}
-function xllLaKT(r){return isPrivileged()&&(!isScoped()||allowedPlants().some(p=>(p.plant||p)===r.plant));}   /* allowedPlants() trả object (G6 15/12) */
+function xllLaKT(r){return isPrivileged()&&ktTrongKho(r.plant,r.sloc);}
 function xllLaBP(r){return !isViewer()&&(session&&session.wh?session.wh:[]).some(w=>w.plant===r.plant);}
 function xllBPSua(r){return xllLaBP(r)&&(r.tt==='cho_bp'||r.tt==='bp_de_xuat');}
 /* Số dòng cần xử lý cho badge nav: bộ phận = dòng chưa có phương án; kế toán = dòng bộ phận đã ghi phương án chờ kết luận */
@@ -13892,7 +13894,7 @@ function f0dQuanLy(v){
   const ky=el('select','input');ky.id='f0dKy';ky.style.maxWidth='300px';
   periodOptions(6).forEach(p=>{const o=el('option',null,kyNhan(p));o.value=p;if(p===_f0dKy)o.selected=true;ky.appendChild(o);});
   ky.onchange=()=>{_f0dKy=ky.value;renderView();};row.appendChild(ky);b.appendChild(row);
-  const ds=Object.values(kho0d).filter(k=>isPrivileged()&&(!isScoped()||allowedPlants().some(x=>(x.plant||x)===k.plant)))
+  const ds=Object.values(kho0d).filter(k=>isPrivileged()&&ktTrongKho(k.plant,k.sloc))
     .sort((a,c)=>(c.bat-a.bat)||whName(a.plant,a.sloc).localeCompare(whName(c.plant,c.sloc),'vi'));
   const ls=el('div','f0d-ls');b.appendChild(ls);
   if(!ds.length)ls.appendChild(el('div','list-hint',L('Chưa có kho nào phải nạp file hàng 0đ.')));
@@ -13980,7 +13982,7 @@ async function clF0DongBo(){
 function clThu(k){return /^thử/i.test(String((k&&k.nguon)||''));}
 function clCua(k){return !!(k&&session&&!clThu(k)&&(session.wh||[]).some(w=>w.plant===k.plant&&(!w.sloc||w.sloc===k.sloc)));}
 function clLaBP(k){return !!(session&&!isViewer()&&clCua(k));}
-function clLaKT(k){return !!(session&&isViewer()&&(!clThu(k)||session.role==='admin')&&(!isScoped()||allowedPlants().some(x=>(x.plant||x)===k.plant)));}
+function clLaKT(k){return !!(session&&isViewer()&&(!clThu(k)||session.role==='admin')&&ktTrongKho(k.plant,k.sloc));}
 /* Bộ phận chỉ có 1 kho đang chờ giải trình → vào thẳng bảng đó, khỏi tìm trong màn Kiểm kê (22/12/2026) */
 function gtVaoThang(){if(!session||isViewer())return null;const c=clKho.filter(k=>k.tt==='cho_gt'&&clLaBP(k));return c.length===1?c[0].id:null;}
 function clDemBP(){return clKho.filter(k=>k.tt==='cho_gt'&&clLaBP(k)).length;}

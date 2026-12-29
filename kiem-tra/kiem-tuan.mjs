@@ -488,6 +488,23 @@ function kiemPhieuNhamFile() {
   } catch (e) { sai.push(e.message); }
   return ghi('Lỗi đã biết', sai.length ? 'do' : 'ok', sai.length ? 'TÁI PHÁT: phiếu nhầm file / gửi sớm lọt vào tồn đầu kỳ (sửa 26/12, bản 2612-04): ' + sai.join('; ') : 'Phiếu nhầm file và phiếu gửi sớm bị chặn trước khi thành tồn đầu kỳ');
 }
+/* TÁI PHÁT 29/12/2026 (2912-02): kế toán định lượng được gán bếp mà thấy (và kết luận được) kho nhà hàng cùng điểm bán, vì lọc theo plant bỏ qua sloc */
+function kiemPhamViDL() {
+  const src = HTML.replace(/\r\n/g, '\n'), sai = [];
+  const lay = a => { const i = src.indexOf('\n' + a); if (i < 0) { sai.push('không thấy ' + a); return ''; } return src.slice(i + 1).match(/^[^\n]*\n/)[0]; };
+  try {
+    const X = vm.createContext({});
+    vm.runInContext("let session=null;const allowedPlants=()=>[...new Set((session.wh||[]).map(w=>w.plant))].map(plant=>({plant}));\n"
+      + ['function isPrivileged(', 'function isViewer(', 'function isScoped(', 'function ktTrongKho(', 'function clThu(', 'function clLaKT(', 'function xllLaKT('].map(lay).join('')
+      + ";globalThis.F=(role,wh,plant,sloc)=>{session={role,wh};const k={plant,sloc};return [clLaKT(k),xllLaKT(k)].map(Number).join('');};", X);
+    const BEP = [{ plant: '2118', sloc: '2001' }];
+    [['ketoan_dl', BEP, '2118', '2000', '00'], ['ketoan_dl', BEP, '2118', '2001', '11'], ['ketoan_dl', BEP, '1050', '2001', '00'], ['ketoan_dl', [{ plant: '2118', sloc: null }], '2118', '2000', '11'], ['ketoan_dl', [], '2118', '2000', '00'],
+      ['admin', [], '2118', '2000', '11'], ['ketoan_vien', [], '2118', '2000', '11'], ['nhan_vien', BEP, '2118', '2001', '00']]
+      .forEach(([r, w, p, s, ra]) => { const x = X.F(r, w, p, s); if (x !== ra) sai.push(r + ' gán ' + (w.map(y => y.plant + '-' + (y.sloc || 'cả điểm')).join() || 'trống') + ' xem ' + p + '-' + s + ' ra ' + x + ', phải là ' + ra); });
+    if (!/Object\.values\(kho0d\)\.filter\(k=>isPrivileged\(\)&&ktTrongKho\(k\.plant,k\.sloc\)\)/.test(src)) sai.push('màn File hàng 0đ không lọc theo kho');
+  } catch (e) { sai.push(e.message); }
+  return ghi('Lỗi đã biết', sai.length ? 'do' : 'ok', sai.length ? 'TÁI PHÁT: kế toán định lượng thấy kho ngoài phạm vi được gán (sửa 29/12, bản 2912-02): ' + sai.join('; ') : 'Kế toán định lượng chỉ thấy đúng kho được gán');
+}
 function kiemKhoaDC() {
   const src = HTML.replace(/\r\n/g, '\n'), sai = [];
   const lay = a => { const i = src.indexOf('\n' + a); if (i < 0) throw new Error('không thấy ' + a); return src.slice(i + 1).match(/^[\s\S]*?\n(?=(?:async )?(?:function|const|let|var|\/\*|\/\/))/)[0]; };
@@ -974,7 +991,7 @@ function kiemTroLy() {
 // ------------------------------------------------------------------ chạy
 const NHAN = { ok: '✅', vang: '🟡', do: '🔴' };
 // Mỗi hạng mục chạy riêng: một hạng mục hỏng không được làm mất kết quả các hạng mục khác.
-const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemPhieuGiay], ['Lỗi đã biết', kiemDuyetLoat], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Số liệu', kiemPhanTreo], ['Lỗi đã biết', kiemKyMacDinh], ['Lỗi đã biết', kiemPhieuNhamFile], ['Lỗi đã biết', kiemKhoaDC], ['Lỗi đã biết', kiemHanKiemKe], ['Lỗi đã biết', kiemMotDuong], ['Lỗi đã biết', kiemChotBia], ['Lỗi đã biết', kiemChotThang], ['Lỗi đã biết', kiemLechQuaHan], ['Lỗi đã biết', kiemDaXuLy], ['Trợ lý', kiemTroLy], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
+const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemPhieuGiay], ['Lỗi đã biết', kiemDuyetLoat], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Số liệu', kiemPhanTreo], ['Lỗi đã biết', kiemKyMacDinh], ['Lỗi đã biết', kiemPhieuNhamFile], ['Lỗi đã biết', kiemKhoaDC], ['Lỗi đã biết', kiemPhamViDL], ['Lỗi đã biết', kiemHanKiemKe], ['Lỗi đã biết', kiemMotDuong], ['Lỗi đã biết', kiemChotBia], ['Lỗi đã biết', kiemChotThang], ['Lỗi đã biết', kiemLechQuaHan], ['Lỗi đã biết', kiemDaXuLy], ['Trợ lý', kiemTroLy], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
   .concat(OFFLINE ? [] : [['Máy chủ', kiemMayChu], ['CSDL', kiemCsdl], ['Số liệu', kiemSoLieu]]);
 for (const [ten, f] of VIEC) {
   try { await f(); }
