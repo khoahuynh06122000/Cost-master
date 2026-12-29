@@ -275,6 +275,7 @@ try {
     if (!k0d.length || !activePeriod) return null;
     const moKy = new Set(openUnits.map(o => o.plant_code + '|' + o.sloc_code));
     const thieu = k0d.filter(k => laBep(k.plant_code, k.sloc_code) === bep && moKy.has(k.plant_code + '|' + k.sloc_code)
+      && !(k.plant_code === '1075' && k.sloc_code === '2113')   // tạp vụ nạp file xuất kho, app tự chặn từ kỳ 01/2027 (F0D_DOC.tuKy)
       && !khoDong.has(k.plant_code + '|' + k.sloc_code)
       && !subOf(k.plant_code, k.sloc_code).length
       && !f0d.some(f => f.plant_code === k.plant_code && f.sloc_code === k.sloc_code && (f.ten_file || f.mien)));
