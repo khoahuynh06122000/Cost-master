@@ -4224,7 +4224,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='2912-05';
+const APP_VER='2912-06';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -15021,9 +15021,9 @@ function clTuDuoc(d){const x=d.dx;if(!x||x.xem||d.nhan||d.pl||x.nhan!=='Chấp n
   if(x.loai==='Lệch làm tròn'||x.loai==='Hàng giá thành')return true;
   return d.cl>0&&!!d.gt;}
 function clTinhDX(k,o){const bc=xBangChung(k);clCanGT(o.ds).forEach(d=>{d.dx=clXetKT(k,d,o,bc);});}
-/* Chạy lúc admin mở kho, trên số vừa tải, trước khi vẽ (không đè chữ đang gõ). Trả số dòng đã chốt / trượt */
+/* Chạy lúc admin / kế toán viên mở kho (Khoa 29/12/2026: kế toán viên thẩm định thay), trên số vừa tải, trước khi vẽ (không đè chữ đang gõ). Trả số dòng đã chốt / trượt */
 async function clTuChot(k,o){
-  if(!session||session.role!=='admin'||!clTD(k)||!mangOK)return null;
+  if(!session||!['admin','ketoan_vien'].includes(session.role)||!clTD(k)||!mangOK)return null;
   clTinhDX(k,o);const ds=clCanGT(o.ds).filter(clTuDuoc);if(!ds.length)return null;
   let ok=0,co=0;for(const d of ds){const kq=await clLuuKL(k,d,'Chấp nhận',d.dx.phan_hoi,'',true,{phan_loai:d.dx.phan_loai||null,dc:null},true);if(kq===false)break;if(kq)ok++;else co++;}   // máy chủ không nhận thì dừng, khỏi bắt chờ
   if(ok)log('App tự chốt giải trình',whName(k.plant,k.sloc)+' · kỳ '+periodVN(k.period)+' · '+ok+' dòng');
@@ -15138,6 +15138,7 @@ function clKhoiTD(box,k,d,o){
       if(!dcv.length){toast(L('Điều chuyển: chọn mã, kho chuyển, kho nhận, ngày và số lượng'));return;}
       if(dcv.some(x=>x.tu===x.den)){toast(L('Kho chuyển và kho nhận phải khác nhau'));return;}}
     const bu=sel.value==='Chấp nhận'&&dx&&dx.mo?(trReqs||[]).filter(r=>dx.mo.includes(r.id)&&r.status!=='Đã duyệt'):[];
+    if(bu.length&&session.role!=='admin'){errBox('Dòng này chờ anh Khoa duyệt phiếu',[bu.map(r=>'<b>'+escHtml(r.id)+'</b>').join(', ')+' '+L('có trên app nhưng chưa được duyệt.'),L('Duyệt bù phiếu gắn với hạch toán SAP nên chỉ quản trị làm. Để dòng này lại, kết luận tiếp các dòng khác rồi báo anh Khoa.')],bu.map(r=>'Phiếu: '+r.id).join('\n'));return;}
     if(bu.length&&session.role==='admin'&&plv!=='dieu_chuyen'){pl.value='dieu_chuyen';veDC();toast(L('Dòng này đi theo phiếu điều chuyển nên phân loại là Điều chuyển. Anh xem lại kho, số lượng rồi bấm Lưu.'));return;}
     luu.disabled=true;if(bu.length&&session.role==='admin'&&!await dcHopDuyetBu(k,o,bu,dcv)){luu.disabled=false;return;}
     const ok=await clLuuKL(k,d,sel.value,ph.value,yc.value,false,{phan_loai:plv||null,dc:dcv});luu.disabled=false;

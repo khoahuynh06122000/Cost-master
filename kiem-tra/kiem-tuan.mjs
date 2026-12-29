@@ -622,6 +622,8 @@ async function kiemGuiThang() {
     if (!/if\(tu&&!res\.error/.test(cat('async function clLuuKL(', 'async function clApDeXuat('))) sai.push('app tự chốt ra 0 dòng phải đọc lại trước khi báo lỗi');
     /* TÁI PHÁT 29/12/2026 (2912-04): hai kế toán cùng thẩm định một kho, người lưu sau đè mất kết luận của người lưu trước */
     { const lk = cat('async function clLuuKL(', 'async function clApDeXuat('); if (!/qr\.eq\('chot_at',d\.chotGoc\):qr\.is\('chot_at',null\)/.test(lk) || !/d\.chotGoc=x\.chot_at/.test(lk) || !/chotGoc:r\.chot_at\|\|null/.test(HTML)) sai.push('TÁI PHÁT: lưu kết luận đè lên kết luận người khác vừa ghi'); }
+    /* Khoa 29/12/2026: kế toán viên thẩm định như admin; duyệt bù phiếu và SAP chỉ admin */
+    if (!/\['admin','ketoan_vien'\]\.includes\(session\.role\)\|\|!clTD\(k\)/.test(HTML) || !/if\(bu\.length&&session\.role!=='admin'\)\{errBox\(/.test(HTML)) sai.push('quyền thẩm định của kế toán viên không còn như Khoa chốt 29/12');
     if (!/clTraXep\(k,d\)/.test(cat('async function clLuuKL(', 'async function clApDeXuat('))) sai.push('kết luận trả bộ phận mà không xếp tin báo');
   } catch (e) { sai.push('không chạy được: ' + e.message); }
   if (sai.length) ghi('Lỗi đã biết', 'do', 'Luồng gửi thẳng bộ phận sai: ' + sai.join('; '));
