@@ -3545,7 +3545,7 @@ const KHO=[
  {id:'tieng_anh',hoi:'Đổi sang tiếng Anh ở đâu?',tu:'tieng anh|english|language|doi ngon ngu|change language',
   dap:['Chọn VI hoặc EN trong menu, hoặc ở dưới màn đăng nhập. Tên hàng vẫn giữ tiếng Việt theo SAP.'],lq:['cai_app']},
  {id:'kt_duyet',hoi:'Duyệt phiếu kiểm kê ở đâu?',tu:'duyet kiem ke|theo doi kiem ke|kho nao chua nop|tien do kiem ke|duyet bien ban|kho chua gui kiem ke',
-  buoc:['Vào Kiểm kê, chọn Theo dõi & duyệt phiếu.','Mở phiếu, xem từng mã rồi bấm phê duyệt, hoặc từ chối kèm lý do.'],luu:'Duyệt rồi thì số đếm thành tồn đầu kỳ sau và bộ phận không sửa được nữa.',nut:['Mở Theo dõi & duyệt','kiemke','theodoi','kiemkeDash'],vai:KT,phim:'kt_duyet',lq:['kt_moky','kt_giaitrinh']},
+  buoc:['Vào Kiểm kê, chọn Theo dõi & duyệt phiếu.','Mở phiếu, xem từng mã rồi bấm phê duyệt, hoặc từ chối kèm lý do.','Duyệt nhiều phiếu một lượt thì tick các phiếu đã xem trong danh sách, bấm Duyệt đã chọn, nhập mã PIN một lần.'],luu:'Duyệt rồi thì số đếm thành tồn đầu kỳ sau và bộ phận không sửa được nữa.',nut:['Mở Theo dõi & duyệt','kiemke','theodoi','kiemkeDash'],vai:KT,phim:'kt_duyet',lq:['kt_moky','kt_giaitrinh']},
  {id:'kt_moky',hoi:'Mở kỳ kiểm kê thế nào?',tu:'mo ky|mo kiem ke|tao danh sach dem|mo nham ky|xoa ky|ky kiem ke',
   buoc:['Vào Kiểm kê, chọn Mở kỳ kiểm kê.','Chọn danh sách mã trên web hoặc nạp file Excel rồi gửi cho điểm bán.'],luu:'Mở kỳ được 12 giờ thì app khóa điều chuyển của kho đó, nên nhắc kho duyệt xong phiếu trước giờ khóa.',nut:['Mở kỳ kiểm kê','kiemke','moky','kiemkeDash'],vai:KT,phim:'kt_moky',lq:['kt_duyet']},
  {id:'kt_giaitrinh',hoi:'Xem giải trình của bộ phận ở đâu?',tu:'giai trinh|tham dinh|xem giai trinh|chenh lech|kho nao chua giai trinh|ket luan chenh lech|doi han giai trinh',
@@ -4223,7 +4223,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='2812-08';
+const APP_VER='2912-01';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -10875,15 +10875,18 @@ function kkDashList(v){
   v.appendChild(barBlock((dashPlantKK?'Số phiếu theo kho':'Số phiếu theo điểm bán (top 10)')+perLbl,bars));
   const card=el('div','card');
   card.appendChild(el('div','card-h',`<span class="ct">${KYK?'Phiếu tháng '+periodVN(KYK):'Phiếu gần đây'}</span><span class="badge badge-soft">${total}</span>`));
+  const hien=rows.slice(0,50),bc=kkBoChon(hien);
+  if(bc.co)card.firstElementChild.appendChild(bc.khung);
   const body=el('div');
   if(!total)body.appendChild(el('div','empty',KYK
     ?`<div class="big">Tháng ${periodVN(KYK)} chưa có phiếu</div><div>Không có phiếu nào khớp bộ lọc hiện tại. Bấm "Tổng phiếu", đổi loại kho hoặc chọn "Tất cả tháng" để xem lại.</div>`
     :`<div class="big">Chưa có phiếu</div><div>Khi điểm bán gửi số, phiếu sẽ hiện ở đây.</div>`));
   else{
     const w=el('div','tbl-wrap');const tbl=el('table');
-    tbl.innerHTML=`<thead><tr><th>Mã</th><th>Kho</th><th>Kỳ</th><th>Người gửi</th><th>Thời gian</th><th class="num">Số mã</th><th>Trạng thái</th><th></th></tr></thead>`;
+    tbl.innerHTML=`<thead><tr>${bc.co?'<th style="width:34px"></th>':''}<th>Mã</th><th>Kho</th><th>Kỳ</th><th>Người gửi</th><th>Thời gian</th><th class="num">Số mã</th><th>Trạng thái</th><th></th></tr></thead>`;
     const tb=el('tbody');
-    rows.slice(0,50).forEach(s=>{const tr=el('tr',null,`<td class="cell-strong tnum">${s.id}</td><td><div class="cell-strong">${whName(s.plant,s.sloc)}</div><div class="cell-sub">${plantName(s.plant)}</div></td><td class="tnum" style="font-size:12.5px">${s.period?'Tháng '+periodVN(s.period):'—'}</td><td>${s.user}</td><td class="tnum" style="font-size:12.5px">${s.time}</td><td class="num cell-strong tnum">${s.count}</td><td>${statusBadge(s.status)}</td><td><button class="btn btn-ghost btn-sm">Chi tiết</button></td>`);
+    hien.forEach(s=>{const tr=el('tr',null,`${bc.co?'<td></td>':''}<td class="cell-strong tnum">${s.id}</td><td><div class="cell-strong">${whName(s.plant,s.sloc)}</div><div class="cell-sub">${plantName(s.plant)}</div></td><td class="tnum" style="font-size:12.5px">${s.period?'Tháng '+periodVN(s.period):'—'}</td><td>${s.user}</td><td class="tnum" style="font-size:12.5px">${s.time}</td><td class="num cell-strong tnum">${s.count}</td><td>${statusBadge(s.status)}</td><td><button class="btn btn-ghost btn-sm">Chi tiết</button></td>`);
+      const chk=bc.co&&bc.o(s);if(chk)tr.firstElementChild.appendChild(chk);
       tr.querySelector('button').onclick=()=>showDetail(s);tb.appendChild(tr);});
     tbl.appendChild(tb);w.appendChild(tbl);body.appendChild(w);
     if(total>50)body.appendChild(el('div','list-hint',`Đang hiện 50 phiếu mới nhất trong ${total} phiếu — lọc theo tháng hoặc theo điểm bán để xem hết.`));
@@ -21041,8 +21044,61 @@ function nhanChoGui(){
     ? '<span class="badge" style="background:var(--t-mint);color:var(--ok-ink);border:1px solid var(--t-mint-line)">📤 Đang gửi…</span>'
     : '<span class="badge badge-wait">📴 Chưa gửi — chờ có mạng</span>';
 }
+/* DUYỆT NHIỀU PHIẾU, KÝ PIN MỘT LẦN (Khoa 29/12/2026, 2912-01): trước chỉ có ở tab Tổng hợp, còn màn Theo dõi & duyệt phiếu phải mở từng
+   phiếu. Hai màn dùng chung hàm này. Phiếu đang chọn nhớ theo MÃ để app đồng bộ vẽ lại màn không mất dấu tick; chỉ tính phiếu đang hiện. */
+let _kkChon=new Set();
+function kkBoChon(ds){
+  const duoc=ds.filter(s=>isPrivileged()&&s.status==='Chờ duyệt'&&!s._choGui),o=[];
+  _kkChon=new Set(duoc.map(s=>s.id).filter(id=>_kkChon.has(id)));
+  const nut=el('button','btn btn-primary btn-sm');nut.id='bulkApprove';
+  const dau=el('input','rowchk-het');dau.type='checkbox';
+  const khung=el('div'),nhan=el('label');khung.style.cssText='margin-left:auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap';   // để cạnh nút: điện thoại ẩn hàng tiêu đề bảng
+  nhan.style.cssText='display:flex;gap:6px;align-items:center;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap';nhan.appendChild(dau);nhan.appendChild(document.createTextNode(L('Chọn tất cả')));khung.appendChild(nhan);khung.appendChild(nut);
+  const ve=()=>{const n=_kkChon.size;nut.textContent='✓ '+L('Duyệt đã chọn')+' ('+n+')';dau.checked=n>0&&n===duoc.length;dau.indeterminate=n>0&&n<duoc.length;};
+  dau.onchange=()=>{_kkChon=new Set(dau.checked?duoc.map(s=>s.id):[]);o.forEach(x=>{x.c.checked=dau.checked;});ve();};
+  nut.onclick=()=>kkDuyetLoat(duoc.filter(s=>_kkChon.has(s.id)),nut);
+  ve();
+  return {co:duoc.length>0,khung,o:s=>{if(!duoc.includes(s))return null;
+    const c=el('input','rowchk');c.type='checkbox';c.setAttribute('aria-label',s.id);c.checked=_kkChon.has(s.id);
+    c.onchange=()=>{if(c.checked)_kkChon.add(s.id);else _kkChon.delete(s.id);ve();};o.push({c});return c;}};
+}
+async function kkDuyetLoat(ds,nut){
+  if(!ds.length){toast('Chưa chọn phiếu nào');return;}
+  const nBep=session.role==='admin'?ds.filter(s=>laKhoBep(s.plant,s.sloc)).length:0;
+  if(!confirm(`Phê duyệt ${ds.length} phiếu đã chọn?\nMỗi phiếu sẽ được chốt làm tồn đầu kỳ cho kho tương ứng.`+(nBep?`\n\nTrong đó có ${nBep} phiếu BẾP, thường do kế toán định lượng duyệt.`:'')))return;
+  /* Duyệt từng phiếu MỘT, chờ máy chủ xác nhận từng cái. Trước đây bắn hết
+     lệnh rồi báo "đã duyệt N phiếu" mà không chờ cái nào — máy chủ từ chối
+     vài phiếu thì màn hình vẫn nói duyệt hết. */
+  /* Kỳ CŨ trước kỳ mới — duyệt khác thứ tự là tồn đầu kỳ của kỳ sau chốt theo bản chưa duyệt (26/10/2026).
+     Mỗi phiếu đi đúng đường duyệt một phiếu (_duyetKK): đọc bản trên máy chủ, chốt có điều kiện. */
+  const arr=ds.slice().sort((a,b)=>String(a.period||'').localeCompare(String(b.period||'')));let ok=0;const truot=[],thieuTon=[];
+  {const tamDs=arr.map(s=>({s,md:mocDuyet(s.plant,s.sloc,s.period||curPeriod(),1)})).filter(x=>x.md.tam&&!(x.md.prev&&arr.some(y=>y.id===x.md.prev.fromId)));
+   if(!_hoiMocTam(tamDs))return;}
+  /* Ký số (26/11/2026): kế toán nhập PIN MỘT lần, ký mọi biên bản chưa ký trong lô; biên bản ký không được thì không duyệt. */
+  if(kySoKKBat()){const can=arr.filter(s=>!(s.chuKy&&s.chuKy.kt)&&!kkCauChan(s));if(can.length){const k=await kyBienBan(can,'kt');if(k===false)return;}}
+  nut.disabled=true;
+  try{
+    for(const s of arr){
+      {const c=kkCauChan(s);if(c){truot.push(s.id+' · '+whName(s.plant,s.sloc)+' — '+c);continue;}}
+      if(kySoKKBat()&&!(s.chuKy&&s.chuKy.kt)){truot.push(s.id+' · '+whName(s.plant,s.sloc)+' — chưa ký được biên bản');continue;}
+      const md=mocDuyet(s.plant,s.sloc,s.period||curPeriod(),1);
+      const kq=await _duyetKK(s,md);
+      if(kq.ok)ok++;
+      else if(kq.daDuyet){ok++;thieuTon.push(s.id+' · '+whName(s.plant,s.sloc));}
+      else truot.push(s.id+' · '+whName(s.plant,s.sloc)+' — '+kq.ly);
+    }
+  }finally{nut.disabled=false;}
+  log('Duyệt hàng loạt',`${ok}/${arr.length} phiếu`);
+  if(truot.length||thieuTon.length)errBox('Có phiếu KHÔNG duyệt trọn',[
+    'Đã duyệt <b>'+ok+'/'+arr.length+'</b> phiếu.',
+    truot.length?'Những phiếu dưới đây <b>vẫn Chờ duyệt</b>:<br>'+truot.join('<br>'):'',
+    thieuTon.length?'Những phiếu dưới đây <b>đã duyệt nhưng CHƯA ghi được tồn đầu kỳ</b> — kỳ sau sẽ tính Xuất bằng mốc cũ:<br>'+thieuTon.join('<br>'):'',
+    'Chụp màn hình này gửi kế toán.'
+  ].filter(Boolean),'Bảng: submissions'+NL+truot.concat(thieuTon).join(NL));
+  else toast('Đã duyệt '+ok+' phiếu');
+  renderView();
+}
 function renderTonghop(v){
-  const isKTV = isPrivileged();   // KT định lượng duyệt hàng loạt phiếu bếp của mình (30/10/2026); admin cũng duyệt (28/12/2026)
   const dsPhieu=submissions.filter(s=>kkHopLoai(s,kkLoaiLoc()));
   v.appendChild(el('div','page-head',`<div><h1>Tổng hợp số liệu</h1><div class="ph-sub">Cập nhật tức thì khi điểm bán gửi số đếm và điều chuyển.</div></div>`));
   if(!isScoped())kkChipLoai(v,submissions);
@@ -21075,67 +21131,29 @@ function renderTonghop(v){
   }
 
   const card=el('div','card');
-  const bulkBtn = isKTV&&pending>0 ? `<button class="btn btn-primary btn-sm" id="bulkApprove"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Duyệt đã chọn (<span id="selCount">0</span>)</button>` : '';
-  card.appendChild(el('div','card-h',`<div><span class="ct">Phiếu kiểm kê đã nộp</span> <span class="cs">· cập nhật tức thì</span></div><div style="display:flex;gap:8px">${bulkBtn}<button class="btn btn-ghost btn-sm" onclick="exportCounts()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Xuất CSV</button></div>`));
+  const bc=kkBoChon(dsPhieu);
+  card.appendChild(el('div','card-h',`<div><span class="ct">Phiếu kiểm kê đã nộp</span> <span class="cs">· cập nhật tức thì</span></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="exportCounts()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Xuất CSV</button></div>`));
+  if(bc.co)card.querySelector('.card-h > div:last-child').prepend(bc.khung);
   const body=el('div');
   if(!dsPhieu.length){body.appendChild(el('div','empty',`<div class="ei">${IC.count}</div><div class="big">Chưa có phiếu kiểm kê nào</div><div>Khi điểm bán gửi số đếm, phiếu sẽ hiện ở đây ngay lập tức.</div>`));}
   else{
-    const sel=new Set();
     const w=el('div','tbl-wrap');const tbl=el('table');
-    const chkHead=isKTV?'<th style="width:34px"></th>':'';
+    const chkHead=bc.co?'<th style="width:34px"></th>':'';
     tbl.innerHTML=`<thead><tr>${chkHead}<th>Mã phiếu</th><th>Kho</th><th>Người gửi</th><th>Thời gian</th><th class="num">Số mã</th><th>Trạng thái</th><th></th></tr></thead>`;
     const tb=el('tbody');
     dsPhieu.forEach(s=>{
-      const canSel=isKTV&&s.status==='Chờ duyệt';
-      const chkCell=isKTV?`<td>${canSel?`<input type="checkbox" class="rowchk">`:''}</td>`:'';
+      const chkCell=bc.co?'<td></td>':'';
       const tr=el('tr',null,`${chkCell}<td class="cell-strong tnum">${s.id}</td>
       <td><div class="cell-strong">${whName(s.plant,s.sloc)}</div><div class="cell-sub">${plantName(s.plant)}</div></td>
       <td>${s.user}</td><td class="tnum" style="font-size:12.5px">${s.time}</td>
       <td class="num cell-strong tnum">${s.count}</td><td>${statusBadge(s)}</td>
       <td><button class="btn btn-ghost btn-sm">Chi tiết</button></td>`);
       tr.querySelector('.btn').onclick=()=>showDetail(s);
-      const chk=tr.querySelector('.rowchk');
-      if(chk)chk.onchange=()=>{if(chk.checked)sel.add(s);else sel.delete(s);const sc=$('#selCount');if(sc)sc.textContent=sel.size;};
+      const chk=bc.co&&bc.o(s);if(chk)tr.firstElementChild.appendChild(chk);
       tb.appendChild(tr);
     });
     tbl.appendChild(tb);w.appendChild(tbl);body.appendChild(w);
     card.appendChild(body);v.appendChild(card);
-    const bb=$('#bulkApprove');
-    if(bb)bb.onclick=async()=>{
-      if(sel.size===0){toast('Chưa chọn phiếu nào');return;}
-      if(!confirm(`Phê duyệt ${sel.size} phiếu đã chọn?\nMỗi phiếu sẽ được chốt làm tồn đầu kỳ cho kho tương ứng.`))return;
-      /* Duyệt từng phiếu MỘT, chờ máy chủ xác nhận từng cái. Trước đây bắn hết
-         lệnh rồi báo "đã duyệt N phiếu" mà không chờ cái nào — máy chủ từ chối
-         vài phiếu thì màn hình vẫn nói duyệt hết. */
-      /* Kỳ CŨ trước kỳ mới — duyệt khác thứ tự là tồn đầu kỳ của kỳ sau chốt theo bản chưa duyệt (26/10/2026).
-         Mỗi phiếu đi đúng đường duyệt một phiếu (_duyetKK): đọc bản trên máy chủ, chốt có điều kiện. */
-      const arr=[...sel].sort((a,b)=>String(a.period||'').localeCompare(String(b.period||'')));let ok=0;const truot=[],thieuTon=[];
-      {const tamDs=arr.map(s=>({s,md:mocDuyet(s.plant,s.sloc,s.period||curPeriod(),1)})).filter(x=>x.md.tam&&!(x.md.prev&&arr.some(y=>y.id===x.md.prev.fromId)));
-       if(!_hoiMocTam(tamDs))return;}
-      /* Ký số (26/11/2026): kế toán nhập PIN MỘT lần, ký mọi biên bản chưa ký trong lô; biên bản ký không được thì không duyệt. */
-      if(kySoKKBat()){const can=arr.filter(s=>!(s.chuKy&&s.chuKy.kt)&&!kkCauChan(s));if(can.length){const k=await kyBienBan(can,'kt');if(k===false)return;}}
-      bb.disabled=true;
-      try{
-        for(const s of arr){
-          {const c=kkCauChan(s);if(c){truot.push(s.id+' · '+whName(s.plant,s.sloc)+' — '+c);continue;}}
-          if(kySoKKBat()&&!(s.chuKy&&s.chuKy.kt)){truot.push(s.id+' · '+whName(s.plant,s.sloc)+' — chưa ký được biên bản');continue;}
-          const md=mocDuyet(s.plant,s.sloc,s.period||curPeriod(),1);
-          const kq=await _duyetKK(s,md);
-          if(kq.ok)ok++;
-          else if(kq.daDuyet){ok++;thieuTon.push(s.id+' · '+whName(s.plant,s.sloc));}
-          else truot.push(s.id+' · '+whName(s.plant,s.sloc)+' — '+kq.ly);
-        }
-      }finally{bb.disabled=false;}
-      log('Duyệt hàng loạt',`${ok}/${arr.length} phiếu`);
-      if(truot.length||thieuTon.length)errBox('Có phiếu KHÔNG duyệt trọn',[
-        'Đã duyệt <b>'+ok+'/'+arr.length+'</b> phiếu.',
-        truot.length?'Những phiếu dưới đây <b>vẫn Chờ duyệt</b>:<br>'+truot.join('<br>'):'',
-        thieuTon.length?'Những phiếu dưới đây <b>đã duyệt nhưng CHƯA ghi được tồn đầu kỳ</b> — kỳ sau sẽ tính Xuất bằng mốc cũ:<br>'+thieuTon.join('<br>'):'',
-        'Chụp màn hình này gửi kế toán.'
-      ].filter(Boolean),'Bảng: submissions'+NL+truot.concat(thieuTon).join(NL));
-      else toast('Đã duyệt '+ok+' phiếu');
-      renderView();
-    };
     return;
   }
   card.appendChild(body);v.appendChild(card);
