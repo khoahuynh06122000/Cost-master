@@ -525,6 +525,26 @@ function kiemKhoaDC() {
   } catch (e) { sai.push(e.message); }
   return ghi('Lỗi đã biết', sai.length ? 'do' : 'ok', sai.length ? 'TÁI PHÁT: phiếu điều chuyển ngày 25 bị khóa sớm / nhảy sang kỳ sau (sửa 28/12, bản 2812-02): ' + sai.join('; ') : 'Điều chuyển khóa sau khi mở kỳ 12 giờ, phiếu lập ngày 25 vẫn ở đúng kỳ');
 }
+/* TÁI PHÁT 29/12/2026 (2912-05): hai người cùng giải trình một dòng, người lưu sau xóa mất câu của người trước */
+function kiemGiaiTrinhChung() {
+  const src = HTML.replace(/\r\n/g, '\n'), sai = [];
+  try {
+    const a = src.indexOf('const GT_TEN_RE='), b = src.indexOf('\n/* Kế toán trả lại dòng này và bộ phận chưa viết lại', a);
+    if (a < 0 || b < 0) throw new Error('TÁI PHÁT: lưu giải trình đè câu của người khác (không thấy gtGop)');
+    const lay = f => { const i = src.indexOf('\nfunction ' + f + '('); return src.slice(i + 1, src.indexOf('\n', i + 1)); };
+    const X = new Function(lay('gtSach') + '\n' + lay('fmt') + '\n' + src.slice(a, b) + ';return {gtGop,gtCau,gtHien,gtBoTen};')();
+    const A = X.gtGop(null, null, null, 'Lý do khác: 5 kg · ghi: hư', 'Chị An').het, B = X.gtGop(A, 'Chị An', null, 'Xả vòi bia: 2 lít', 'Anh Bình').het;
+    if (!B.startsWith(A + '\n') || X.gtCau(B).map(c => c.ten).join() !== 'Chị An,Anh Bình') sai.push('người sau ghi thêm mà câu trước đổi hoặc mất tên');
+    if (X.gtBoTen(B) !== 'Lý do khác: 5 kg · ghi: hư\nXả vòi bia: 2 lít') sai.push('bỏ tên ra không về đúng câu giải trình');
+    if (X.gtGop(B, 'Anh Bình', null, '', 'Anh Bình').het !== A) sai.push('xóa phần mình mà đụng phần người khác');
+    const cu = X.gtGop('Lý do khác: 5 kg · ghi: cũ', 'Chị An', '2026-12-29T01:00:00Z', 'Xả vòi bia: 2 lít', 'Anh Bình').het;
+    if (X.gtCau(cu)[0].ten !== 'Chị An' || !/ghi: cũ/.test(cu)) sai.push('câu cũ chưa có tên phải giữ và gắn tên người lưu');
+    const i = src.indexOf('async function clLuuGT('), l = src.slice(i, src.indexOf('let _clBSNhap', i)), j = src.indexOf('async function clLuuBS('), m = src.slice(j, src.indexOf('async function clGuiKT(', j));
+    if (!/gtGop\(r\.giai_trinh/.test(l) || !/eq\('updated_at',r\.updated_at\)/.test(l)) sai.push('clLuuGT phải đọc lại, ghép và chỉ ghi khi dòng chưa đổi');
+    if (!/cu\+'\\n'/.test(m) || !/eq\('updated_at',r\.updated_at\)/.test(m)) sai.push('clLuuBS phải ghi nối, không thay câu bổ sung cũ');
+  } catch (e) { sai.push(e.message); }
+  if (sai.length) ghi('Lỗi đã biết', 'do', 'Nhiều người cùng giải trình một dòng: ' + sai.join('; '));
+}
 function kiemXetGiaiTrinh() {
   const src = HTML.replace(/\r\n/g, '\n'), tu = src.indexOf('/* ===== XÉT GIẢI TRÌNH TỨC THÌ'), den = src.indexOf('/* ===== HẾT XÉT GIẢI TRÌNH');
   const lay = a => { const i = src.indexOf('\n' + a); if (i < 0) throw new Error('không thấy ' + a); const m = src.slice(i + 1).match(/^[\s\S]*?\n(?=(?:async )?(?:function|const|let|var|\/\*))/); return m[0]; };
@@ -995,7 +1015,7 @@ function kiemTroLy() {
 // ------------------------------------------------------------------ chạy
 const NHAN = { ok: '✅', vang: '🟡', do: '🔴' };
 // Mỗi hạng mục chạy riêng: một hạng mục hỏng không được làm mất kết quả các hạng mục khác.
-const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemPhieuGiay], ['Lỗi đã biết', kiemDuyetLoat], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Số liệu', kiemPhanTreo], ['Lỗi đã biết', kiemKyMacDinh], ['Lỗi đã biết', kiemPhieuNhamFile], ['Lỗi đã biết', kiemKhoaDC], ['Lỗi đã biết', kiemPhamViDL], ['Lỗi đã biết', kiemHanKiemKe], ['Lỗi đã biết', kiemMotDuong], ['Lỗi đã biết', kiemChotBia], ['Lỗi đã biết', kiemChotThang], ['Lỗi đã biết', kiemLechQuaHan], ['Lỗi đã biết', kiemDaXuLy], ['Trợ lý', kiemTroLy], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
+const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemPhieuGiay], ['Lỗi đã biết', kiemDuyetLoat], ['Lỗi đã biết', kiemGiaiTrinhChung, kiemXetGiaiTrinh], ['Số liệu', kiemPhanTreo], ['Lỗi đã biết', kiemKyMacDinh], ['Lỗi đã biết', kiemPhieuNhamFile], ['Lỗi đã biết', kiemKhoaDC], ['Lỗi đã biết', kiemPhamViDL], ['Lỗi đã biết', kiemHanKiemKe], ['Lỗi đã biết', kiemMotDuong], ['Lỗi đã biết', kiemChotBia], ['Lỗi đã biết', kiemChotThang], ['Lỗi đã biết', kiemLechQuaHan], ['Lỗi đã biết', kiemDaXuLy], ['Trợ lý', kiemTroLy], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
   .concat(OFFLINE ? [] : [['Máy chủ', kiemMayChu], ['CSDL', kiemCsdl], ['Số liệu', kiemSoLieu]]);
 for (const [ten, f] of VIEC) {
   try { await f(); }

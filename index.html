@@ -2049,6 +2049,7 @@
 .gt-bar{display:flex;gap:10px;justify-content:flex-end}
 .gt-kq{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.45;background:var(--surface-2);border:1px solid var(--line);overflow-wrap:anywhere}.gt-kq b{font-size:14px}.gt-kq span{color:var(--ink)}.gt-kq.ok{background:var(--green-bg);color:var(--ok-ink);border-color:transparent}.gt-kq.ct{background:var(--t-amber);color:var(--accent-ink);border-color:transparent}.gt-kq.no{background:var(--t-red);color:var(--red);border-color:transparent}.gt-kqo:empty{display:none}.gt-thieu{font-weight:700;padding-bottom:4px}
 .gt-xong{white-space:pre-line}
+.gt-cu{display:flex;flex-direction:column;gap:6px;margin-bottom:10px;padding:10px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);font-size:13px;line-height:1.45}.gt-cu>div:not(.gt-nhan){display:flex;flex-direction:column;overflow-wrap:anywhere}
 @media(max-width:560px){.gt-luoi{grid-template-columns:1fr 1fr}.gt-ld{padding:9px 10px}.gt-ld small{display:none}.gt-ld b{font-size:13px}.gt-nut .btn-primary{flex:1 1 100%;min-height:48px}.gt-bar .btn{flex:1 1 auto;min-height:48px}.gt-so>*{flex-basis:88px}}
 /* Khớp SAP ↔ app trong màn chênh lệch (25/12/2026) */
 .cl-i.treo{border-left:4px solid var(--t-amber-line)}.cl-cl.treo{color:var(--accent-ink)}
@@ -4223,7 +4224,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='2912-04';
+const APP_VER='2912-05';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -14001,8 +14002,8 @@ function clQuaHan(k){return !!(k.han&&k.tt==='cho_gt'&&_isoNgay(new Date())>k.ha
 function _skTach(r){const t=Number(r.chenh_lech)||0,kp=r.khop&&typeof r.khop==='object'?r.khop:null,treo=kp?Number(kp.treo)||0:0;return {clT:t,treo,kp,cl:Math.round((t-treo)*1e6)/1e6};}
 function cldMap(r){return {id:r.id,khoa:r.khoa,thu:r.thu_tu||0,laNhom:!!r.la_nhom,nhom:r.nhom||'',code:r.code||'',ten:r.ten_hang||r.code||'',dvt:r.dvt||'',
   td:r.ton_dau,nhap:r.nhap,dc:r.dieu_chuyen,h0:r.hang_0d,xb:r.xuat_ban,ts:r.ton_so,kk:r.kiem_ke,..._skTach(r),gc:r.ghi_chu_kt||'',
-  gt:r.giai_trinh||'',gtBy:r.gt_by||'',gtAt:r.gt_at?fmt(r.gt_at):'',gtT:r.gt_at?+new Date(r.gt_at):0,chotT:r.chot_at?+new Date(r.chot_at):0,chotGoc:r.chot_at||null,nhan:r.nhan||'',ph:r.phan_hoi||'',yc:r.yeu_cau||'',
-  bs:r.bp_bo_sung||'',bsBy:r.bs_by||'',bsAt:r.bs_at?fmt(r.bs_at):'',ct:r.ct_trang_thai||'',
+  gt:gtBoTen(r.giai_trinh),gtG:r.giai_trinh||'',gtBy:r.gt_by||'',gtAt:r.gt_at?fmt(r.gt_at):'',gtT:r.gt_at?+new Date(r.gt_at):0,chotT:r.chot_at?+new Date(r.chot_at):0,chotGoc:r.chot_at||null,nhan:r.nhan||'',ph:r.phan_hoi||'',yc:r.yeu_cau||'',
+  bs:gtBoTen(r.bp_bo_sung),bsG:r.bp_bo_sung||'',bsBy:r.bs_by||'',bsAt:r.bs_at?fmt(r.bs_at):'',ct:r.ct_trang_thai||'',
   dx:(r.de_xuat&&typeof r.de_xuat==='object')?r.de_xuat:null,yk:r.y_kien||'',pl:r.phan_loai||'',dcZ55:Array.isArray(r.dc)?r.dc:null,chotBy:r.chot_by||'',chotAt:r.chot_at?fmt(r.chot_at):''};}
 /* Dòng phải giải trình: dòng đứng riêng + dòng "Cộng nhóm". Mã nằm trong nhóm giải trình chung ở dòng nhóm. */
 function clCanGT(ds){return ds.filter(d=>(d.laNhom||!d.nhom)&&!clChiTreo(d));}
@@ -14483,6 +14484,21 @@ function gtTach(txt){
       else x[{kho:'kho','mã':'ma','phiếu':'phieu',ghi:'ghi'}[m[1]]]=m[2];});
     out.push(x);}
   return out;}
+/* Nhiều người cùng giải trình một dòng (Khoa 29/12/2026): "note người giải trình là ai, ai muốn giải trình thì chỉ thêm, không thay thế giải trình cũ".
+   Mỗi câu lưu kèm đuôi " · người: Tên dd/mm hh:mm" ngay trong cl_dong.giai_trinh (không thêm cột). d.gt / d.bs là chữ đã bỏ đuôi để xét, d.gtG / d.bsG là chữ gốc có tên. */
+const GT_TEN_RE=/ · người: ([^·\n]*)$/;
+function gtBoTen(s){return String(s||'').replace(/ · người: [^·\n]*$/gm,'');}
+function gtTen(ten,iso){return ' · người: '+gtSach(ten||'—')+' '+fmt(iso||new Date().toISOString());}
+/* Các câu đã lưu kèm người ghi; câu cũ chưa có đuôi thì tính cho người lưu lần cuối */
+function gtCau(goc,by){return String(goc||'').split('\n').map(s=>s.trim()).filter(Boolean).map(s=>{const m=s.match(GT_TEN_RE),c=m?m[1]:'',i=c.search(/ \d{1,2}[\/:]\d/);
+  return {goc:s,txt:gtBoTen(s),ten:m?(i>0?c.slice(0,i):c):gtSach(by),duoi:c||gtSach(by),co:!!m};});}
+function gtHien(goc,by){const s=String(goc||'');return / · người: /.test(s)?s.replace(/ · người: /g,' — '):s+(s&&by?' — '+by:'');}
+/* Ghép để lưu: câu của người khác giữ nguyên, câu của mình là phần vừa ghi (câu không đổi thì giữ giờ cũ) */
+function gtGop(goc,by,at,cuaToi,toi){
+  const ds=gtCau(goc,by),t=gtSach(toi),khac=ds.filter(c=>c.ten!==t).map(c=>c.co?c.goc:c.goc+gtTen(by,at)),cu=ds.filter(c=>c.ten===t);
+  const moi=String(cuaToi||'').split('\n').map(s=>s.trim()).filter(Boolean).map(s=>{const i=cu.findIndex(c=>c.txt===s);if(i<0)return s+gtTen(toi);const c=cu.splice(i,1)[0];return c.co?c.goc:c.goc+gtTen(by,at);});
+  return {khac,moi,het:khac.concat(moi).join('\n')};}
+function gtCungCau(a,b){const x=s=>String(s||'').split('\n').map(z=>z.trim()).filter(Boolean).sort().join('\n');return x(a)===x(b);}
 /* Kế toán trả lại dòng này và bộ phận chưa viết lại từ lúc trả */
 function gtBiTra(d){return CL_NHAN_BS.includes(d.nhan)&&!(d.gtT&&d.chotT&&d.gtT>d.chotT);}
 /* Dòng kế toán phải kết luận: chưa có nhãn, hoặc bộ phận viết lại giải trình SAU lần kết luận gần nhất (nhãn cũ không còn đúng — 22/12/2026) */
@@ -14495,7 +14511,7 @@ function gtLoi(d,x){
     else if(!isFinite(s))e.sl=L('Nhập số đúng');
     else if(Math.abs(s-(Number(d[x.cot])||0))<0.0005)e.sl=L('Số này đang bằng số trên sổ — nhập số đúng');
     else if(gtPhan(d,x)<0)e.sl=L('Sửa theo số này thì lệch nhiều hơn — kiểm tra lại');}
-  else if(!isFinite(s)||s<=0)e.sl=L('Nhập số lượng lớn hơn 0');
+  else if(!isFinite(s)||s<0||(s===0&&!x.them))e.sl=L('Nhập số lượng lớn hơn 0');
   if(y.o.includes('kho')&&!x.kho)e.kho=L('Chọn kho');
   if(y.o.includes('ma')&&!x.ma)e.ma=L('Chọn mã bị nhầm');
   if(y.o.includes('ngay')&&!y.ngayTuy&&!x.ngay)e.ngay=L('Chọn ngày');
@@ -14607,15 +14623,16 @@ function gtDong(k,d,o,ctCua,S){
   const sct=ctCua(d.id).length;if(sct){const s=el('span','cl-luu');s.textContent='📎 '+sct;tt.appendChild(s);}
   if(!mo||xong||tra||nhap)box.appendChild(tt);
   if(!mo){if(kq&&kq.lop!=='ok'&&kq.m.length){const c=el('div','gt-tt gt-thieu');c.textContent=kq.m.join('\n');box.appendChild(c);}
-    if(d.gt)box.appendChild(gtTT(d.gt));return box;}
+    if(d.gt)box.appendChild(gtTT(gtHien(d.gtG,d.gtBy)));return box;}
   // ---- phần mở
   const t=el('div','gt-than');box.appendChild(t);
   if(tra){const r=el('div','note gt-tra');r.innerHTML='<div></div>';r.firstChild.textContent=[d.ph,d.yc?(L('Cần bổ sung')+': '+d.yc):''].filter(Boolean).join('\n')||L('Kế toán cần giải trình lại dòng này.');t.appendChild(r);}
   else if(d.gc){const g=el('div','cell-sub');g.textContent=L('Kế toán ghi')+': '+d.gc;t.appendChild(g);}
   // các con số: bấm số sai để báo
-  const ls0=nhap?nhap.ly:(gtTach(d.gt)||[]);
-  const cu=!nhap&&d.gt&&gtTach(d.gt)===null;   // câu gõ tay kiểu cũ
-  const N={ly:nhap?ls0:(cu?[{k:'khac',sl:String(Math.abs(d.cl)),ghi:gtSach(d.gt)}]:ls0.map(x=>Object.assign({},x)))};
+  const cau=gtCau(d.gtG,d.gtBy),toi=gtSach(session.name),khac=cau.filter(c=>c.ten!==toi),cuaToi=cau.filter(c=>c.ten===toi).map(c=>c.txt).join('\n'),khacTxt=khac.map(c=>c.txt).join('\n');
+  const doc=s=>!s?[]:(gtTach(s)||[{k:'khac',sl:String(Math.abs(d.cl)),ghi:gtSach(s)}]).map(x=>Object.assign({},x,gtSo(x.sl)===0&&x.k!=='so_sai'?{them:1}:{}));   // câu gõ tay kiểu cũ → Lý do khác
+  const N={ly:nhap?nhap.ly:doc(cuaToi),kh:doc(khacTxt)};   // ly = phần của mình, sửa được; kh = câu người khác đã ghi, chỉ xem
+  const het=()=>N.kh.concat(N.ly),hetTxt=()=>[khacTxt,gtGhep(d,N.ly)].filter(Boolean).join('\n');
   const giu=()=>{_gtNhap[d.id]={ly:N.ly};gtGiuNhap();veKQ();};
   const so=el('div','gt-so');
   GT_COT.forEach(cc=>{const v=d[cc.f];if(v==null||v===''||(cc.f==='h0'&&!Number(v)))return;
@@ -14640,39 +14657,44 @@ function gtDong(k,d,o,ctCua,S){
   let baoLoi=false,chonThem=false;
   function veLy(focusI){
     vg.innerHTML='';
+    if(khac.length){const c=el('div','gt-cu');const a=el('div','gt-nhan');a.textContent=L('Đã có người giải trình, anh/chị ghi thêm được');c.appendChild(a);
+      khac.forEach(z=>{const p=el('div'),b=el('b'),s=el('span');b.textContent=z.duoi;s.textContent=z.txt;p.append(b,s);c.appendChild(p);});vg.appendChild(c);}
     N.ly.forEach((x,i)=>vg.appendChild(gtKhoi(k,d,o,x,i,N,{giu,veLy,baoLoi:()=>baoLoi,veTong})));
-    if(!N.ly.length||chonThem)vg.appendChild(gtChon(k,d,o,N,x=>{N.ly.push(x);chonThem=false;giu();veLy(N.ly.length-1);},chonThem?()=>{chonThem=false;veLy();}:null));
+    if(!het().length||chonThem)vg.appendChild(gtChon(k,d,o,N,x=>{N.ly.push(x);chonThem=false;giu();veLy(N.ly.length-1);},chonThem?()=>{chonThem=false;veLy();}:null));
     const tg=el('div','gt-tong');vg.appendChild(tg);veTong();
-    if(N.ly.length)vg.appendChild(chan());
+    if(het().length)vg.appendChild(chan());
     veKQ();
     try{dichMan(vg);}catch(e){}
     if(focusI!=null){const g=vg.querySelectorAll('.gt-khoi')[focusI];const e=g&&[...g.querySelectorAll('input,select,textarea')].find(e=>!e.value);if(e)e.focus({preventScroll:true});}
   }
-  function veTong(){const tg=vg.querySelector('.gt-tong');if(!tg)return;tg.innerHTML='';if(!N.ly.length||chonThem)return;
-    const con=gtCon(d,N.ly),du=gtDu(d,N.ly),r=el('div','gt-can '+(du?'ok':'ct'));const s=el('span');
-    s.textContent=du?('✓ '+L('Đã đủ số lượng')+' '+fmtSL(Math.abs(d.cl))+' '+dv):con>0?(L('Mới giải thích')+' '+fmtSL(gtTong(d,N.ly))+'/'+fmtSL(Math.abs(d.cl))+' '+dv+'. '+L('Còn')+' '+fmtSL(con)+' '+dv+' '+L('chưa rõ')):(L('Đang ghi nhiều hơn số lệch')+' '+fmtSL(-con)+' '+dv);
+  function veTong(){const tg=vg.querySelector('.gt-tong');if(!tg)return;tg.innerHTML='';if(!het().length||chonThem)return;
+    const con=gtCon(d,het()),du=gtDu(d,het()),r=el('div','gt-can '+(du?'ok':'ct'));const s=el('span');
+    s.textContent=du?('✓ '+L('Đã đủ số lượng')+' '+fmtSL(Math.abs(d.cl))+' '+dv):con>0?(L('Mới giải thích')+' '+fmtSL(gtTong(d,het()))+'/'+fmtSL(Math.abs(d.cl))+' '+dv+'. '+L('Còn')+' '+fmtSL(con)+' '+dv+' '+L('chưa rõ')):(L('Đang ghi nhiều hơn số lệch')+' '+fmtSL(-con)+' '+dv);
     r.appendChild(s);
     if(!du&&con>0){const b=el('button','btn btn-ghost btn-sm');b.type='button';b.textContent='+ '+L('Thêm lý do cho phần còn lại');b.onclick=()=>{chonThem=true;veLy();};r.appendChild(b);}
+    else if(N.kh.length&&!N.ly.length){const b=el('button','btn btn-ghost btn-sm');b.type='button';b.textContent='+ '+L('Ghi thêm ý kiến của tôi');b.onclick=()=>{N.ly.push({k:'khac',sl:'0',ghi:'',them:1});giu();veLy(0);};r.appendChild(b);}
     tg.appendChild(r);}
   /* Xét ngay khi đang điền: đủ ô là có kết quả, chưa cần lưu, không cần mạng */
   function veKQ(){const g=vg.querySelector('.gt-kqo');if(!g)return;g.innerHTML='';if(!N.ly.length||N.ly.some(x=>Object.keys(gtLoi(d,x)).length))return;
-    g.appendChild(gtKQThe(gtKQ(k,d,o,S.bc,gtChuaMoi(d,N.ly,ctCua(d.id))?d.gt:gtGhep(d,N.ly))));}
+    g.appendChild(gtKQThe(gtKQ(k,d,o,S.bc,gtChuaMoi(d,N.ly,ctCua(d.id),hetTxt())?d.gt:hetTxt())));}
   function chan(){
     const w=el('div','gt-chan');
-    const canCt=[...new Set(N.ly.map(x=>(gtLy(x.k)||{}).ct).filter(Boolean))],cts=ctCua(d.id);
+    const canCt=[...new Set(het().map(x=>(gtLy(x.k)||{}).ct).filter(Boolean))],cts=ctCua(d.id);
     const cw=el('div','gt-ct'+(canCt.length&&!cts.length?' thieu':''));const a=el('div','gt-nhan');a.textContent=canCt.length?L('Chứng từ nên kèm'):L('Chứng từ (nếu có)');cw.appendChild(a);
     canCt.forEach(s=>{const c=el('div','cell-sub');c.textContent=L(s);cw.appendChild(c);});
     const cb=el('div','cl-ctu');gtCT(cb,k,d,o,cts,()=>{veLy();});cw.appendChild(cb);w.appendChild(cw);w.appendChild(el('div','gt-kqo'));
     const nut=el('div','gt-nut');
     const lu=el('button','btn btn-primary');lu.type='button';lu.textContent=L('Lưu dòng này');
     lu.onclick=async()=>{const e=N.ly.map(x=>gtLoi(d,x));if(e.some(z=>Object.keys(z).length)){baoLoi=true;veLy();const f=vg.querySelector('.gt-loi');if(f){f.scrollIntoView({block:'center'});const i=f.parentElement.querySelector('input,select,textarea');if(i)i.focus({preventScroll:true});}return;}
-      if(gtChuaMoi(d,N.ly,cts)){
+      if(gtChuaMoi(d,N.ly,cts,hetTxt())){
         errBox('Chưa có gì mới',[L('Kế toán vừa trả lại dòng này nhưng nội dung vẫn như cũ. Ghi thêm phần kế toán hỏi hoặc kèm chứng từ rồi lưu.'),d.yc?(L('Cần bổ sung')+': '+escHtml(d.yc)):escHtml(d.ph)].filter(Boolean));return;}
-      if(!gtDu(d,N.ly)){const c=gtCon(d,N.ly);if(!confirm((c>0?L('Còn')+' '+fmtSL(c)+' '+dv+' '+L('chưa rõ')+'. '+L('Kế toán sẽ hỏi lại phần này.'):L('Đang ghi nhiều hơn số lệch')+' '+fmtSL(-c)+' '+dv+'.')+'\n'+L('Vẫn lưu dòng này?')))return;}
+      if(!gtDu(d,het())){const c=gtCon(d,het());if(!confirm((c>0?L('Còn')+' '+fmtSL(c)+' '+dv+' '+L('chưa rõ')+'. '+L('Kế toán sẽ hỏi lại phần này.'):L('Đang ghi nhiều hơn số lệch')+' '+fmtSL(-c)+' '+dv+'.')+'\n'+L('Vẫn lưu dòng này?')))return;}
       lu.disabled=true;lu.textContent=L('Đang lưu…');const ok=await clLuuGT(d,gtGhep(d,N.ly),tra);if(!ok){lu.disabled=false;lu.textContent=L('Lưu dòng này');return;}
-      _gtTruoc={h:d.cl<0?-1:1,ly:N.ly.map(x=>Object.assign({},x))};gtBoNhap(d.id);toast(L('Đã lưu giải trình')+' · '+gtKQ(k,d,o,S.bc).t);S.tiep(d.id);};
-    nut.appendChild(lu);
-    if(d.gt){const x=el('button','btn btn-ghost btn-sm');x.type='button';x.textContent=L('Xoá giải trình');x.onclick=async()=>{if(!confirm(L('Xoá giải trình của dòng này?')))return;x.disabled=true;if(await clLuuGT(d,'')){gtBoNhap(d.id);S.ve();S.veDS();}else x.disabled=false;};nut.appendChild(x);}
+      _gtTruoc={h:d.cl<0?-1:1,ly:N.ly.map(x=>Object.assign({},x))};gtBoNhap(d.id);
+      if(ok==='them'){errBox('Đã lưu, dòng này vừa có người ghi cùng',[L('Lúc anh/chị đang điền thì có người khác cũng ghi vào dòng này. App giữ cả hai phần.'),L('Xem lại tổng số lượng ở dòng đang mở.')]);S.ve();S.veDS();return;}
+      toast(L('Đã lưu giải trình')+' · '+gtKQ(k,d,o,S.bc).t);S.tiep(d.id);};
+    if(N.ly.length)nut.appendChild(lu);
+    if(cuaToi){const x=el('button','btn btn-ghost btn-sm');x.type='button';x.textContent=khac.length?L('Xoá phần của tôi'):L('Xoá giải trình');x.onclick=async()=>{if(!confirm(khac.length?L('Xoá phần anh/chị đã ghi? Phần của người khác vẫn giữ.'):L('Xoá giải trình của dòng này?')))return;x.disabled=true;if(await clLuuGT(d,'')){gtBoNhap(d.id);S.ve();S.veDS();}else x.disabled=false;};nut.appendChild(x);}
     if(d.gt&&d.gtBy){const s=el('span','cl-luu');s.textContent=L('Đã lưu')+' · '+d.gtBy+' '+d.gtAt;nut.appendChild(s);}
     w.appendChild(nut);return w;}
   veLy();
@@ -14680,13 +14702,13 @@ function gtDong(k,d,o,ctCua,S){
 }
 /* Lưới lý do */
 function gtChon(k,d,o,N,chon,huy){
-  const w=el('div','gt-chon'),con=gtCon(d,N.ly),dv=gtDvt(d);
-  const a=el('div','gt-hoi');a.textContent=N.ly.length?(L('Còn')+' '+fmtSL(con)+' '+dv+' '+L('là do đâu?')):((d.cl<0?L('Vì sao thiếu'):L('Vì sao dư'))+' '+fmtSL(Math.abs(d.cl))+' '+dv+'?');w.appendChild(a);
+  const da=(N.kh||[]).concat(N.ly),w=el('div','gt-chon'),con=gtCon(d,da),dv=gtDvt(d);
+  const a=el('div','gt-hoi');a.textContent=da.length?(L('Còn')+' '+fmtSL(con)+' '+dv+' '+L('là do đâu?')):((d.cl<0?L('Vì sao thiếu'):L('Vì sao dư'))+' '+fmtSL(Math.abs(d.cl))+' '+dv+'?');w.appendChild(a);
   const T=_gtTruoc;
-  if(!N.ly.length&&T&&T.h===(d.cl<0?-1:1)&&T.ly.length===1&&!['so_sai','nham_ma'].includes(T.ly[0].k)){const b=el('button','gt-pi giong');b.type='button';b.innerHTML='<b></b><span></span>';
+  if(!da.length&&T&&T.h===(d.cl<0?-1:1)&&T.ly.length===1&&!['so_sai','nham_ma'].includes(T.ly[0].k)){const b=el('button','gt-pi giong');b.type='button';b.innerHTML='<b></b><span></span>';
     const x=T.ly[0];b.firstChild.textContent='↻ '+L('Giống dòng vừa ghi');b.lastChild.textContent=[L(gtLy(x.k).t),x.kho&&x.kho.replace(/ \([^)]*\)$/,''),gtNgayVN(x.ngay).slice(0,5),x.phieu,gtSach(x.ghi)].filter(Boolean).join(' · ');
     b.onclick=()=>chon(Object.assign({},x,{sl:String(Math.abs(d.cl))}));w.appendChild(b);}
-  if(!N.ly.length){const doi=(o.ds||[]).find(z=>z.id!==d.id&&d.code&&(gtTach(z.gt)||[]).some(x=>x.k==='nham_ma'&&String(x.ma).indexOf(d.code)===0));
+  if(!da.length){const doi=(o.ds||[]).find(z=>z.id!==d.id&&d.code&&(gtTach(z.gt)||[]).some(x=>x.k==='nham_ma'&&String(x.ma).indexOf(d.code)===0));
     if(doi){const b=el('button','gt-pi giong');b.type='button';b.innerHTML='<b></b><span></span>';b.firstChild.textContent=L('Nhầm với mã')+' '+doi.code;b.lastChild.textContent=doi.ten+' · '+L('dòng kia đã ghi nhầm với mã này');
       b.onclick=()=>chon({k:'nham_ma',sl:String(Math.min(Math.abs(d.cl),Math.abs(doi.cl))),ma:gtMa(doi)});w.appendChild(b);}}
   const g=el('div','gt-luoi');
@@ -14768,7 +14790,7 @@ function clDong(k,d,tv,ctCua,o,td,bc){
   if(d.gc){const g=el('div','xll-l');const a=el('span','xll-n');a.textContent=L('Kế toán ghi');const c=el('span');c.textContent=d.gc;g.append(a,c);box.appendChild(g);}
   if(chiTreo&&!d.gt&&!d.nhan)return box;   // chỉ là phần chưa xử: không có gì để giải trình hay kết luận
   // giải trình
-  if(d.gt){const g=el('div','xll-l');const a=el('span','xll-n');a.textContent=L('Giải trình BP');const c=el('span','gt-xong');c.textContent=d.gt+(d.gtBy?' — '+d.gtBy:'');g.append(a,c);box.appendChild(g);
+  if(d.gt){const g=el('div','xll-l');const a=el('span','xll-n');a.textContent=L('Giải trình BP');const c=el('span','gt-xong');c.textContent=gtHien(d.gtG,d.gtBy);g.append(a,c);box.appendChild(g);
     if(clBP(k)&&!td&&clChuaKL(d))box.appendChild(gtKQThe(gtKQ(k,d,o,bc)));}   // đã gửi, kế toán chưa kết luận: bộ phận vẫn thấy dòng nào còn thiếu gì
   // thẩm định (kế toán / admin) — đề xuất của máy + chọn nhãn. Bảng đã chốt: chỉ mở lại dòng bộ phận vừa gửi bổ sung để xác nhận.
   const xnBS=!td&&clLaKT(k)&&k.tt==='da_chot'&&CL_NHAN_BS.includes(d.nhan)&&d.ct==='da_gui';
@@ -14780,10 +14802,11 @@ function clDong(k,d,tv,ctCua,o,td,bc){
   }
   const bpBoSung=clBP(k)&&CL_NHAN_BS.includes(d.nhan)&&k.tt!=='cho_gt'&&!xnBS;
   if(bpBoSung){
-    const f=el('div','xll-f');const ta=el('textarea','input');ta.rows=2;ta.id='clBS-'+d.id;ta.value=_clBSNhap[d.id]!=null?_clBSNhap[d.id]:d.bs;ta.oninput=()=>{_clBSNhap[d.id]=ta.value;};ta.placeholder=L('Trả lời kế toán: đã làm gì, số phiếu nào, ngày nào');
-    const bt=el('button','btn btn-primary btn-sm');bt.type='button';bt.textContent=d.bs?L('Cập nhật bổ sung'):L('Gửi bổ sung');
+    if(d.bs){const g=el('div','xll-l');const a=el('span','xll-n');a.textContent=L('BP bổ sung');const c=el('span','gt-xong');c.textContent=gtHien(d.bsG,d.bsBy);g.append(a,c);box.appendChild(g);}   // câu đã gửi chỉ xem, ô dưới là ghi thêm
+    const f=el('div','xll-f');const ta=el('textarea','input');ta.rows=2;ta.id='clBS-'+d.id;ta.value=_clBSNhap[d.id]||'';ta.oninput=()=>{_clBSNhap[d.id]=ta.value;};ta.placeholder=L('Trả lời kế toán: đã làm gì, số phiếu nào, ngày nào');
+    const bt=el('button','btn btn-primary btn-sm');bt.type='button';bt.textContent=d.bs?L('Gửi thêm bổ sung'):L('Gửi bổ sung');
     bt.onclick=()=>clLuuBS(k,d,ta.value,bt);f.append(ta,bt);box.appendChild(f);
-  }else if(d.bs&&!td&&!xnBS){const g=el('div','xll-l');const a=el('span','xll-n');a.textContent=L('BP bổ sung');const c=el('span');c.textContent=d.bs+(d.bsBy?' — '+d.bsBy:'');g.append(a,c);box.appendChild(g);}
+  }else if(d.bs&&!td&&!xnBS){const g=el('div','xll-l');const a=el('span','xll-n');a.textContent=L('BP bổ sung');const c=el('span','gt-xong');c.textContent=gtHien(d.bsG,d.bsBy);g.append(a,c);box.appendChild(g);}
   // chứng từ
   const cts=ctCua(d.id),choNop=bpBoSung;
   if(cts.length||choNop){
@@ -15035,7 +15058,7 @@ function gtKQ(k,d,o,bc,gt){
 /* Chứng từ nộp sau lần kế toán trả gần nhất */
 function gtCTMoi(d,cts){return cts.some(c=>+new Date(c.nop_at||0)>d.chotT);}
 /* Dòng bị trả mà chữ vẫn y cũ, cũng không có chứng từ mới */
-function gtChuaMoi(d,ly,cts){return gtBiTra(d)&&!gtCTMoi(d,cts)&&(gtGhep(d,ly)===d.gt||(gtTach(d.gt)===null&&ly.length===1&&ly[0].k==='khac'&&gtSach(ly[0].ghi)===gtSach(d.gt)));}
+function gtChuaMoi(d,ly,cts,het){return gtBiTra(d)&&!gtCTMoi(d,cts)&&(gtCungCau(het==null?gtGhep(d,ly):het,d.gt)||(gtTach(d.gt)===null&&ly.length===1&&ly[0].k==='khac'&&gtSach(ly[0].ghi)===gtSach(d.gt)));}
 function gtKQThe(q){const w=el('div','gt-kq '+q.lop);w.setAttribute('role','status');const b=el('b');b.textContent=q.t;w.appendChild(b);q.m.forEach(m=>{const s=el('span');s.textContent=m;w.appendChild(s);});return w;}
 /* ===== HẾT XÉT GIẢI TRÌNH ===== */
 /* ---- Thẩm định từng dòng (10/12/2026) ---- */
@@ -15075,7 +15098,7 @@ function clKhoiTD(box,k,d,o){
       b.appendChild(r);}
     box.appendChild(b);
   }
-  if(d.bs){const g=el('div','xll-l');const a=el('span','xll-n');a.textContent=L('BP bổ sung');const c=el('span');c.textContent=d.bs+(d.bsBy?' — '+d.bsBy:'');g.append(a,c);box.appendChild(g);}
+  if(d.bs){const g=el('div','xll-l');const a=el('span','xll-n');a.textContent=L('BP bổ sung');const c=el('span','gt-xong');c.textContent=gtHien(d.bsG,d.bsBy);g.append(a,c);box.appendChild(g);}
   const f=el('div','cl-td');
   const r1=el('div','form-row');
   const sel=el('select','input');sel.id='clNhan-'+d.id;
@@ -15322,7 +15345,7 @@ async function z55Tai(ky){
     const tu=String(x.tu||''),den=String(x.den||'');if(!tu||!den||!(Number(x.sl)>0))return;
     const m=(DATA.materials||[]).find(z=>String(z.code)===String(x.code));
     dong.push({k:d.id+'#'+i,dong_id:d.id,kho:d.plant_code+'|'+d.sloc_code,code:String(x.code),ten:(m&&m.name)||d.ten_hang||'',dvt:d.dvt||'',sl:Number(x.sl),ngay:x.ngay,tu,den,
-      gt:d.giai_trinh||'',nhan:d.nhan||'',text:('ĐC '+z55Tat(tu)+'-'+z55Tat(den)+' '+z55NgaySAP(x.ngay).slice(0,5)).slice(0,25),canh:[]});}));
+      gt:gtBoTen(d.giai_trinh),nhan:d.nhan||'',text:('ĐC '+z55Tat(tu)+'-'+z55Tat(den)+' '+z55NgaySAP(x.ngay).slice(0,5)).slice(0,25),canh:[]});}));
   // kho nhận đang lệch thêm? (chỉ xét được kho nhận có bảng chênh lệch kỳ này)
   const codes=[...new Set(dong.map(x=>x.code))];
   if(codes.length){
@@ -16053,7 +16076,7 @@ async function ctDungFinal(k,c,btn){
   if(btn){btn.disabled=true;btn.textContent=L('Đang dựng file…');}
   try{
     const tk=await _tkAdmin();let o;try{o=await clTai(k.id);}catch(e){errBox('Chưa dựng được',[L('Chưa đọc được bảng giải trình của kho này nên chưa dựng file, kẻo sheet Thẩm định bị trống. Bấm lại sau ít phút.')],String((e&&e.message)||e));return;}
-    const td=(o.ds||[]).filter(d=>d.laNhom||!d.nhom).map(d=>({code:d.code,nhom:d.nhom,ten:d.ten,dvt:d.dvt,cl:d.clT,gt:d.gt||(clChiTreo(d)?'(Lệch kỳ trước / phiếu chưa lên SAP — không phải giải trình)':''),nhan:d.nhan,ph:d.ph,yc:d.yc,pl:d.pl,by:d.chotBy}));
+    const td=(o.ds||[]).filter(d=>d.laNhom||!d.nhom).map(d=>({code:d.code,nhom:d.nhom,ten:d.ten,dvt:d.dvt,cl:d.clT,gt:(d.gt&&gtHien(d.gtG,d.gtBy))||(clChiTreo(d)?'(Lệch kỳ trước / phiếu chưa lên SAP — không phải giải trình)':''),nhan:d.nhan,ph:d.ph,yc:d.yc,pl:d.pl,by:d.chotBy}));
     const kho={plant:k.plant,sloc:k.sloc,ten:whName(k.plant,k.sloc),dong:c.dong||[],ton:{dong:(c.chot_ton||{}).dong||[],pb:(c.chot_ton||{}).pb||[]},td};
     let r;try{r=await sapAgGoi('/dung-final',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tk},cho:180000,body:JSON.stringify({ky:c.period,kho})});}catch(e){r={st:0,j:{}};}
     if(r.st!==200||!r.j.ok){errBox('Chưa dựng được',[escHtml(r.j&&r.j.loi)||L('Không gọi được agent trên máy này — mở app trên PC có agent.')]);return;}
@@ -16277,29 +16300,52 @@ async function clChotKho(k,o,btn){
   log('Chốt kết luận giải trình chênh lệch',whName(k.plant,k.sloc)+' · kỳ '+periodVN(k.period)+' · '+Object.keys(dem).map(n=>n+' '+dem[n]).join(', '));
   toast(L('Đã chốt kết luận'));try{renderNav();}catch(e){}renderView();
 }
+/* txt = phần của người đang ghi. Luôn đọc lại dòng trên máy chủ rồi ghép, chỉ ghi khi dòng chưa đổi kể từ lúc đọc (updated_at) nên không ai đè ai.
+   Trả true khi đã lưu, 'them' khi có người khác vừa ghi cùng dòng, false khi chưa lưu. */
 async function clLuuGT(d,txt,ep){   // ep: kế toán vừa trả lại — lưu cả khi chữ giữ nguyên để tính là đã trả lời
-  txt=String(txt||'').trim();if(txt===d.gt&&!ep)return true;
+  txt=String(txt||'').trim();
   if(!mangOK){errBox('Chưa lưu được',[L('Cần có mạng để lưu giải trình. Chữ đã điền vẫn còn — có mạng thì bấm Lưu lại.')]);return false;}
-  const now=new Date().toISOString();
-  let res;try{res=await sb.from('cl_dong').update({giai_trinh:txt||null,gt_by:txt?session.name:null,gt_at:txt?now:null}).match({id:d.id}).select('id,giai_trinh,gt_by,gt_at');}
-  catch(e){res={error:e};}
+  const COT='id,giai_trinh,gt_by,gt_at,updated_at',truoc=gtCau(d.gtG,d.gtBy).filter(c=>c.ten!==gtSach(session.name)).map(c=>c.txt).join('\n');
+  let res,co=false;
+  for(let lan=0;lan<3;lan++){
+    let c;try{c=await sb.from('cl_dong').select(COT).eq('id',d.id).maybeSingle();}catch(e){c={error:e};}
+    if(c.error||!c.data){res=c;break;}
+    const r=c.data,g=gtGop(r.giai_trinh,r.gt_by,r.gt_at,txt,session.name);
+    co=!gtCungCau(g.khac.map(gtBoTen).join('\n'),truoc);
+    if(!ep&&gtCungCau(g.het,r.giai_trinh)){res={data:[r]};break;}
+    const cuoi=g.khac.length?gtCau(g.khac[g.khac.length-1])[0].ten:null;
+    let q=sb.from('cl_dong').update(txt?{giai_trinh:g.het,gt_by:session.name,gt_at:new Date().toISOString()}:{giai_trinh:g.het||null,gt_by:cuoi,gt_at:g.het?r.gt_at:null}).match({id:d.id});
+    q=r.updated_at?q.eq('updated_at',r.updated_at):q.is('updated_at',null);
+    try{res=await q.select(COT);}catch(e){res={error:e};}
+    if(res.error||(res.data||[]).length)break;   // 0 dòng: vừa có người ghi xen vào → đọc lại, ghép lại
+  }
   if(res.error||!(res.data||[]).length){
     const m=String((res.error&&res.error.message)||'');
     errBox('Chưa lưu được',[/CL_DA_GUI/.test(m)?L('Bảng này đã gửi kế toán — không sửa giải trình được nữa.'):L('Hệ thống chưa nhận. Thử lại sau ít phút hoặc liên hệ kế toán.')],m+' '+((res.error&&res.error.code)||''));
     return false;
   }
-  d.gt=res.data[0].giai_trinh||'';d.gtBy=res.data[0].gt_by||'';d.gtAt=res.data[0].gt_at?fmt(res.data[0].gt_at):'';d.gtT=res.data[0].gt_at?+new Date(res.data[0].gt_at):0;
-  return true;
+  const x=res.data[0];d.gtG=x.giai_trinh||'';d.gt=gtBoTen(d.gtG);d.gtBy=x.gt_by||'';d.gtAt=x.gt_at?fmt(x.gt_at):'';d.gtT=x.gt_at?+new Date(x.gt_at):0;
+  return co&&txt?'them':true;
 }
 let _clBSNhap={};   // chữ bổ sung đang gõ — giữ lại khi đính kèm chứng từ làm vẽ lại màn
 async function clLuuBS(k,d,txt,btn){
   txt=String(txt||'').trim();if(!txt){toast(L('Ghi nội dung bổ sung trước khi gửi'));return;}
   if(!mangOK){errBox('Chưa lưu được',[L('Cần có mạng để lưu — kết nối mạng rồi bấm lại.')]);return;}
   if(btn)btn.disabled=true;
-  let res;try{res=await sb.from('cl_dong').update({bp_bo_sung:txt,bs_by:session.name,bs_at:new Date().toISOString(),ct_trang_thai:'da_gui'}).match({id:d.id}).select('id,bp_bo_sung,bs_by,bs_at,ct_trang_thai');}
-  catch(e){res={error:e};}finally{if(btn)btn.disabled=false;}
+  const them=txt.replace(/·/g,'-')+gtTen(session.name);   // chỉ ghi thêm, câu đã gửi trước đó giữ nguyên
+  let res;
+  for(let lan=0;lan<3;lan++){
+    let c;try{c=await sb.from('cl_dong').select('id,bp_bo_sung,bs_by,bs_at,updated_at').eq('id',d.id).maybeSingle();}catch(e){c={error:e};}
+    if(c.error||!c.data){res=c;break;}
+    const r=c.data,cu=r.bp_bo_sung?(/ · người: /.test(r.bp_bo_sung)?r.bp_bo_sung:r.bp_bo_sung+gtTen(r.bs_by,r.bs_at)):'';
+    let q=sb.from('cl_dong').update({bp_bo_sung:(cu?cu+'\n':'')+them,bs_by:session.name,bs_at:new Date().toISOString(),ct_trang_thai:'da_gui'}).match({id:d.id});
+    q=r.updated_at?q.eq('updated_at',r.updated_at):q.is('updated_at',null);
+    try{res=await q.select('id,bp_bo_sung,bs_by,bs_at,ct_trang_thai');}catch(e){res={error:e};}
+    if(res.error||(res.data||[]).length)break;
+  }
+  if(btn)btn.disabled=false;
   if(res.error||!(res.data||[]).length){errBox('Chưa lưu được',[L('Hệ thống chưa nhận. Thử lại sau ít phút hoặc liên hệ kế toán.')],String((res.error&&res.error.message)||''));return;}
-  delete _clBSNhap[d.id];d.bs=txt;d.bsBy=session.name;d.ct='da_gui';
+  delete _clBSNhap[d.id];d.bsG=res.data[0].bp_bo_sung||'';d.bs=gtBoTen(d.bsG);d.bsBy=session.name;d.ct='da_gui';
   if(!clThu(k))try{notifyWh(k.plant,k.sloc,session.name+' đã gửi bổ sung giải trình '+d.ten+' ('+(d.code||d.nhom)+') kỳ '+periodVN(k.period)+': "'+txt+'"','clgt','Giải trình chênh lệch',session.name);}catch(e){}
   log('Gửi bổ sung giải trình chênh lệch',whName(k.plant,k.sloc)+' · '+(d.code||d.nhom)+' · '+txt);
   toast(L('Đã gửi bổ sung — chờ kế toán xác nhận'));renderView();
