@@ -1881,6 +1881,11 @@
   .kyso-t{font-size:16px;font-weight:800;margin-top:2px}
   .kyso-b{padding:14px 18px 16px;display:flex;flex-direction:column;gap:10px}
   .kyso-phu{font-size:13px;line-height:1.55;color:var(--muted)}
+  .nhac-ds{margin-top:10px;max-height:min(56vh,460px);overflow:auto;border:1px solid var(--line);border-radius:14px}
+  .nhac-k{padding:10px 12px;border-bottom:1px solid var(--line)}.nhac-k:last-child{border-bottom:0}
+  .nhac-k .d{display:flex;gap:8px;justify-content:space-between;align-items:baseline;flex-wrap:wrap}.nhac-k b{font-size:13.5px}
+  .nhac-k .d span{font-size:12px;font-weight:700;color:var(--red)}.nhac-k .d span.ok{color:var(--green)}
+  .nhac-k p{margin:3px 0 0;font-size:12.5px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
   .kyso-cv{width:100%;aspect-ratio:600/220;max-width:100%;background:#fff;border:2px dashed var(--line);border-radius:12px;touch-action:none;cursor:crosshair;display:block}
   .kyso-goi{font-size:12px;color:var(--muted);text-align:center}
   .kyso-anh{background:#fff;border:2px dashed var(--line);border-radius:12px;padding:10px;display:grid;place-items:center;min-height:120px}
@@ -4224,7 +4229,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='2912-06';
+const APP_VER='2912-07';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -9458,6 +9463,11 @@ function renderViec(v){
     b.innerHTML='<span class="ic">'+(VC_IC[x.ic]||VC_IC.kk)+'</span><span class="tx"><b></b><small></small></span>'+(x.han?'<span class="han"></span>':'');
     b.querySelector('b').textContent=x.t;b.querySelector('small').textContent=x.sub||'';if(x.han)b.querySelector('.han').textContent=x.han;
     b.onclick=x.go;l.appendChild(b);});
+  if(session.role==='admin'){const nh=myNotifs().filter(x=>x.nhac&&x.luc>Date.now()-48*3600e3).slice(0,6);   // app đã nhắc bộ phận gì trong 48 giờ
+    if(nh.length){const hn=el('div','vc-h','<b></b><small></small>');hn.style.marginTop='16px';hn.firstChild.textContent='Đã nhắc bộ phận';hn.lastChild.textContent='48 giờ gần đây';b1.appendChild(hn);
+      const ln=el('div','vc-ds vc-nhac');b1.appendChild(ln);
+      nh.forEach(x=>{const tt=x.nhac.map(nhacTT).filter(Boolean),xong=tt.filter(z=>z[1]).length,b=el('button','vc-i','<span class="ic">'+(VC_IC[x.kind==='dcnhac'?'dc':/^kk|^hankk/.test(x.kind)?'kk':'cl']||VC_IC.kk)+'</span><span class="tx"><b></b><small></small></span>');b.type='button';
+        b.querySelector('b').textContent=x.message;b.querySelector('small').textContent=x.time+(tt.length?' · '+L('đã gửi')+' '+xong+'/'+tt.length+' '+L('kho'):'');b.onclick=()=>nhacXem(x);ln.appendChild(b);});}}
   const c2=el('div','card');const b2=el('div','card-b');c2.appendChild(b2);
   const h2=el('div','vc-h');h2.innerHTML='<b></b><small></small>';h2.firstChild.textContent='Nhập kho 14 ngày';b2.appendChild(h2);
   const ch=el('div','vc-chart');b2.appendChild(ch);const tong=vcChart(ch);
@@ -25202,10 +25212,46 @@ function myNotifs(){
     // dữ liệu cũ có thể gán 'cả plant' (sloc rỗng) -> chấp nhận khớp theo plant
     const myP=new Set((session.plants||[]).filter(x=>x!=='*'));
     arr=arr.filter(x=>(x.plant==='ALL'&&chungHop(x))||mine.has(x.plant+'|'+x.sloc)||(!x.sloc&&myP.has(x.plant)));
-  }else arr=arr.filter(x=>x.by!=='Agent chênh lệch');   // tin giao việc cho bộ phận; kế toán / admin chỉ nhận khi họ gửi giải trình (Khoa 23/12/2026)
+  }else if(session.role==='admin')arr=nhacGom(arr);
+  else arr=arr.filter(x=>x.by!=='Agent chênh lệch');   // tin giao việc cho bộ phận; kế toán / admin chỉ nhận khi họ gửi giải trình (Khoa 23/12/2026)
   return arr.slice(0,80);
 }
-function unreadNotifs(){const st=notifReadSet();return myNotifs().filter(x=>!st.has(x.id));}
+/* Admin xem app đã nhắc bộ phận việc gì (Khoa 29/12/2026): mỗi lượt nhắc tự động gom MỘT dòng, bấm vào thấy từng kho */
+const NHAC_VIEC={clgt:'giải trình chênh lệch',hankk:'gửi kiểm kê',kkky:'ký biên bản kiểm kê',lechcl:'xử lý lệch sau chốt tồn',dcnhac:'duyệt phiếu điều chuyển'},NHAC_AI=['Hệ thống','Nhắc kiểm kê','Agent chênh lệch'];
+function nhacGom(arr){
+  const o=[],mo={};
+  arr.forEach(x=>{
+    if(!NHAC_VIEC[x.kind]||!NHAC_AI.includes(x.by)){o.push(x);return;}
+    const k=x.kind+'|'+x.by,g=mo[k];
+    if(g&&Math.abs(g.luc-(x.luc||0))<20*6e4){g.nhac.push(x);g.luc=x.luc||0;return;}   // cùng lượt chạy
+    o.push(mo[k]={id:x.id,kind:x.kind,by:x.by,time:x.time,luc:x.luc||0,nhac:[x]});
+  });
+  o.forEach(g=>{if(!g.nhac)return;const n=new Set(g.nhac.map(x=>x.plant+'|'+x.sloc)).size;
+    g.message=g.by==='Agent chênh lệch'?L('Đã báo')+' '+n+' '+L('kho có bảng chênh lệch cần giải trình'):L('Đã nhắc')+' '+n+' '+L('kho')+' '+L(NHAC_VIEC[g.kind]);});
+  return o;
+}
+function notifIds(x){return x.nhac?x.nhac.map(y=>y.id):[x.id];}
+/* Kho đó giờ làm tới đâu: [chữ, đã xong] — null khi loại này không theo dõi được */
+function nhacTT(x){
+  const m=/kỳ (\d{2})\/(\d{4})/.exec(x.message||''),ky=m?m[2]+'-'+m[1]:'';if(!ky)return null;
+  if(/BỔ SUNG CHỨNG TỪ/.test(x.message))return null;   // đã gửi bảng rồi, còn nợ chứng từ: đừng ghi Đã gửi
+  if(x.kind==='clgt'){const k=clKho.find(z=>z.plant===x.plant&&z.sloc===x.sloc&&z.period===ky);return k?(k.tt==='cho_gt'?[L('Chưa gửi'),false]:[L('Đã gửi'),true]):null;}
+  if(x.kind==='hankk'){const s=submissions.some(z=>z.plant===x.plant&&z.sloc===x.sloc&&z.period===ky&&z.status!=='Từ chối'&&!kkGuiSom(z));return s?[L('Đã gửi'),true]:[L('Chưa gửi'),false];}
+  return null;
+}
+function nhacXem(g){
+  notifMarkRead(notifIds(g));paintBell();
+  const H=_hopKy(g.message,L('Tin tự động gửi lúc')+' '+g.time+'. '+L('Bên phải là tình trạng hiện giờ của từng kho.'));
+  H.h.querySelector('.kyso-e').textContent=L('Nhắc bộ phận');
+  const l=el('div','nhac-ds');H.b.appendChild(l);
+  g.nhac.map(x=>[x,nhacTT(x)]).sort((a,b)=>(a[1]&&a[1][1]?1:0)-(b[1]&&b[1][1]?1:0)).forEach(([x,tt])=>{
+    const r=el('div','nhac-k','<div class="d"><b></b></div><p></p>');r.querySelector('b').textContent=whName(x.plant,x.sloc);
+    if(tt){const s=el('span',tt[1]?'ok':'');s.textContent=tt[0];r.firstChild.appendChild(s);}
+    r.querySelector('p').textContent=x.message;l.appendChild(r);});
+  const n=el('div','kyso-nut'),b=el('button','btn btn-primary',L('Đóng'));b.type='button';b.onclick=()=>{H.dong();if(activeTab==='viec')renderView();};n.appendChild(b);H.b.appendChild(n);
+  H.bg.addEventListener('click',e=>{if(e.target===H.bg)b.onclick();});
+}
+function unreadNotifs(){const st=notifReadSet();return myNotifs().filter(x=>notifIds(x).some(i=>!st.has(i)));}
 const NOTIF_ICO={chung:'📣',hankk:'⏰',clgt:'📋',lechcl:'⛔',doikho:'🔁',sapdc:'🔍',kkxoa:'🗑',dcnhac:'⏰',transfer:'🔄',reject:'⚠️',countlist:'🗂',moky:'🗂',kkky:'✍',reconcile:'🔁',mala:'🏷'};
 const NOTIF_TITLE={chung:'Thông báo từ quản trị',hankk:'Hạn gửi kiểm kê',clgt:'Giải trình chênh lệch',lechcl:'Lệch kiểm kê cần xử lý',doikho:'Yêu cầu đổi kho',sapdc:'Đối chiếu nhập kho với SAP',kkxoa:'Phiếu kiểm kê đã bị xóa',dcnhac:'Phiếu điều chuyển chờ duyệt',transfer:'Phiếu điều chuyển',reject:'Biên bản kiểm kê bị từ chối',mala:'Mã chưa có trong master data',
   countlist:'Kế toán đã mở kỳ kiểm kê',moky:'Kết quả mở kỳ kiểm kê',kkky:'Cần ký lại biên bản kiểm kê',reconcile:'Kết quả đối chiếu chốt tồn',
@@ -25234,14 +25280,14 @@ function openNotifPop(){
   if(!arr.length){
     list.appendChild(el('div','empty','<div class="big">Chưa có thông báo</div><div>Khi phiếu của bạn được duyệt / từ chối, hoặc kế toán mở kỳ kiểm kê, thông báo sẽ hiện ở đây.</div>'));
   }else arr.forEach(x=>{
-    const un=!st.has(x.id);
+    const un=notifIds(x).some(i=>!st.has(i));
     const it=el('button','notif-it'+(un?' unread':''));it.type='button';
     it.innerHTML=`<div class="ic">${NOTIF_ICO[x.kind]||'🔔'}</div>
-      <div class="bd"><div class="ti">${NOTIF_TITLE[x.kind]||'Thông báo'}</div>
+      <div class="bd"><div class="ti">${x.nhac?'Nhắc bộ phận':NOTIF_TITLE[x.kind]||'Thông báo'}</div>
         <div class="ms">${String(x.message||'').replace(/</g,'&lt;')}</div>
-        <div class="tm">${x.plant==='ALL'?escHtml(L(CHUNG_NHOM[chungNhom(x)])):whName(x.plant,x.sloc)} · ${x.by||''} · ${x.time||''}</div></div>`;
+        <div class="tm">${x.nhac?L('Bấm để xem từng kho'):x.plant==='ALL'?escHtml(L(CHUNG_NHOM[chungNhom(x)])):whName(x.plant,x.sloc)} · ${x.by||''} · ${x.time||''}</div></div>`;
     if(un)it.appendChild(el('div','nd'));
-    it.onclick=()=>{notifMarkRead([x.id]);paintBell();closeNotifPop();gotoNotif(x);};
+    it.onclick=()=>{closeNotifPop();if(x.nhac){nhacXem(x);return;}notifMarkRead([x.id]);paintBell();gotoNotif(x);};
     list.appendChild(it);
   });
   // Chân panel: nút bật thông báo điện thoại nếu chưa cấp quyền
@@ -25306,7 +25352,7 @@ function gotoNotif(x){
   renderView();
 }
 function markAllNotifRead(){
-  notifMarkRead(myNotifs().map(x=>x.id));paintBell();openNotifPop();
+  notifMarkRead(myNotifs().flatMap(notifIds));paintBell();openNotifPop();
   toast('Đã đánh dấu đã đọc');
 }
 /* ================== BÁO VỀ MÁY KHI APP ĐÃ ĐÓNG (Web Push) ==================
@@ -25460,7 +25506,7 @@ function notifyTodoChange(){
       _notifSeen=ids;
       if(fresh.length){
         const st=notifReadSet();
-        const chuaDoc=fresh.filter(x=>!st.has(x.id));
+        const chuaDoc=fresh.filter(x=>notifIds(x).some(i=>!st.has(i)));
         if(chuaDoc.length){
           const f=chuaDoc[0];
           pushLocal(NOTIF_TITLE[f.kind]||'Kiểm kê F&B',

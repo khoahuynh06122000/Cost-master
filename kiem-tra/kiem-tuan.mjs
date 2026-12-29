@@ -545,6 +545,24 @@ function kiemGiaiTrinhChung() {
   } catch (e) { sai.push(e.message); }
   if (sai.length) ghi('Lỗi đã biết', 'do', 'Nhiều người cùng giải trình một dòng: ' + sai.join('; '));
 }
+/* Khoa 29/12/2026 (2912-07): app nhắc bộ phận việc gì thì admin thấy một dòng mỗi lượt; tin của người thật không bị gom */
+function kiemNhacGom() {
+  const src = HTML.replace(/\r\n/g, '\n');
+  try {
+    const a = src.indexOf('const NHAC_VIEC='), b = src.indexOf('\nfunction notifIds(', a);
+    if (a < 0 || b < 0) throw new Error('không thấy nhacGom');
+    const gom = new Function('const L=x=>x;' + src.slice(a, b) + ';return nhacGom;')(), t0 = 1.8e12;
+    const t = (id, kind, by, luc, plant) => ({ id, kind, by, luc, plant, sloc: '1', message: 'x' });
+    const r = gom([t(1, 'clgt', 'Chị An', t0, 'A'), t(2, 'clgt', 'Hệ thống', t0 - 1e3, 'A'), t(3, 'clgt', 'Hệ thống', t0 - 2e3, 'B'), t(4, 'transfer', 'Hệ thống', t0 - 3e3, 'A'), t(5, 'clgt', 'Hệ thống', t0 - 864e5, 'A')]);
+    if (r.length !== 4 || r[0].nhac || !r[1].nhac || r[1].nhac.length !== 2 || !/2 kho/.test(r[1].message) || r[2].nhac || r[3].nhac.length !== 1) throw new Error('gom sai lượt');
+    if (!/session\.role==='admin'\)arr=nhacGom\(arr\)/.test(src)) throw new Error('chuông admin không còn gom');
+  } catch (e) { ghi('Lỗi đã biết', 'do', 'Tin nhắc bộ phận trong chuông admin: ' + e.message); }
+}
+/* 29/12/2026: từng gộp nhầm hai hàm vào một ô nên hàm sau không chạy mà vẫn báo xanh. Hàm kiem… nào khai ra cũng phải nằm trong VIEC */
+function kiemDuViec() {
+  const xau = VIEC.filter(v => v.length !== 2 || typeof v[1] !== 'function');
+  if (xau.length) ghi('Lỗi đã biết', 'do', 'Danh sách kiểm tuần có ô sai khuôn, hàm bị bỏ qua: ' + xau.map(v => v.slice(1).map(f => f && f.name).join(' + ')).join('; '));
+}
 function kiemXetGiaiTrinh() {
   const src = HTML.replace(/\r\n/g, '\n'), tu = src.indexOf('/* ===== XÉT GIẢI TRÌNH TỨC THÌ'), den = src.indexOf('/* ===== HẾT XÉT GIẢI TRÌNH');
   const lay = a => { const i = src.indexOf('\n' + a); if (i < 0) throw new Error('không thấy ' + a); const m = src.slice(i + 1).match(/^[\s\S]*?\n(?=(?:async )?(?:function|const|let|var|\/\*))/); return m[0]; };
@@ -1017,7 +1035,7 @@ function kiemTroLy() {
 // ------------------------------------------------------------------ chạy
 const NHAN = { ok: '✅', vang: '🟡', do: '🔴' };
 // Mỗi hạng mục chạy riêng: một hạng mục hỏng không được làm mất kết quả các hạng mục khác.
-const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemPhieuGiay], ['Lỗi đã biết', kiemDuyetLoat], ['Lỗi đã biết', kiemGiaiTrinhChung, kiemXetGiaiTrinh], ['Số liệu', kiemPhanTreo], ['Lỗi đã biết', kiemKyMacDinh], ['Lỗi đã biết', kiemPhieuNhamFile], ['Lỗi đã biết', kiemKhoaDC], ['Lỗi đã biết', kiemPhamViDL], ['Lỗi đã biết', kiemHanKiemKe], ['Lỗi đã biết', kiemMotDuong], ['Lỗi đã biết', kiemChotBia], ['Lỗi đã biết', kiemChotThang], ['Lỗi đã biết', kiemLechQuaHan], ['Lỗi đã biết', kiemDaXuLy], ['Trợ lý', kiemTroLy], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
+const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemPhieuGiay], ['Lỗi đã biết', kiemDuyetLoat], ['Lỗi đã biết', kiemGiaiTrinhChung], ['Lỗi đã biết', kiemNhacGom], ['Lỗi đã biết', kiemDuViec], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Số liệu', kiemPhanTreo], ['Lỗi đã biết', kiemKyMacDinh], ['Lỗi đã biết', kiemPhieuNhamFile], ['Lỗi đã biết', kiemKhoaDC], ['Lỗi đã biết', kiemPhamViDL], ['Lỗi đã biết', kiemHanKiemKe], ['Lỗi đã biết', kiemMotDuong], ['Lỗi đã biết', kiemChotBia], ['Lỗi đã biết', kiemChotThang], ['Lỗi đã biết', kiemLechQuaHan], ['Lỗi đã biết', kiemDaXuLy], ['Trợ lý', kiemTroLy], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
   .concat(OFFLINE ? [] : [['Máy chủ', kiemMayChu], ['CSDL', kiemCsdl], ['Số liệu', kiemSoLieu]]);
 for (const [ten, f] of VIEC) {
   try { await f(); }
