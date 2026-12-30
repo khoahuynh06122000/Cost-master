@@ -760,6 +760,30 @@ async function kiem0d() {
 
 /* Khoa 24/12/2026: "điều chuyển chỉ được chuyển 1 lần". Phiếu bổ sung hạch toán tay nên không được lọt vào file Z55 hay file SAP cả tháng.
    Lời hướng dẫn (robot, video, màn giải trình) phải nói đúng luật app đang xét. */
+/* TÁI PHÁT 31/12: phiếu kho tổng nhập máy trễ bị cổng SAP từ chối vì kho đã duyệt kiểm kê — app hụt 381 dòng nhập so với SAP */
+async function kiemNhapTre() {
+  const sai = [];
+  try {
+    const vao = [], M = { exports: {} }, NgayGia = class extends Date { constructor(...a) { super(...(a.length ? a : [Date.UTC(2026, 11, 31, 3)])); } static now() { return Date.UTC(2026, 11, 31, 3); } };
+    const kho = (s, k) => ({ plant_code: '1048', sloc_code: s, period: k });
+    const fetchGia = async (u, o) => {
+      const b = /rest\/v1\/(\w+)/.exec(u)[1]; let d = [];
+      if (o.method !== 'GET') { if (b === 'receipts') vao.push(...JSON.parse(o.body)); }
+      else if (b === 'slocs') d = [kho('2025'), kho('2026'), kho('2027')];
+      else if (b === 'submissions') d = [kho('2025', '2026-12'), kho('2026', '2026-12'), kho('2027', '2026-11')];
+      else if (b === 'closing_stock') d = [kho('2026', '2026-12')];
+      return { ok: true, status: 200, text: async () => JSON.stringify(d) };
+    };
+    const rq = createRequire(import.meta.url), gia = p => /ghi-loi/.test(p) ? { bocLoi: (_, f) => f } : /telegram/.test(p) ? { guiTelegram: async () => ({}) } : /^\./.test(p) ? new Proxy({}, { get: () => () => '' }) : rq(p);
+    vm.runInNewContext('(function(require,module,process,fetch,Date){' + fs.readFileSync(path.join(ROOT, 'api/nhap-kho-sap.js'), 'utf8') + '\n})', { console, setTimeout, Buffer })(gia, M, { env: { SUPABASE_SERVICE_ROLE_KEY: 'x', NHAP_KHO_AGENT_KEY: 'k' } }, fetchGia, NgayGia);
+    let kq; const res = { status() { return this; }, json(x) { kq = x; return x; }, setHeader() {} };
+    const d = (ct, sloc, ngay) => ({ so_ct: ct, plant: '1048', sloc, ngay, ma: '10168107', sl: 5, dvt: 'LIT', ten: 'Bia' });
+    await M.exports({ method: 'POST', headers: { authorization: 'Bearer k' }, body: { records: [d('A', '2025', '2026-12-20'), d('B', '2026', '2026-12-20'), d('C', '2027', '2026-11-20')] } }, res);
+    const r = vao.map(x => x.sap_ct).join() + ' | ' + ((kq && kq.boQua) || []).map(x => x.so_ct + ':' + x.lyDo.replace(/^.*kho /, '')).join();
+    if (r !== 'A | B:đã chốt tồn,C:đã duyệt kiểm kê') sai.push(r + ' ' + JSON.stringify(kq).slice(0, 200));
+  } catch (e) { sai.push('không chạy được: ' + e.message); }
+  if (sai.length) ghi('Lỗi đã biết', 'do', 'Cổng nhập kho SAP chặn sai phiếu nhập trễ: ' + sai.join('; '));
+}
 function kiemMotDuong() {
   const src = HTML.replace(/\r\n/g, '\n'), sai = [];
   const lay = a => { const i = src.indexOf('\n' + a); if (i < 0) throw new Error('không thấy ' + a); return src.slice(i + 1).match(/^[\s\S]*?\n(?=(?:async )?(?:function|const|let|var|\/\*))/)[0]; };
@@ -1075,7 +1099,7 @@ function kiemTroLy() {
 // ------------------------------------------------------------------ chạy
 const NHAN = { ok: '✅', vang: '🟡', do: '🔴' };
 // Mỗi hạng mục chạy riêng: một hạng mục hỏng không được làm mất kết quả các hạng mục khác.
-const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemGiaThanh], ['Lỗi đã biết', kiemPhieuGiay], ['Lỗi đã biết', kiemDuyetLoat], ['Lỗi đã biết', kiemGiaiTrinhChung], ['Lỗi đã biết', kiemNhacGom], ['Lỗi đã biết', kiemDuViec], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Số liệu', kiemPhanTreo], ['Lỗi đã biết', kiemKyMacDinh], ['Lỗi đã biết', kiemPhieuNhamFile], ['Lỗi đã biết', kiemKhoaDC], ['Lỗi đã biết', kiemPhamViDL], ['Lỗi đã biết', kiemHanKiemKe], ['Lỗi đã biết', kiemMotDuong], ['Lỗi đã biết', kiemChotBia], ['Lỗi đã biết', kiemChotThang], ['Lỗi đã biết', kiemLechQuaHan], ['Lỗi đã biết', kiemDaXuLy], ['Trợ lý', kiemTroLy], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
+const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemGiaThanh], ['Lỗi đã biết', kiemPhieuGiay], ['Lỗi đã biết', kiemDuyetLoat], ['Lỗi đã biết', kiemGiaiTrinhChung], ['Lỗi đã biết', kiemNhacGom], ['Lỗi đã biết', kiemDuViec], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Số liệu', kiemPhanTreo], ['Lỗi đã biết', kiemKyMacDinh], ['Lỗi đã biết', kiemPhieuNhamFile], ['Lỗi đã biết', kiemKhoaDC], ['Lỗi đã biết', kiemPhamViDL], ['Lỗi đã biết', kiemHanKiemKe], ['Lỗi đã biết', kiemMotDuong], ['Lỗi đã biết', kiemNhapTre], ['Lỗi đã biết', kiemChotBia], ['Lỗi đã biết', kiemChotThang], ['Lỗi đã biết', kiemLechQuaHan], ['Lỗi đã biết', kiemDaXuLy], ['Trợ lý', kiemTroLy], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
   .concat(OFFLINE ? [] : [['Máy chủ', kiemMayChu], ['CSDL', kiemCsdl], ['Số liệu', kiemSoLieu]]);
 for (const [ten, f] of VIEC) {
   try { await f(); }

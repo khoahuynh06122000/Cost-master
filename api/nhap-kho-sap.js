@@ -24,7 +24,8 @@
 // CHỐNG NẠP TRÙNG: id dòng = SAP-<năm>-<số CT>-<dòng>-<mã>-<plant><sloc> → agent đẩy lại cùng dữ liệu bao nhiêu lần
 // cũng không nhân đôi. SAP sửa số (đảo chứng từ…) thì dòng được cập nhật — TRỪ khi BP đã chọn số thực nhận khác số SAP
 // (qty ≠ sap_sl cũ): khi đó giữ số BP, chỉ cập nhật sap_sl và báo trong "giuSoBP".
-// KỲ ĐÃ DUYỆT KIỂM KÊ: dòng rơi vào kho + kỳ đã duyệt biên bản thì KHÔNG ghi (đổi số Xuất của biên bản đã ký) — báo boQua.
+// KỲ ĐÃ CHỐT TỒN: dòng rơi vào kho + kỳ đã chốt tồn thì KHÔNG ghi, báo boQua. Duyệt kiểm kê chưa phải là khoá: kho tổng hay nhập máy
+// trễ rồi ghi lùi ngày, app phải nhận cho khớp SAP thì mới có cơ sở thẩm định (Khoa 31/12/2026). Kỳ cũ hơn kỳ liền trước vẫn khoá theo kiểm kê.
 
 const { bocLoi } = require('../lib/ghi-loi');
 const { guiTelegram } = require('../lib/telegram');
@@ -162,13 +163,20 @@ const xuLy = async (req, res) => {
   const coKho = new Set((slocs || []).map(x => x.plant_code + '|' + x.sloc_code));
   ds = ds.filter(r => coKho.has(r.plant + '|' + r.sloc) || (boQua.push({ i: r.i, so_ct: r.so_ct, ma: r.ma, lyDo: 'kho ' + r.plant + '/' + r.sloc + ' chưa có trong app' }), false));
 
-  // ---- 3. Kỳ đã duyệt kiểm kê → không ghi
+  // ---- 3. Kỳ đã chốt tồn (hoặc kỳ cũ đã duyệt kiểm kê) → không ghi
   if (ds.length) {
     const kys = [...new Set(ds.map(r => r.ky))];
-    const da = await supa('submissions?select=plant_code,sloc_code,period&status=eq.' + enc('Đã duyệt') + '&period=in.' + enc(inList(kys))
+    const daDuyet = bang => supa(bang + '?select=plant_code,sloc_code,period&status=eq.' + enc('Đã duyệt') + '&period=in.' + enc(inList(kys))
       + '&plant_code=in.' + enc(inList([...new Set(ds.map(r => r.plant))])), { method: 'GET' });
-    const khoa = new Set((da || []).map(x => x.plant_code + '|' + x.sloc_code + '|' + x.period));
-    ds = ds.filter(r => !khoa.has(r.plant + '|' + r.sloc + '|' + r.ky) || (boQua.push({ i: r.i, so_ct: r.so_ct, ma: r.ma, lyDo: 'kỳ ' + r.ky + ' của kho đã duyệt kiểm kê' }), false));
+    const [chot, kk] = await Promise.all([daDuyet('closing_stock'), daDuyet('submissions')]);
+    const khoaCua = x => x.plant_code + '|' + x.sloc_code + '|' + x.period;
+    const daChot = new Set((chot || []).map(khoaCua)), daKK = new Set((kk || []).map(khoaCua));
+    const [y, m] = kyCua(new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10)).split('-').map(Number);
+    const kyTruoc = m === 1 ? (y - 1) + '-12' : y + '-' + p2(m - 1);
+    ds = ds.filter(r => {
+      const k = r.plant + '|' + r.sloc + '|' + r.ky, ly = daChot.has(k) ? 'đã chốt tồn' : r.ky < kyTruoc && daKK.has(k) ? 'đã duyệt kiểm kê' : '';
+      return !ly || (boQua.push({ i: r.i, so_ct: r.so_ct, ma: r.ma, lyDo: 'kỳ ' + r.ky + ' của kho ' + ly }), false);
+    });
   }
 
   // ---- 4. Tách mới / đã có
