@@ -589,6 +589,13 @@ function kiemXetGiaiTrinh() {
       [[DC, -10, 0, 0, 0, { ct: 1 }], TRA, 'no'], [['Số trên sổ chưa đúng: Tồn đầu đúng là 4 kg (sổ ghi 5)', -10], 'KT xử lý', 'ct'], [['Đã bán nhưng chưa có số bán: 3 kg · ghi: POS lỗi', -3, 0, 0, 0, { tra: 1 }], CN, 'no'],
       [['k nhập, kt lại', -3], 'KT xử lý', ''], [['Xả vòi bia: 3 lít', -3, 'Bia tươi', 'LIT', 0, { thieu: 1 }], CN, '']]
       .forEach(([a, nhan, lop]) => { const r = X.xet(...a); if (r[0] !== nhan || r[1] !== lop) sai.push('"' + String(a[0]).slice(0, 40) + '" ' + a[1] + ' → ' + r.join(' / ') + ' (đúng: ' + nhan + ' / ' + lop + ')'); });
+    // TÁI PHÁT 30/12/2026: đọc sai ý bộ phận. Trả nhà cung cấp, khách xin thêm, nhập kho vì dùng ít, sai số nhập, chưa có mã trên app
+    const LK = 'Lý do khác: 3 kg · ghi: ';
+    [[[LK + 'cận date đã trả lại nhà cung cấp', -3], 'KT xử lý'], [[LK + 'cận date chuyển về nhà cung cấp', -3], 'KT xử lý'], [[LK + 'khách xin thêm để dùng', -3], CN], [[LK + 'xuất tiệc đoàn khách xin thêm', -3], CT],
+      [[LK + 'nhập kho vì khách dùng ít đường hơn định lượng', 3], CN], [[LK + 'khách dùng ít hơn', 3, 'Nước suối', 'CHA'], null], [[LK + 'Sai số nhập, chỉ nhập 2 lần', -3], 'KT xử lý'],
+      [[LK + 'xuất chi phí đoàn 4L, bữa kiểm kê chưa có mã bia mới', -3], 'KT xử lý'], [[LK + 'Có nhập thêm 3 kg ngày 10/12', 3], CT], [[LK + 'kiểm xót ở tủ lạnh', -3], 'Không chấp nhận – đền hàng'], [[LK + 'bán kèm xốt mayo', -3], CN], [[LK + 'xuất chi phí tiệc', -3], CT]]
+      .forEach(([a, nhan]) => { const r = X.xet(...a); if (r[0] !== nhan) sai.push('TÁI PHÁT đọc sai ý "' + a[0].slice(24) + '" → ' + r[0] + ' (đúng: ' + nhan + ')'); });
+    if (X.tu(LK + 'nhập kho vì khách dùng ít đường hơn định lượng', 3)) sai.push('câu gõ tay không được để app tự chốt');
     /* Phiếu DC-1 đã trừ riêng vì chờ lên SAP: dẫn lại làm lý do cho phần còn lại là chuyển hai lần; phiếu khác thì vẫn nhận; phần còn lại không giải trình thì trả */
     const kp = { ct: { cho: -3 }, muc: [{ loai: 'cho', ma: 'DC-1' }] }, req2 = req.concat({ ...req[0], id: 'DC-2' });
     [[[DC + ' · phiếu: DC-1', -3, 0, 0, 0, { req, kp }], TRA, 'no'], [[DC, -3, 0, 0, 0, { req, kp }], TRA, 'no'], [[DC + ' · phiếu: DC-2', -3, 0, 0, 0, { req: req2, kp }], CN, 'ok'],
