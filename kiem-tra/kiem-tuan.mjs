@@ -447,6 +447,27 @@ function kiemPhanTreo() {
   if (!cx.includes('bc.req.filter(r=>!da.has(r.id))') || !src.includes('bc.da&&bc.da.length')) sai.push('phiếu đã trừ riêng lại được dùng làm bằng chứng (chuyển hai lần)');
   return ghi('Số liệu', sai.length ? 'do' : 'ok', sai.length ? 'Phần lệch chưa xử: ' + sai.join('; ') : 'Phần lệch chưa xử tách đúng khỏi giải trình và xuất bán');
 }
+/* TÁI PHÁT 30/12/2026 (3012-03): bánh, xiên nướng nhập giá thành sau, Khoa chốt 04/12 là bộ phận không giải trình, vậy mà màn bộ phận và chuông vẫn đòi hơn 70 dòng.
+   Gỡ ở bộ phận thôi: kế toán vẫn phải thấy để kết luận. Xúc xích, kem, que xiên tre không phải hàng giá thành. */
+function kiemGiaThanh() {
+  const src = HTML.replace(/\r\n/g, '\n'), sai = [];
+  const lay = a => { const i = src.indexOf('\n' + a); if (i < 0) throw new Error('không thấy ' + a); return src.slice(i + 1).match(/^[\s\S]*?\n(?=(?:async )?(?:function|const|let|var|\/\*))/)[0]; };
+  try {
+    const X = vm.createContext({}), CO = ['BNC_Bánh Croissant 70Gr', 'BNC_Croissant 50Gr', 'BNC_Pain Au Chocolate 50Gr', 'BNC_Raisins Danish 50Gr', '\ufeffBNC_Xiên gà Hoàng Kim 300gr', 'BNC_Cánh gà nướng lễ hội 300 gr', 'BNC_Tôm Nướng Mọi 150Gr'],
+      KO = ['BNC_Xúc xích gà 130gr/ cái', 'BNC _Xúc xích bò 100g', 'BNC_Kem Vani Viên 60Gr', 'Que xiên tre dài 20cm', 'Túi bánh cam KT:13x20cm', 'Nước suối'];
+    vm.runInContext("const CL_NHAN_BS=['Chấp nhận khi có chứng từ','Trả BP – giải trình lại'];" + ['function _kdau(', 'function xKd(', 'function clCanGT(', 'function clGiaThanh(', 'function clCanBP(', 'function clChiTreo('].map(lay).join('\n') + ';Object.assign(globalThis,{clGiaThanh,clCanGT,clCanBP});', X);
+    const N = createRequire(import.meta.url)('../lib/nhac-giai-trinh.js').giaThanh;
+    CO.forEach(ten => { if (!X.clGiaThanh({ ten })) sai.push('app không nhận hàng giá thành: ' + ten); if (!N || !N({ ten_hang: ten })) sai.push('chuông không nhận hàng giá thành: ' + ten); });
+    KO.forEach(ten => { if (X.clGiaThanh({ ten }) || (N && N({ ten_hang: ten }))) sai.push('nhận nhầm thành hàng giá thành: ' + ten); });
+    if (X.clGiaThanh({ ten: 'BNC_Bánh nhóm', laNhom: true })) sai.push('dòng nhóm không được coi là hàng giá thành');
+    const d = (ten, t) => Object.assign({ ten, cl: 5, gt: '', nhan: '' }, t), ds = [d(CO[0]), d(KO[0]), d(CO[4], { gt: 'đã ghi' }), d(CO[5], { nhan: 'Trả BP – giải trình lại' })];
+    if (X.clCanBP(ds).length !== 3 || X.clCanBP(ds).includes(ds[0])) sai.push('bộ phận vẫn bị đòi giải trình bánh, xiên (hoặc mất dòng kế toán trả lại)');
+    if (X.clCanGT(ds).length !== 4) sai.push('kế toán mất dòng hàng giá thành, Bước 4 sẽ thiếu kết luận');
+  } catch (e) { sai.push(e.message); }
+  const than = a => { const i = src.indexOf('\n' + a); return i < 0 ? '' : src.slice(i, src.indexOf('\n}', i)); };
+  if (!than('function gtVe(').includes('can=clCanBP(') || !than('async function clGuiKT(').includes('can=clCanBP(')) sai.push('màn giải trình / nút gửi của bộ phận không lọc hàng giá thành');
+  return ghi('Lỗi đã biết', sai.length ? 'do' : 'ok', sai.length ? 'Hàng giá thành: ' + sai.join('; ') : 'Bánh, xiên nướng không đòi bộ phận giải trình, kế toán vẫn thấy');
+}
 /* Kỳ kiểm kê mặc định (Khoa 26/12/2026): kỳ mới chỉ hiện khi chốt tồn kỳ trước đã lên app; agent mở kỳ hỏng cũng không được nhảy kỳ */
 function kiemKyMacDinh() {
   const src = HTML.replace(/\r\n/g, '\n'), sai = [];
@@ -570,7 +591,7 @@ function kiemXetGiaiTrinh() {
   let sai = [];
   try {
     const X = vm.createContext({});
-    vm.runInContext("const L=s=>s,DATA={warehouses:[]},_bangLoi=[],isScoped=()=>false,CL_NHAN_BS=['Chấp nhận khi có chứng từ','Trả BP – giải trình lại'];let closings=[],submissions=[],receipts=[],trReqs=[];\n" + ['function skMaCho(', 'const KY_NGAY_CHOT=', 'const KY_MOC_YMD=', 'function _p2(', 'function _isoNgay(', 'function kyCuaYmd(', 'function periodOfDate(', 'function ngayLapPhieu(', 'function kyPhieuDC(', 'function whName(', 'function periodVN(', 'function kySau(', 'function kyTruoc(', 'function fmtSL(', 'function _kdau(', 'const GT_LY=', 'const GT_COT=', 'const GT_DVT=', 'function gtDvt(', 'function gtLy(', 'function gtSach(', 'function gtSo(', 'function gtNgayVN(', 'function gtPhan(', 'function gtTong(', 'function gtCon(', 'function gtDu(', 'function gtTach(', 'function gtBiTra('].map(lay).join('\n') + src.slice(tu, den)
+    vm.runInContext("const L=s=>s,DATA={warehouses:[]},_bangLoi=[],isScoped=()=>false,CL_NHAN_BS=['Chấp nhận khi có chứng từ','Trả BP – giải trình lại'];let closings=[],submissions=[],receipts=[],trReqs=[];\n" + ['function clGiaThanh(', 'function skMaCho(', 'const KY_NGAY_CHOT=', 'const KY_MOC_YMD=', 'function _p2(', 'function _isoNgay(', 'function kyCuaYmd(', 'function periodOfDate(', 'function ngayLapPhieu(', 'function kyPhieuDC(', 'function whName(', 'function periodVN(', 'function kySau(', 'function kyTruoc(', 'function fmtSL(', 'function _kdau(', 'const GT_LY=', 'const GT_COT=', 'const GT_DVT=', 'function gtDvt(', 'function gtLy(', 'function gtSach(', 'function gtSo(', 'function gtNgayVN(', 'function gtPhan(', 'function gtTong(', 'function gtCon(', 'function gtDu(', 'function gtTach(', 'function gtBiTra('].map(lay).join('\n') + src.slice(tu, den)
       + `;globalThis.xet=(gt,cl,ten,dvt,ky,them)=>{trReqs=them&&them.req||[];const k={plant:'1',sloc:'2',period:ky||'2026-12'},d={id:'a',code:'99',nhom:'',ten:ten||'Bột mì',dvt:dvt||'KG',cl,gt,td:5,nhap:0,dc:0,h0:0,xb:20,kp:them&&them.kp||null,nhan:them&&them.tra?CL_NHAN_BS[1]:'',yc:'ảnh bill',chotT:them&&them.tra?9:0,gtT:1};
         const bc=xBangChung(k);if(them&&them.thieu)bc.thieu=['receipts'];return [clXet(k,d,[d,{code:'77',cl:3,ten:'X'}],bc).nhan,gtKQ(k,d,{ds:[d,{code:'77',cl:3,ten:'X'}],ct:them&&them.ct?[{dong_id:'a'}]:[]},bc).lop];};
       globalThis.mo=(gt,cl,ten,dvt,ky,them)=>{trReqs=them&&them.req||[];const k={plant:'1',sloc:'2',period:'2026-12'},d={id:'a',code:'99',nhom:'',ten:'Bột mì',dvt:'KG',cl,gt,td:5,nhap:0,dc:0,h0:0,xb:20,nhan:'',chotT:0,gtT:1};return clXet(k,d,[d],xBangChung(k)).mo||[];};
@@ -1052,7 +1073,7 @@ function kiemTroLy() {
 // ------------------------------------------------------------------ chạy
 const NHAN = { ok: '✅', vang: '🟡', do: '🔴' };
 // Mỗi hạng mục chạy riêng: một hạng mục hỏng không được làm mất kết quả các hạng mục khác.
-const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemPhieuGiay], ['Lỗi đã biết', kiemDuyetLoat], ['Lỗi đã biết', kiemGiaiTrinhChung], ['Lỗi đã biết', kiemNhacGom], ['Lỗi đã biết', kiemDuViec], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Số liệu', kiemPhanTreo], ['Lỗi đã biết', kiemKyMacDinh], ['Lỗi đã biết', kiemPhieuNhamFile], ['Lỗi đã biết', kiemKhoaDC], ['Lỗi đã biết', kiemPhamViDL], ['Lỗi đã biết', kiemHanKiemKe], ['Lỗi đã biết', kiemMotDuong], ['Lỗi đã biết', kiemChotBia], ['Lỗi đã biết', kiemChotThang], ['Lỗi đã biết', kiemLechQuaHan], ['Lỗi đã biết', kiemDaXuLy], ['Trợ lý', kiemTroLy], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
+const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemGiaThanh], ['Lỗi đã biết', kiemPhieuGiay], ['Lỗi đã biết', kiemDuyetLoat], ['Lỗi đã biết', kiemGiaiTrinhChung], ['Lỗi đã biết', kiemNhacGom], ['Lỗi đã biết', kiemDuViec], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Số liệu', kiemPhanTreo], ['Lỗi đã biết', kiemKyMacDinh], ['Lỗi đã biết', kiemPhieuNhamFile], ['Lỗi đã biết', kiemKhoaDC], ['Lỗi đã biết', kiemPhamViDL], ['Lỗi đã biết', kiemHanKiemKe], ['Lỗi đã biết', kiemMotDuong], ['Lỗi đã biết', kiemChotBia], ['Lỗi đã biết', kiemChotThang], ['Lỗi đã biết', kiemLechQuaHan], ['Lỗi đã biết', kiemDaXuLy], ['Trợ lý', kiemTroLy], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
   .concat(OFFLINE ? [] : [['Máy chủ', kiemMayChu], ['CSDL', kiemCsdl], ['Số liệu', kiemSoLieu]]);
 for (const [ten, f] of VIEC) {
   try { await f(); }

@@ -4229,7 +4229,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='3012-02';
+const APP_VER='3012-03';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -14069,6 +14069,11 @@ function cldMap(r){return {id:r.id,khoa:r.khoa,thu:r.thu_tu||0,laNhom:!!r.la_nho
   dx:(r.de_xuat&&typeof r.de_xuat==='object')?r.de_xuat:null,yk:r.y_kien||'',pl:r.phan_loai||'',dcZ55:Array.isArray(r.dc)?r.dc:null,chotBy:r.chot_by||'',chotAt:r.chot_at?fmt(r.chot_at):''};}
 /* Dòng phải giải trình: dòng đứng riêng + dòng "Cộng nhóm". Mã nằm trong nhóm giải trình chung ở dòng nhóm. */
 function clCanGT(ds){return ds.filter(d=>(d.laNhom||!d.nhom)&&!clChiTreo(d));}
+/* Hàng giá thành: bánh, xiên nướng do xưởng làm, nhập kho theo giá thành sau nên lệch không phải lỗi của kho (Khoa 04/12 và 30/12/2026).
+   Bộ phận KHÔNG giải trình; kế toán vẫn thấy, app tự chốt, số xuất kho tính lại ở Bước 5. Phải khớp la_gia_thanh (de_xuat.py) và giaThanh (lib/nhac-giai-trinh.js). */
+function clGiaThanh(d){const t=xKd(d.ten||'').replace(/^ +/,'');return !d.laNhom&&((t.startsWith('bnc_')&&/xien|que|nuong|banh|tau hu|croissant|pain au|danish/.test(t))||t.includes('banh tieu'));}
+/* Dòng BỘ PHẬN phải giải trình. Dòng giá thành đã lỡ ghi, hoặc kế toán trả lại, thì vẫn hiện */
+function clCanBP(ds){return clCanGT(ds).filter(d=>!clGiaThanh(d)||d.gt||CL_NHAN_BS.includes(d.nhan));}
 /* Cả dòng chỉ là phần chưa xử: không phải giải trình, không cần kết luận */
 function clChiTreo(d){return Math.abs(d.treo||0)>=0.0015&&Math.abs(d.cl)<0.0015;}
 function clDSTreo(ds){return ds.filter(d=>(d.laNhom||!d.nhom)&&clChiTreo(d));}
@@ -14335,18 +14340,18 @@ function clXbN(k){return f0dXuat(k.plant,k.sloc)?'Xuất kho':'Xuất bán';}
 function clSbN(k,o){const x=f0dXuat(k.plant,k.sloc);return L(x?'Số xuất kho theo file bộ phận':'Số bán POS kỳ này')+' ('+o.soBan.length+' '+L(x?'dòng':'món')+')';}
 function clVe(host,k,o){
   if(clBP(k)&&k.tt==='cho_gt'){gtVe(host,k,o);return;}   // bộ phận đang giải trình → màn từng dòng, chọn lý do
-  const ds=o.ds,can=clCanGT(ds),bp=clBP(k),td=clTD(k);
+  const ds=o.ds,bp=clBP(k),td=clTD(k),can=bp&&!clLaKT(k)?clCanBP(ds):clCanGT(ds),canGT=clCanBP(ds);
   const canBS=bp&&!td?can.filter(d=>gtBiTra(d)&&d.ct!=='da_gui'&&d.ct!=='da_xac_nhan'):[];
   const bc=(td||bp||clLaKT(k))?xBangChung(k):null;
   if(clLaKT(k))clTinhDX(k,o);   // đề xuất tính ngay tại đây, không chờ agent ghi vào cột de_xuat
-  const nGT=can.filter(d=>d.gt).length,dsTreo=clLaKT(k)?clDSTreo(ds):[],coTreo=clLaKT(k)?can.filter(d=>d.treo).concat(dsTreo):[];
+  const nGT=canGT.filter(d=>d.gt).length,dsTreo=clLaKT(k)?clDSTreo(ds):[],coTreo=clLaKT(k)?can.filter(d=>d.treo).concat(dsTreo):[];
   const tom=el('div','cl-tom');
-  const nThieu=can.filter(d=>d.cl<0).length,nDu=can.filter(d=>d.cl>0).length;
+  const nThieu=canGT.filter(d=>d.cl<0).length,nDu=canGT.filter(d=>d.cl>0).length;
   tom.innerHTML='<span></span><span></span><span></span>';
-  tom.children[0].textContent=can.length+' '+L('dòng cần giải trình');
+  tom.children[0].textContent=canGT.length+' '+L('dòng cần giải trình');
   tom.children[1].textContent=nThieu+' '+L('thiếu')+' · '+nDu+' '+L('dư');
-  tom.children[2].textContent=L('đã giải trình')+' '+nGT+'/'+can.length;
-  host.appendChild(tom);
+  tom.children[2].textContent=L('đã giải trình')+' '+nGT+'/'+canGT.length;
+  host.appendChild(tom);const gThanh=clDSGiaThanh(ds,canGT);if(gThanh)host.appendChild(gThanh);
   if(clLaKT(k)){const t=skBangKho(k,o);if(t)host.appendChild(t);}
   const nt=el('div','note');nt.innerHTML='<div></div>';
   nt.firstChild.textContent=f0dXuat(k.plant,k.sloc)?L('Kho này không có số bán, số xuất lấy theo file xuất kho bộ phận gửi. Tồn sổ = Tồn đầu + Nhập + Điều chuyển − Xuất kho; Chênh lệch = Kiểm kê − Tồn sổ (âm là thiếu, dương là dư). Ghi lý do và đính kèm chứng từ nếu có.'):L('Kế toán đã tự chỉnh các dòng lệch theo luật (hàng pha chế lệch nhỏ, hàng chi phí, lệch lẻ, mã cùng nhóm). Các dòng dưới đây còn lệch: Tồn sổ = Tồn đầu + Nhập + Điều chuyển − Hàng 0đ − Xuất bán; Chênh lệch = Kiểm kê − Tồn sổ (âm là thiếu, dương là dư). Ghi lý do và đính kèm chứng từ nếu có.');
@@ -14377,6 +14382,7 @@ function clVe(host,k,o){
     let n=0;
     (_clLoc==='treo'?coTreo:_clLoc==='tat'?can.concat(dsTreo):can).forEach(d=>{
       const tv=d.laNhom?ds.filter(x=>x.nhom===d.nhom&&!x.laNhom):[];
+      if(_clLoc==='chua'&&!canGT.includes(d))return;
       if(_clLoc==='chua'&&d.gt&&!(CL_NHAN_BS.includes(d.nhan)&&!d.bs))return;
       if(_clLoc==='canbs'&&!canBS.includes(d))return;
       if(_clLoc==='tuchot'&&d.chotBy!==CL_TU_TEN)return;
@@ -14460,6 +14466,11 @@ async function skChon(k,d,v,btn){
 function skDSTreo(k,ds){
   if(!ds.length)return null;const w=el('details','sk-bp'),s=el('summary');s.textContent=ds.length+' '+L('dòng không phải giải trình, kế toán đang xử');w.appendChild(s);
   ds.forEach(d=>{const i=el('div','sk-bi'),b=el('b');b.textContent=d.laNhom?L('Nhóm')+': '+(d.ten||d.nhom):d.ten;i.append(b,skKhoi(k,d));w.appendChild(i);});return w;}
+/* Bánh, xiên nướng: nói rõ là bộ phận không phải làm gì, kèm danh sách để khỏi tưởng app sót mã */
+function clDSGiaThanh(ds,can){
+  const g=clCanGT(ds).filter(d=>clGiaThanh(d)&&!can.includes(d));if(!g.length)return null;
+  const w=el('details','sk-bp'),s=el('summary');s.textContent=g.length+' '+L('mã bánh, xiên nướng không phải giải trình, kế toán nhập giá thành sau');w.appendChild(s);
+  g.forEach(d=>{const i=el('div','sk-bi'),b=el('b'),c=el('div','cell-sub');b.textContent=d.ten;c.textContent=(d.cl<0?L('thiếu'):L('dư'))+' '+fmtSL(Math.abs(d.cl))+(d.dvt?' '+d.dvt:'');i.append(b,c);w.appendChild(i);});return w;}
 /* Cả kho: 4 ô bấm để lọc, mỗi mã hai hàng App / SAP. Hàng của bảng: [mã, tên, đvt, a, s, chênh, treo, {cu,cho}, muc, kiểm kê, lệch tổng] */
 function skTT(m){const c=(m[8]||[]).map(u=>u.loai);return c.includes('cho')||c.includes('cu')?'cho':c.includes('la')?'la':c.includes('xong')?'xong':'khop';}
 function skBangKho(k,o){
@@ -14624,7 +14635,7 @@ function gtTT(td){const n=el('div','gt-tt');n.textContent=td;return n;}
 
 function gtVe(host,k,o){
   gtNapNhap(k.id);
-  const can=clCanGT(o.ds),ctCua=id=>o.ct.filter(c=>c.dong_id===id);
+  const can=clCanBP(o.ds),ctCua=id=>o.ct.filter(c=>c.dong_id===id);
   const conLai=()=>can.filter(d=>!gtXong(d)),bc=xBangChung(k),canThem=()=>can.filter(d=>gtXong(d)&&d.gt&&['ct','no'].includes(gtKQ(k,d,o,bc).lop));
   // ---- tiến độ
   const td=el('div','gt-td');td.innerHTML='<div class="gt-td-c"><b></b><span></span></div><div class="gt-thanh" role="progressbar" aria-valuemin="0"><i></i></div>';
@@ -14669,7 +14680,7 @@ function gtVe(host,k,o){
       if(q.value){q.value='';}if(loc==='thieu'||loc==='du'||loc==='them'){loc='tat';}
       _gtMo=v?v.id:null;S.ve();veDS();if(v)cuon(v.id);else{bar.scrollIntoView({block:'end'});}}};
   if(_gtMo==null){const v=can.find(d=>_gtNhap[d.id])||conLai()[0];if(v)_gtMo=v.id;}
-  q.oninput=veDS;S.ve();veDS();const tr=skDSTreo(k,clDSTreo(o.ds));if(tr)host.appendChild(tr);host.appendChild(bar);
+  q.oninput=veDS;S.ve();veDS();const tr=skDSTreo(k,clDSTreo(o.ds));if(tr)host.appendChild(tr);const gt=clDSGiaThanh(o.ds,can);if(gt)host.appendChild(gt);host.appendChild(bar);
 }
 function gtDong(k,d,o,ctCua,S){
   const mo=_gtMo===d.id,xong=gtXong(d),tra=gtBiTra(d),nhap=_gtNhap[d.id],dv=gtDvt(d);
@@ -14954,7 +14965,7 @@ function clXet(k,d,ds,bc,gt){
   const sl=(xSo(ac)+' '+dvt).trim(),tenM=ten+' ('+(d.code||d.nhom)+')',tk=xKd(ten).replace(/^ +/,''),bia=xBiaTuoi(ten,dvt);
   let khop=false;const B=[],PB=[],dan=t=>{B.push('BP dẫn '+t);PB.push(t);},kq0=(nhan,loai,phan_hoi,yeu_cau,hoi,them)=>Object.assign({loai,phieu:PB,khop,nhan,bang_chung:B.join(' · ')||null,phan_hoi:phan_hoi||null,yeu_cau:yeu_cau||null,hoi:hoi||null},them||{});
   let kq=kq0;const CN='Chấp nhận',CT='Chấp nhận khi có chứng từ',KT='KT xử lý',TRA='Trả BP – giải trình lại',DEN='Không chấp nhận – đền hàng';
-  if(!d.laNhom&&((tk.startsWith('bnc_')&&/xien|que|nuong|banh|tau hu/.test(tk))||tk.includes('banh tieu')))return kq(CN,'Hàng giá thành','Chấp nhận — hàng giá thành, KT nhập giá thành sau.');
+  if(clGiaThanh(d))return kq(CN,'Hàng giá thành','Chấp nhận — hàng giá thành, KT nhập giá thành sau.');
   if(ac<0.0015&&d.laNhom&&d.td==null)return kq(null,'Nhóm khác thước đo',null,null,'Các mã trong nhóm khác đơn vị, cộng ra 0 không có nghĩa là hết lệch — anh xem từng mã.');
   if(ac<0.0015){B.push('chênh lệch '+xSo(cl)+' — lệch làm tròn');return kq(CN,'Lệch làm tròn','Chấp nhận — lệch làm tròn, KT chỉnh số bán.');}
   if(bc.thieu.length)B.push('⚠ chưa tải đủ dữ liệu đối chiếu ('+bc.thieu.join(', ')+') — tải lại app rồi xem lại');
@@ -16428,7 +16439,7 @@ async function clLuuBS(k,d,txt,btn){
   toast(L('Đã gửi bổ sung — chờ kế toán xác nhận'));renderView();
 }
 async function clGuiKT(k,o,btn){
-  const can=clCanGT(o.ds),thieu=can.filter(d=>!gtXong(d)).length,tra=can.filter(gtBiTra).length,trong=thieu-tra;
+  const can=clCanBP(o.ds),thieu=can.filter(d=>!gtXong(d)).length,tra=can.filter(gtBiTra).length,trong=thieu-tra;
   const dd=_gtKho===k.id?can.filter(d=>_gtNhap[d.id]):[];
   if(dd.length){errBox('Còn dòng ghi dở',[L('Các dòng này đã điền nhưng chưa bấm Lưu:')].concat(dd.slice(0,6).map(d=>escHtml(d.ten||d.nhom))));_gtMo=dd[0].id;renderView();return;}
   const kct=can.filter(d=>!o.ct.some(c=>c.dong_id===d.id)&&(gtTach(d.gt)||[]).some(x=>(gtLy(x.k)||{}).ct)).length;
