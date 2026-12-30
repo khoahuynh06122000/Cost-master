@@ -624,6 +624,8 @@ function kiemXetGiaiTrinh() {
     [[[DC + ' · phiếu: DC-1', -3, 0, 0, 0, { req, kp }], TRA, 'no'], [[DC, -3, 0, 0, 0, { req, kp }], TRA, 'no'], [[DC + ' · phiếu: DC-2', -3, 0, 0, 0, { req: req2, kp }], CN, 'ok'],
       [['', -3, 0, 0, 0, { req, kp }], TRA, 'no'], [[DC + ' · phiếu: DC-1', -3, 0, 0, 0, { req, kp: { ct: { cu: -3 }, muc: [{ loai: 'cu', ma: '' }] } }], CN, 'ok']]
       .forEach(([a, nhan, lop]) => { const r = X.xet(...a); if (r[0] !== nhan || r[1] !== lop) sai.push('phiếu đã trừ riêng: "' + a[0].slice(-22) + '" → ' + r.join(' / ') + ' (đúng: ' + nhan + ' / ' + lop + ')'); });
+    // Khoa 30/12: hàng tiệc SAP chưa trừ = chưa treo → đòi tờ trình gấp, cả lý do chọn sẵn lẫn câu gõ tay
+    if ((HTML.match(/return kq\(CT,'D · Xuất chi phí',[^\n]*chưa treo hàng tiệc\. Nộp gấp tờ trình/g) || []).length !== 2) sai.push('hàng tiệc chưa treo phải đòi nộp gấp tờ trình (2 chỗ trong clXet)');
     // App chốt thay: chỉ dòng dư đúng loại; dòng thiếu, dòng đã có người chốt, dòng thiếu dữ liệu thì không bao giờ
     const reqDen = [{ ...req[0], fromPlant: '3', fromSloc: '4', toPlant: '1', toSloc: '2' }], KD = 'Mã này không còn dùng: 3 kg', DI = 'Dùng ít hơn định lượng: 3 kg · ghi: khách ít dùng', NH = 'Đã nhận hàng nhưng sổ chưa ghi nhập: 3 kg · phiếu: DC-1';
     [[[DI, 3], true], [[KD, 3], true], [['nhầm mã, mã này không dùng', -3], false], [[NH, 3, 0, 0, 0, { req: reqDen }], false], [[NH, 3, 0, 0, 0, { req: [{ ...reqDen[0], items: { 99: { qtyReq: 9, qtyOk: 9 } } }] }], false],

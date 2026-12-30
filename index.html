@@ -4229,7 +4229,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='3012-03';
+const APP_VER='3012-04';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -15023,7 +15023,7 @@ function clXet(k,d,ds,bc,gt){
     if(lc==='dc_di'){const th=dcCau(true);
       if(pOK)return kq(CN,'B · Đã có phiếu','Chấp nhận — đã có phiếu, KT ghi theo phiếu.','',ho('Soát SAP đã ghi phiếu này chưa trước khi đẩy Z55.'),th);
       return theoPhieu(timLy(true),true,th,ho)||kq(CN,'B · Đã có phiếu','Chấp nhận — đã có phiếu, KT ghi theo phiếu.','',ho('App thấy phiếu đã duyệt khớp số này dù BP không ghi số phiếu. Soát SAP đã ghi phiếu chưa trước khi đẩy Z55.'),Object.assign({xem:true},th));}
-    if(lc==='tiec')return kq(CT,'D · Xuất chi phí','Chấp nhận khi có chứng từ — xuất chi phí '+slc+'.','Gửi bảng kê (món, số lượng, ngày, sự kiện) hoặc mail / tờ trình đã duyệt.',ho(),{phan_loai:'tiec'});
+    if(lc==='tiec')return kq(CT,'D · Xuất chi phí','Chấp nhận khi có chứng từ — xuất chi phí '+slc+'.','SAP chưa trừ phần này, tức là chưa treo hàng tiệc. Nộp gấp tờ trình (hoặc mail) đã duyệt, kèm bảng kê món, số lượng, ngày, sự kiện.',ho(),{phan_loai:'tiec'});
     if(lc==='xa_voi')return kq(CN,'Xả vòi bia','Chấp nhận — xả vòi bia, KT cộng vào số bán.','',ho(),khac);
     if(lc==='ban'&&F&&F.khop)return kq(CN,'F · Tồn đầu sai','Chấp nhận — lệch thuộc kỳ trước (bản chốt khác số BP đếm), KT chỉnh lại số.','',ho('BP ghi thiếu số bán, nhưng lấy số BP đếm kỳ trước thì hết lệch.'));
     if(lc==='ban')return kq(CN,'C · Thiếu số bán','Chấp nhận — thiếu số bán '+slc+', KT ghi số bán theo POS.','',ho('Đối chiếu POS / định lượng của mã này trước khi áp.'),khac);
@@ -15064,7 +15064,7 @@ function clXet(k,d,ds,bc,gt){
     if(co('dung_it')&&!thieu&&!bia&&itXB(ac))return kq(KT,'Dư nhiều hơn số bán','KT xử lý — KT soát lại điều chuyển, nhập của mã này.','',itXB(ac));
     if(co('dung_it')&&!thieu&&!bia)return xMot(d.code,ten,dvt)?kq(null,'Dùng ít hơn định lượng','','','Hàng 1:1 mà BP báo dùng ít hơn — anh đọc và quyết.'):kq(CN,'Dùng ít hơn định lượng','Chấp nhận — dùng ít hơn định lượng, nhập kho phần dư '+sl+'.','','',{phan_loai:'khac',xem:true});
     if(co('xin_them')&&thieu&&!/tiec|doan|su kien|chi phi/.test(t))return kq(CN,'D · Phát khách 0đ','Chấp nhận — phát cho khách, KT cộng số xuất.','','',{phan_loai:'khac',xem:true});
-    if(co('chi_phi')&&thieu)return kq(CT,'D · Xuất chi phí','Chấp nhận khi có chứng từ — xuất chi phí '+sl+'.','Gửi bảng kê (món, số lượng, ngày, sự kiện) hoặc mail / tờ trình đã duyệt.','',{phan_loai:'tiec'});
+    if(co('chi_phi')&&thieu)return kq(CT,'D · Xuất chi phí','Chấp nhận khi có chứng từ — xuất chi phí '+sl+'.','SAP chưa trừ phần này, tức là chưa treo hàng tiệc. Nộp gấp tờ trình (hoặc mail) đã duyệt, kèm bảng kê món, số lượng, ngày, sự kiện.','',{phan_loai:'tiec'});
     if(co('xa_voi')&&bia&&thieu)return kq(CN,'Xả vòi bia','Chấp nhận — xả vòi bia, KT cộng vào số bán.','','',{phan_loai:'khac'});
     if(bia&&!thieu&&co('nhap'))return kq(CN,'Bia tươi dư','Chấp nhận — bia tươi dư do hàng 0đ combo tính cao hơn rót thật, KT chỉnh cột hàng 0đ.','','Bia dư + "nhập kho": chỉnh cột hàng 0đ = 0đ cũ − phần dư (§8).');
     if(co('nho_kt'))return kq(KT,'BP nhờ KT soát','KT xử lý — KT soát lại số.','','BP nhờ KT kiểm lại — soát tồn đầu, nhập, số bán của mã này.');
