@@ -595,6 +595,8 @@ function kiemXetGiaiTrinh() {
       [[LK + 'nhập kho vì khách dùng ít đường hơn định lượng', 3], CN], [[LK + 'khách dùng ít hơn', 3, 'Nước suối', 'CHA'], null], [[LK + 'Sai số nhập, chỉ nhập 2 lần', -3], 'KT xử lý'],
       [[LK + 'xuất chi phí đoàn 4L, bữa kiểm kê chưa có mã bia mới', -3], 'KT xử lý'], [[LK + 'Có nhập thêm 3 kg ngày 10/12', 3], CT], [[LK + 'kiểm xót ở tủ lạnh', -3], 'Không chấp nhận – đền hàng'], [[LK + 'bán kèm xốt mayo', -3], CN], [[LK + 'xuất chi phí tiệc', -3], CT]]
       .forEach(([a, nhan]) => { const r = X.xet(...a); if (r[0] !== nhan) sai.push('TÁI PHÁT đọc sai ý "' + a[0].slice(24) + '" → ' + r[0] + ' (đúng: ' + nhan + ')'); });
+    // TÁI PHÁT 30/12/2026: tương cà dư 11 chai mà xuất bán 0, "dùng ít hơn" vẫn được nhận và app tự chốt → giảm xuất bán thành số âm (mẫu có xuất bán 20)
+    { const z = 'Dùng ít hơn định lượng: 25 kg · ghi: dùng ít hơn', r = X.xet(z, 25), h = X.xet(LK.replace('3', '25') + 'dùng ít hơn', 25); if (r[0] !== 'KT xử lý' || h[0] !== 'KT xử lý' || X.tu(z, 25)) sai.push('TÁI PHÁT dư nhiều hơn xuất bán vẫn nhận "dùng ít hơn": ' + [r, h].join(' / ')); }
     if (X.tu(LK + 'nhập kho vì khách dùng ít đường hơn định lượng', 3)) sai.push('câu gõ tay không được để app tự chốt');
     /* Phiếu DC-1 đã trừ riêng vì chờ lên SAP: dẫn lại làm lý do cho phần còn lại là chuyển hai lần; phiếu khác thì vẫn nhận; phần còn lại không giải trình thì trả */
     const kp = { ct: { cho: -3 }, muc: [{ loai: 'cho', ma: 'DC-1' }] }, req2 = req.concat({ ...req[0], id: 'DC-2' });

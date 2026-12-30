@@ -4229,7 +4229,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='3012-01';
+const APP_VER='3012-02';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -14949,6 +14949,7 @@ function clXet(k,d,ds,bc,gt){
   gt=gt==null?d.gt:gt;bc=bc||xBangChung(k);
   {const da=skMaCho(d);if(da.size)bc=Object.assign({},bc,{da:[...da].filter(x=>x&&String(gt||'').includes(x)),req:bc.req.filter(r=>!da.has(r.id))});}   // phiếu chờ lên SAP đã trừ riêng rồi, dùng lại làm bằng chứng là chuyển hai lần
   const p=k.plant,s=k.sloc,code=d.laNhom?'':d.code,ten=d.ten||'',dvt=d.dvt||'',cl=Number(d.cl)||0,ac=Math.abs(cl),thieu=cl<0,tu12=k.period>='2026-12';
+  const itXB=x=>!thieu&&x>(Number(d.xb)||0)+0.0015?'Dư '+xSo(x)+' mà cả kỳ chỉ xuất bán '+xSo(d.xb)+', giảm xuất bán sẽ ra số âm.':'';
   let t=' '+xKd(gt).replace(/[^a-z0-9]+/g,' ')+' ';const co=n=>_X_RX[n].test(t);
   const sl=(xSo(ac)+' '+dvt).trim(),tenM=ten+' ('+(d.code||d.nhom)+')',tk=xKd(ten).replace(/^ +/,''),bia=xBiaTuoi(ten,dvt);
   let khop=false;const B=[],PB=[],dan=t=>{B.push('BP dẫn '+t);PB.push(t);},kq0=(nhan,loai,phan_hoi,yeu_cau,hoi,them)=>Object.assign({loai,phieu:PB,khop,nhan,bang_chung:B.join(' · ')||null,phan_hoi:phan_hoi||null,yeu_cau:yeu_cau||null,hoi:hoi||null},them||{});
@@ -15038,6 +15039,7 @@ function clXet(k,d,ds,bc,gt){
       return kq(KT,c.cot==='td'?'F · Tồn đầu (BP tính)':'BP báo sai cột '+cot,'KT xử lý — KT soát lại cột '+cot+'.','',ho('BP báo '+cot+' đúng là '+xSo(c.dung)+', sổ ghi '+xSo(c.cu)+'.'+(c.ghi?' '+c.ghi:'')));}
     if(lc==='dung_it'){const ghi=c.ghi?'BP ghi: '+c.ghi+'.':'';   // Khoa 22/12: dư do dùng ít hơn → nhập kho = giảm xuất bán đúng phần dư
       if(thieu)return kq(null,'Dùng ít hơn định lượng','','',ho('Dòng này đang THIẾU mà BP báo dùng ít hơn — anh đọc và quyết.',ghi));
+      if(itXB(c.sl))return kq(KT,'Dư nhiều hơn số bán','KT xử lý — KT soát lại điều chuyển, nhập của mã này.','',ho(itXB(c.sl),ghi));
       const g=xKd(c.ghi);   // hàng 1:1: theo giải trình của bộ phận, họ ghi đã nhập kho thì vẫn nhập (Khoa 22/12)
       if(xMot(d.code,ten,dvt)&&(!/nhap (lai )?(vao )?kho/.test(g)||GT_CHUA_NHAP.test(g)))return kq(null,'Dùng ít hơn định lượng','','',ho('Hàng 1:1 mà BP không ghi đã nhập kho phần dư — anh đọc và quyết.',ghi));
       return kq(CN,'Dùng ít hơn định lượng','Chấp nhận — dùng ít hơn định lượng, nhập kho phần dư '+slc+'.','',ho(ghi),khac);}
@@ -15048,6 +15050,7 @@ function clXet(k,d,ds,bc,gt){
     if(co('chua_ma'))return kq(KT,'BP nhờ KT soát','KT xử lý — KT soát lại số.','','Lúc kiểm kê app chưa có mã này — lấy số bộ phận báo trong giải trình để soát lại số đếm.');
     if(co('tra_ncc')&&thieu)return kq(KT,'B · Trả nhà cung cấp','KT xử lý — hàng trả nhà cung cấp '+sl+', KT ghi phiếu trả hàng.','','Xin biên bản trả hàng rồi ghi xuất trả trên SAP. Không tính vào chi phí hay xuất bán.');
     if(co('sai_nhap'))return kq(KT,'BP báo sai cột Nhập','KT xử lý — KT soát lại cột Nhập.','','BP báo sai số nhập — đối chiếu phiếu nhập của mã này trên SAP.');
+    if(co('dung_it')&&!thieu&&!bia&&itXB(ac))return kq(KT,'Dư nhiều hơn số bán','KT xử lý — KT soát lại điều chuyển, nhập của mã này.','',itXB(ac));
     if(co('dung_it')&&!thieu&&!bia)return xMot(d.code,ten,dvt)?kq(null,'Dùng ít hơn định lượng','','','Hàng 1:1 mà BP báo dùng ít hơn — anh đọc và quyết.'):kq(CN,'Dùng ít hơn định lượng','Chấp nhận — dùng ít hơn định lượng, nhập kho phần dư '+sl+'.','','',{phan_loai:'khac',xem:true});
     if(co('xin_them')&&thieu&&!/tiec|doan|su kien|chi phi/.test(t))return kq(CN,'D · Phát khách 0đ','Chấp nhận — phát cho khách, KT cộng số xuất.','','',{phan_loai:'khac',xem:true});
     if(co('chi_phi')&&thieu)return kq(CT,'D · Xuất chi phí','Chấp nhận khi có chứng từ — xuất chi phí '+sl+'.','Gửi bảng kê (món, số lượng, ngày, sự kiện) hoặc mail / tờ trình đã duyệt.','',{phan_loai:'tiec'});
