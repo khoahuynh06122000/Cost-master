@@ -238,7 +238,7 @@ async function chotThang(res, me, b) {
 }
 
 /* KÝ BIÊN BẢN KIỂM KÊ (Khoa 26/11/2026). bp: người được gán kho đó (hoặc admin), ký lúc gửi / sau khi sửa số.
-   kt: kế toán (admin, kế toán viên; kế toán định lượng thì chỉ kho được gán) ký lúc duyệt. Chỉ ký phiếu CHỜ DUYỆT, hoặc phiếu đã duyệt vừa chỉnh số theo giải trình.
+   kt: kế toán (admin, kế toán viên; kế toán định lượng thì chỉ kho được gán) ký lúc duyệt. Chỉ ký phiếu CHỜ DUYỆT.
    Mã băm = noiDungKK (số đếm của phiếu trên máy chủ). Sửa số sau khi ký -> trigger PHẦN 50 gỡ chữ ký, phải ký lại. */
 async function kyKiemKe(res, me, b) {
   const vai = String(b.vai || '');
@@ -253,15 +253,13 @@ async function kyKiemKe(res, me, b) {
   const rows = [];
   for (let i = 0; i < ids.length; i += 100) {
     const lo = ids.slice(i, i + 100).map(x => '"' + x + '"').join(',');
-    rows.push(...((await supa('submissions?id=in.(' + enc(lo) + ')&select=id,plant_code,sloc_code,period,items,status,chu_ky,edits', { method: 'GET' })) || []));
+    rows.push(...((await supa('submissions?id=in.(' + enc(lo) + ')&select=id,plant_code,sloc_code,period,items,status,chu_ky', { method: 'GET' })) || []));
   }
   if (!rows.length) return res.status(404).json({ loi: 'khong_co_phieu' });
   const duoc = r => vai === 'bp' ? (laAdmin || cua(r.plant_code, r.sloc_code))
     : (laAdmin || pf.role === 'ketoan_vien' || (pf.role === 'ketoan_dl' && cua(r.plant_code, r.sloc_code)));
   if (!rows.some(duoc)) return res.status(403).json({ loi: 'khong_quyen' });
-  // Phiếu đã duyệt mà số vừa chỉnh theo giải trình (31/12/2026): trigger gỡ chữ ký cũ, cho ký lại ô còn trống, không phải duyệt lại
-  const kyDuoc = r => r.status === 'Chờ duyệt' || (r.status === 'Đã duyệt' && (Array.isArray(r.edits) ? r.edits : []).some(e => e && e.kieu === 'gt') && (vai === 'bp' || laAdmin));
-  if (vai === 'bp' && !kyDuoc(rows[0])) return res.status(409).json({ loi: 'sai_trang_thai', trangThai: rows[0].status });
+  if (vai === 'bp' && rows[0].status !== 'Chờ duyệt') return res.status(409).json({ loi: 'sai_trang_thai', trangThai: rows[0].status });
   if (vai === 'bp' && rows[0].chu_ky && rows[0].chu_ky.bp) return res.status(409).json({ loi: 'da_ky' });
   const kp = await xacNhanKy(me, b);
   if (kp.st) return res.status(kp.st).json(kp.j);
@@ -271,7 +269,7 @@ async function kyKiemKe(res, me, b) {
     while (vt < rows.length) {
       const r = rows[vt++];
       const ck = r.chu_ky || {};
-      if (!duoc(r) || !kyDuoc(r)) { kq.boQua.push(r.id); continue; }
+      if (!duoc(r) || r.status !== 'Chờ duyệt') { kq.boQua.push(r.id); continue; }
       if (ck[vai]) { kq.ky[r.id] = ck; continue; }
       // bộ phận và kế toán phải là hai người (trừ admin)
       const kia = ck[vai === 'bp' ? 'kt' : 'bp'];
@@ -281,7 +279,7 @@ async function kyKiemKe(res, me, b) {
         chuKyId: mau.id, bam: bamSha256(noiDungKK(s)), luc: new Date().toISOString(), xacThuc: 'MATKHAU+PIN' };
       const moi = Object.assign({}, ck, { [vai]: sig });
       try {
-        const w = await supa('submissions?id=eq.' + enc(r.id) + '&status=eq.' + enc(r.status) + '&select=id', {
+        const w = await supa('submissions?id=eq.' + enc(r.id) + '&status=eq.' + enc('Chờ duyệt') + '&select=id', {
           method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ chu_ky: moi }) });
         if (Array.isArray(w) && w.length) kq.ky[r.id] = moi; else kq.boQua.push(r.id);
       } catch (e) { kq.boQua.push(r.id); }

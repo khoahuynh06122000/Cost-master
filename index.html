@@ -4247,7 +4247,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='3112-05';
+const APP_VER='3112-06';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -4474,7 +4474,7 @@ Object.assign(TXT.en,{"Số vừa nhập cho tháng này chưa gửi — đổi 
 Object.assign(TXT.en,{"Tự điền số hàng 0đ": "Enter free-item figures", "ghi tổng cả kỳ từ 26 đến 25, đúng đơn vị bên cạnh. Mặt hàng không dùng thì để trống.": "enter the total for the whole period (26th to 25th) in the unit shown. Leave unused items blank.", "Xem lại và xác nhận": "Review and confirm", "chưa ghi số nào": "no figures entered", "tự điền": "typed in", "Sửa lại số": "Edit figures", "Tự điền theo danh sách": "Fill in from the list", "Sửa số bằng tay": "Edit by hand", "Nhập giúp kho": "Enter for the store", "Nếu chọn file, file cần có sheet": "If you choose a file, it must have the sheet", "không tính số ở ngày ngoài kỳ 26 → 25": "figures on days outside the period (26th to 25th) are not counted", "app đang lấy": "the app is using", "các ngày ghi trong bảng không thuộc kỳ": "the dates in the table do not belong to period", "Chưa có mặt hàng nào có số. Kỳ này không có hàng 0đ thì nhờ kế toán cho gửi không cần file.": "No item has a figure. If there are no free items this period, ask accounting to let you send without them.", "Chọn file để app đọc số của đúng kỳ này, hoặc tự điền theo danh sách. Xem lại rồi bấm xác nhận. Chưa xác nhận thì vẫn đếm và lưu nháp được, nhưng chưa gửi được.": "Choose a file and the app reads this period's figures, or fill in the list yourself. Review, then confirm. Until then you can count and save drafts but not send.", "Số đã đếm vẫn nằm ở nháp — chọn file hoặc tự điền số 0đ ở đầu màn Kiểm kê, xác nhận rồi bấm gửi lại.": "Your counts are still in the draft — choose a file or fill in the free-item figures at the top of the Stocktake screen, confirm, then send again.", "Ghi lại số cho rõ": "Please write the figure clearly", "Mặt hàng trong file không giống mẫu của kho này — kiểm lại có chọn nhầm file của nhà hàng khác không.": "The items in this file do not match this store — check that you did not pick another restaurant's file."});
 Object.assign(TXT.en,{"Chưa ghi số hàng 0đ":"Free-item totals missing","Kho này phải ghi đủ các số hàng 0đ của kỳ trước khi gửi số kiểm kê.":"This store must enter all free-item totals for the period before submitting the count.","Số đã đếm vẫn nằm ở nháp — ghi số 0đ ở đầu màn Kiểm kê rồi bấm gửi lại.":"Your count is kept as a draft — enter the free-item totals at the top of the Stocktake screen, then submit again.","Số hàng 0đ kỳ":"Free-item totals","Đã ghi":"Entered","Ghi tổng cả kỳ, không có thì ghi 0. Chưa ghi đủ thì vẫn đếm và lưu nháp được, nhưng chưa gửi được.":"Enter the total for the whole period, or 0 if none. You can still count and save a draft, but cannot submit until these are filled in.","Lưu số 0đ":"Save totals","Còn ô chưa ghi":"Missing","Không có thì ghi 0.":"Enter 0 if none.","Tất cả đều là 0. Đúng là kỳ này không có hàng 0đ?":"All totals are 0. Is it correct that there were no free items this period?","Đã lưu số hàng 0đ — giờ gửi được số kiểm kê":"Totals saved — you can now submit the count","Chưa ghi số — bộ phận chưa gửi được kiểm kê":"Not entered — the store cannot submit its count yet","Kho không có file thì ghi: \"nhập: tên ô 1; tên ô 2\" — bộ phận phải ghi đủ các số đó mới gửi được kiểm kê.":"For a store without a file, enter \"nhập: field 1; field 2\" — the store must fill in those totals before submitting.","Ghi / sửa số":"Enter / edit figures","Chưa đọc được file":"Could not read the file","Xem lại số hàng 0đ trước khi xác nhận":"Review the free-item figures before confirming","Số hàng 0đ đã xác nhận":"Confirmed free-item figures","đọc từ":"read from","Cần xem kỹ":"Please check carefully","mặt hàng":"items","không có mã — không được tính":"no code — not counted","Hệ thống chỉ lưu bảng số này, không lưu file. Người xác nhận chịu trách nhiệm về số liệu.":"Only these figures are saved, not the file. Whoever confirms is responsible for them.","Xác nhận số này đúng":"Confirm these figures","Chọn file khác":"Choose another file","Đã xác nhận số":"Figures confirmed","Đọc lại từ file khác":"Read from another file","📎 Chọn file hàng 0đ":"📎 Choose free-item file","Xem số":"View figures","Kho này còn phải có số 0đ thì agent mới đổ chênh lệch — bấm Nhập giúp kho khi có số.":"The variance agent still needs the free-item figures of this store. Use Enter for store when you have them.","Đã xác nhận số hàng 0đ — giờ gửi được số kiểm kê":"Free-item figures confirmed — you can now submit the count","Chưa kiểm được luật hàng 0đ":"Could not check the free-item rule","Mạng không ổn định nên chưa biết kho này đã nạp / ghi hàng 0đ chưa. Số đã đếm vẫn nằm ở nháp — có mạng thì bấm gửi lại.":"The connection is unstable, so the app cannot tell whether this store has provided its free-item data. Your count is kept as a draft — submit again when online.","Kế toán đã đổ bảng chênh lệch kỳ này — cần sửa số 0đ thì báo kế toán.":"Accounting has already run the variance for this period — contact them to change the free-item totals.","nếu là hàng nghìn thì ghi liền":"if this is thousands, type it without separators:","nếu là số lẻ thì ghi":"if it is a decimal, type","Cần có mạng để lưu — kết nối mạng rồi bấm lại.":"You need a connection to save — reconnect and try again."});
 Object.assign(TXT.en,{"Đã phản hồi":"Responded","thường mất":"typically","Chờ lâu nhất":"Longest wait","đang chờ":"waiting","phản hồi sau":"responded after","phút":"min","giờ":"h","ngày":"days","Chờ giải trình, còn hạn":"Awaiting explanation, on time","Quá hạn giải trình":"Explanation overdue"});
-Object.assign(TXT.en,{"Đã chỉnh kiểm kê":"Count corrected","Sai số kiểm kê, châm chước (sửa phiếu kiểm kê)":"Count error, exception (correct the count sheet)","Chỉnh phiếu kiểm kê":"Correct the count sheet","Số kiểm kê đúng":"Correct count","Chưa đổi số nào.":"Nothing changed yet.","Chỉnh xong thì hết lệch.":"No variance left after correction.","Chỉnh xong còn lệch":"Variance left after correction","phần này vào xuất bán.":"this part goes to sales usage.","Chỉnh số kiểm kê":"Count corrected"});
+Object.assign(TXT.en,{"Đã chỉnh kiểm kê":"Count corrected","Sai số kiểm kê, châm chước (sửa phiếu kiểm kê)":"Count error, exception (correct the count sheet)","Chỉnh phiếu kiểm kê":"Correct the count sheet","Số kiểm kê đúng":"Correct count","Chưa đổi số nào.":"Nothing changed yet.","Chỉnh xong thì hết lệch.":"No variance left after correction.","App tự cân vào xuất bán:":"Balanced into sales usage by the app:","Chỉnh số kiểm kê":"Count corrected"});
 Object.assign(TXT.en,{"Soạn":"Compose","Soạn thông báo":"Compose notice","Hủy":"Cancel"});
 Object.assign(TXT.en,{"Đang đọc ảnh":"Reading photo","Ảnh":"Photo","chưa đọc được — bảng dưới THIẾU các dòng của ảnh đó. Quét lại riêng ảnh đó (hoặc nạp Excel / gõ tay phần thiếu).":"could not be read — the table below is MISSING its lines. Rescan that photo alone (or load Excel / type the missing lines).","Máy đọc ảnh quá lâu — phiếu quá dài. Chụp mỗi tờ một ảnh, chụp gần và thẳng (bỏ phần trống), rồi quét lại; vẫn lỗi thì nạp file Excel.":"Reading took too long — the slip is too long. One photo per page, close and straight (no empty space), then rescan; if it still fails, load Excel."});
 /* Giải trình từng dòng của bộ phận + xử lý lệch lọc theo nhà (22/12/2026) */
@@ -9398,10 +9398,8 @@ function viecCuaToi(){
   try{const n=pendingUsersForMe().length+(typeof ycdkChoToi==='function'?ycdkChoToi().length:0);if(n)ds.push({t:'Duyệt '+n+' tài khoản / yêu cầu đổi kho',sub:'Nhân viên mới đăng ký hoặc xin đổi kho phụ trách',ic:'ng',muc:'gap',gap:true,ord:4e12,go:()=>vcDi('users',null)});}catch(e){}
   if(session.role==='admin'&&_pinXinDs&&_pinXinDs.length)ds.push({t:'Duyệt '+_pinXinDs.length+' yêu cầu cấp lại mã PIN',sub:_pinXinDs.map(x=>x.ten||x.email).slice(0,3).join(', '),ic:'ng',muc:'do',gap:true,ord:3.5e12,go:()=>vcDi('users','pin')});
   try{if(isPrivileged()){const n=maChoDuyetBP().size;if(n)ds.push({t:'Duyệt '+n+' mã vật tư mới',sub:'Bộ phận nhập hàng mang mã chưa có trong danh mục',ic:'ma',muc:'gap',gap:true,ord:5e12,go:()=>vcDi('catalog','thieu')});}}catch(e){}
-  try{(submissions||[]).filter(kkCanKyBP).forEach(s=>ds.push({t:'Ký biên bản kiểm kê '+whName(s.plant,s.sloc),sub:'Kỳ '+periodVN(s.period)+(s.status==='Đã duyệt'?' · số đã chỉnh theo giải trình, cần ký lại':' · số đã đếm còn nguyên, chỉ cần ký'),
+  try{(submissions||[]).filter(kkCanKyBP).forEach(s=>ds.push({t:'Ký biên bản kiểm kê '+whName(s.plant,s.sloc),sub:'Kỳ '+periodVN(s.period)+' · số đã đếm còn nguyên, chỉ cần ký',
     ic:'kk',muc:'do',gap:true,ord:1e12,go:()=>vcDi('kiemke',null)}));}catch(e){}
-  try{(submissions||[]).filter(s=>kkCanKyLai(s,'kt')).forEach(s=>ds.push({t:'Kế toán ký lại biên bản kiểm kê '+whName(s.plant,s.sloc),sub:'Kỳ '+periodVN(s.period)+' · số đã chỉnh theo giải trình',
-    ic:'kk',muc:'do',gap:true,ord:1.1e12,go:()=>showDetail(s)}));}catch(e){}
   try{if(!viewer&&session.wh&&session.wh.length){const mine=new Set(session.wh.map(w=>w.plant+'|'+w.sloc));
     const sh=shifts.filter(x=>x.status==='Chờ nhận'&&mine.has(x.plant+'|'+x.sloc));
     if(sh.length&&tabs.indexOf('shift')>=0)ds.push({t:'Nhận '+sh.length+' phiếu bàn giao ca',sub:'Ca trước đã bàn giao — kiểm rồi bấm nhận',ic:'ca',muc:'gap',gap:true,ord:6e12,go:()=>vcDi('shift','list')});
@@ -13483,10 +13481,17 @@ function khoDongTheKK(v,p,s2){
 }
 /* Phiếu của kho mình đang chờ duyệt mà bộ phận CHƯA KÝ (Khoa 28/12/2026): phiếu chuyển kỳ / sửa số thì chữ ký bị gỡ, trước đây chỉ có một
    nút cuối màn Kiểm kê nên họ không biết phải ký lại. Nhắc ở Việc của tôi, số trên menu và ngay thẻ phiếu. */
-/* Phiếu ĐÃ DUYỆT vừa chỉnh số theo giải trình: chữ ký cũ bị gỡ, ký lại mà không phải duyệt lại */
-function kkCanKyLai(s,vai){return !!s&&s.status==='Đã duyệt'&&!s._choGui&&kkCoGT(s)&&!(s.chuKy&&s.chuKy[vai])&&!!session&&kySoKKBat()
-  &&(vai==='bp'?!isViewer()&&(session.wh||[]).some(w=>w.plant===s.plant&&(!w.sloc||w.sloc===s.sloc)):session.role==='admin');}
-function kkCanKyBP(s){return kkCanKyLai(s,'bp')||!!s&&s.status==='Chờ duyệt'&&!s._choGui&&!(s.chuKy&&s.chuKy.bp)&&!!session&&!isViewer()&&kySoKKBat()
+/* Phiếu ĐÃ DUYỆT, kế toán nhận giải trình rồi chỉnh số: KHÔNG ai phải ký lại (Khoa 31/12/2026, 3112-06). Số đổi thì máy chủ gỡ chữ ký,
+   nên lấy chữ ký trên số đếm ban đầu (edits.kyCu) ra hiện, luôn nói rõ là ký trước khi đính chính. Trả {sg, s: phiếu với số lúc ký} hoặc null */
+function kkKyCu(s,vai){
+  if(!s||s.status!=='Đã duyệt'||(s.chuKy&&s.chuKy[vai]))return null;
+  const ed=s.edits||[];let i=ed.length-1;while(i>=0&&!(ed[i]&&ed[i].kieu==='gt'&&ed[i].kyCu&&ed[i].kyCu[vai]))i--;if(i<0)return null;
+  const items=Object.assign({},s.items);
+  for(let j=ed.length-1;j>=i;j--)((ed[j]&&ed[j].changes)||[]).forEach(c=>{if(c.kieu==='ghichu')return;if(c.from==null)delete items[c.code];else items[c.code]=c.from;});
+  return {sg:ed[i].kyCu[vai],s:Object.assign({},s,{items})};
+}
+const KK_KHONG_KY_LAI='Kế toán đã chấp nhận giải trình và đính chính số ở các dòng có ghi chú. Hai bên không phải ký lại, chữ ký dưới đây ký trên số đếm ban đầu.';
+function kkCanKyBP(s){return !!s&&s.status==='Chờ duyệt'&&!s._choGui&&!(s.chuKy&&s.chuKy.bp)&&!!session&&!isViewer()&&kySoKKBat()
   &&(session.wh||[]).some(w=>w.plant===s.plant&&(!w.sloc||w.sloc===s.sloc))&&!kkSaiKy(s)&&!kkGuiSom(s);}   /* ghi nhầm kỳ / còn là số tháng trước thì chưa ký */
 function kkNgaySo(s){const m=/(\d{1,2}\/\d{1,2})\/\d{4}/.exec(kkGioSo(s));return m?m[1]:'';}
 function phieuCuaKhoToi(v){
@@ -15329,14 +15334,13 @@ function clKhoiTD(box,k,d,o){
       if(sel.value!=='Chấp nhận'){toast(L('Chỉ kết luận Chấp nhận mới chỉnh số kiểm kê'));return;}
       const sai=clKKSai(d,o,kkRows);if(sai){errBox('Chưa lưu được',[escHtml(sai)]);return;}
       dcv=kkRows.filter(x=>x.sl).map(x=>({code:String(x.code),cu:x.cu,moi:x.moi,sl:x.sl}));
-      if(!String(ph.value||'').trim())ph.value='Chấp nhận ngoại lệ: kiểm kê chỉnh '+dcv.map(x=>(dcv.length>1?x.code+' ':'')+fmtSL(x.cu)+' → '+fmtSL(x.moi)).join(', ')+' '+(d.dvt||'')+' theo giải trình. Nhờ bộ phận ký lại biên bản kiểm kê.';}
+      if(!String(ph.value||'').trim())ph.value='Kế toán chấp nhận giải trình. Số kiểm kê chỉnh '+dcv.map(x=>(dcv.length>1?x.code+' ':'')+fmtSL(x.cu)+' → '+fmtSL(x.moi)).join(', ')+' '+(d.dvt||'')+' theo giải trình, bộ phận không cần ký lại.';}
     const bu=sel.value==='Chấp nhận'&&dx&&dx.mo?(trReqs||[]).filter(r=>dx.mo.includes(r.id)&&r.status!=='Đã duyệt'):[];
     if(bu.length&&session.role!=='admin'){errBox('Dòng này chờ anh Khoa duyệt phiếu',[bu.map(r=>'<b>'+escHtml(r.id)+'</b>').join(', ')+' '+L('có trên app nhưng chưa được duyệt.'),L('Duyệt bù phiếu gắn với hạch toán SAP nên chỉ quản trị làm. Để dòng này lại, kết luận tiếp các dòng khác rồi báo anh Khoa.')],bu.map(r=>'Phiếu: '+r.id).join('\n'));return;}
     if(bu.length&&session.role==='admin'&&plv!=='dieu_chuyen'&&plv!==PL_KK){pl.value='dieu_chuyen';veDC();toast(L('Dòng này đi theo phiếu điều chuyển nên phân loại là Điều chuyển. Anh xem lại kho, số lượng rồi bấm Lưu.'));return;}
     luu.disabled=true;if(bu.length&&plv!==PL_KK&&session.role==='admin'&&!await dcHopDuyetBu(k,o,bu,dcv)){luu.disabled=false;return;}
     const ok=await clLuuKL(k,d,sel.value,ph.value,yc.value,false,{phan_loai:plv||null,dc:dcv},false,o);luu.disabled=false;
-    if(ok){toast(L('Đã lưu kết luận'));renderView();
-      if(plv===PL_KK){const s=(submissions||[]).find(x=>kkCanKyLai(x,'kt')&&x.plant===k.plant&&x.sloc===k.sloc&&x.period===k.period);if(s){await kyBienBan([s],'kt');renderView();}}}
+    if(ok){toast(L('Đã lưu kết luận'));renderView();}
   };
   r2.appendChild(luu);f.appendChild(r2);
   {const ho=clKKHo(k,d);if(ho){const w=el('div','note');const x=el('div');x.textContent='⚠ '+L(ho);w.appendChild(x);f.insertBefore(w,f.firstChild);}}
@@ -15346,7 +15350,7 @@ function clKhoiTD(box,k,d,o){
 /* ---- CHỈNH SỐ KIỂM KÊ THEO GIẢI TRÌNH (Khoa 31/12/2026) ----
    Luật gốc: đếm sai thì KHÔNG nhận, trả lại. Ngoại lệ do anh Khoa châm chước: kết luận Chấp nhận + phân loại "kiem_ke" thì app sửa luôn phiếu kiểm kê
    (và tồn đầu kỳ sau) cho biên bản khớp số đã nhận. Bảng chênh lệch giữ số bộ phận đếm lúc đầu; cl_dong.dc = [{code,cu,moi,sl}], Bước 4 cộng sl vào kiểm kê.
-   Vết nằm trong submissions.edits: {kieu:'gt', gt:<id dòng>, goc:{mã:số trước khi chỉnh}, kyCu:<chữ ký cũ>, huy}. Sửa số thì máy chủ gỡ hai chữ ký (PHẦN 50) → ký lại. */
+   Vết nằm trong submissions.edits: {kieu:'gt', gt:<id dòng>, goc:{mã:số trước khi chỉnh}, kyCu:<chữ ký cũ>, huy}. Sửa số thì máy chủ gỡ hai chữ ký (PHẦN 50); không phải ký lại, xem kkKyCu. */
 const PL_KK='kiem_ke';
 function kkChinhGT(s,dong){   // lần chỉnh còn hiệu lực: của một dòng (hoặc null), hay tất cả
   const m={};((s&&s.edits)||[]).forEach(e=>{if(e&&e.kieu==='gt'&&e.gt)m[e.gt]=e.huy?null:e;});
@@ -15354,7 +15358,7 @@ function kkChinhGT(s,dong){   // lần chỉnh còn hiệu lực: của một d�
 }
 function kkCoGT(s){return ((s&&s.edits)||[]).some(e=>e&&e.kieu==='gt');}
 function kkGhiChinh(s,code){const e=kkChinhGT(s).find(x=>x.goc&&Object.prototype.hasOwnProperty.call(x.goc,code));
-  return e?'Đính chính theo giải trình '+String(e.at||'').split(' ').pop()+', số cũ '+fmtSL(e.goc[code]||0):'';}
+  return e?'KT chấp nhận giải trình '+String(e.at||'').split(' ').pop()+', số cũ '+fmtSL(e.goc[code]||0):'';}
 /* Hàm thuần: x = phiếu trên máy chủ, tv = các mã của dòng, rows = [{code,sl}] (null = trả số cũ). Trả {ly} hoặc {items,changes,goc} */
 function kkTinhChinh(x,dongId,tv,rows){
   const cu=kkChinhGT(x,dongId),goc=Object.assign({},cu&&cu.goc),items=Object.assign({},x.items),so=v=>_rd(v);
@@ -15409,10 +15413,10 @@ async function kkGhiChinhGT(k,d,o,rows,thu){
 function clVeKK(host,k,d,o,rows){
   const tv=kkTVDong(d,o),box=el('div','cl-dx');
   const h=el('div');const b=el('b');b.textContent=L('Chỉnh phiếu kiểm kê');h.appendChild(b);box.appendChild(h);
-  const n=el('div','cell-sub');n.textContent=L('Chỉ dùng khi anh châm chước. Lưu xong app sửa số trên phiếu kiểm kê và tồn đầu kỳ sau; hai chữ ký cũ hết hiệu lực nên bộ phận và kế toán ký lại.');box.appendChild(n);
+  const n=el('div','cell-sub');n.textContent=L('Chỉ dùng khi anh châm chước. Lưu xong app sửa số trên phiếu kiểm kê và tồn đầu kỳ sau; biên bản ghi rõ kế toán chấp nhận giải trình, hai bên không phải ký lại.');box.appendChild(n);
   const bao=el('div','cell-sub');bao.style.fontWeight='700';
   const tinh=()=>{const z=_rd(rows.reduce((a,x)=>a+(Number(x.sl)||0),0)),con=_rd(d.cl+z);
-    bao.textContent=!z?L('Chưa đổi số nào.'):Math.abs(con)<5e-4?L('Chỉnh xong thì hết lệch.'):L('Chỉnh xong còn lệch')+' '+fmtSL(con)+' '+(d.dvt||'')+', '+L('phần này vào xuất bán.');};
+    bao.textContent=!z?L('Chưa đổi số nào.'):Math.abs(con)<5e-4?L('Chỉnh xong thì hết lệch.'):L('Chỉnh xong thì hết lệch.')+' '+L('App tự cân vào xuất bán:')+' '+fmtSL(_rd(-con))+' '+(d.dvt||'')+'.';};
   tv.forEach(m=>{let x=rows.find(r=>String(r.code)===String(m.code));if(!x)rows.push(x={code:m.code,cu:_rd(m.kk),moi:_rd(m.kk),sl:0});
     const r=el('div','form-row');r.style.cssText='flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px';
     const ma=el('span','cell-sub');ma.textContent=m.code+(d.laNhom?' · '+m.ten:'')+' · '+L('Kiểm kê')+' '+fmtSL(m.kk||0)+' →';
@@ -15426,7 +15430,7 @@ function clKKSai(d,o,rows){
   if((rows||[]).some(x=>x.hong))return 'Số kiểm kê đúng phải là số từ 0 trở lên.';
   const co=(rows||[]).filter(x=>x.sl);if(!co.length)return 'Ghi số kiểm kê đúng trước khi lưu.';
   for(const x of co){const m=kkTVDong(d,o).find(y=>String(y.code)===String(x.code)),cl=m?_rd(m.cl):0;
-    if(cl*x.sl>=0||Math.abs(x.sl)>Math.abs(cl)+5e-4)return 'Mã '+x.code+' lệch '+fmtSL(cl)+', số kiểm kê mới phải nằm giữa '+fmtSL(x.cu)+' và '+fmtSL(_rd(x.cu-cl))+'.';}
+    if(Math.abs(_rd(cl+x.sl))>=Math.abs(cl))return 'Mã '+x.code+' đang lệch '+fmtSL(cl)+', ghi số kiểm kê '+fmtSL(x.moi)+' thì lệch không nhỏ đi. Kiểm lại số.';}   // phần nhỏ còn lại Bước 4 tự cân vào xuất bán (Khoa 31/12/2026)
   return '';
 }
 function clKKTxt(d){return d.pl===PL_KK&&d.dcZ55&&d.dcZ55.length?d.dcZ55.map(x=>(d.dcZ55.length>1?x.code+' ':'')+fmtSL(x.cu)+' → '+fmtSL(x.moi)).join(', '):'';}
@@ -19786,16 +19790,17 @@ function moiKyBienBan(id){
 function khoiKyKK(s){
   const box=el('div','kyso-khoi');box.style.margin='0 20px';box.style.paddingBottom='12px';
   const ck=s.chuKy||{};
+  if(['kt','bp'].some(v=>kkKyCu(s,v))){const n=el('div','cell-sub');n.dataset.kycu=s.id;n.textContent=L(KK_KHONG_KY_LAI);box.appendChild(n);}
   const luoi=el('div','kyso-luoi');box.appendChild(luoi);
   [['kt','Đại diện kế toán'],['bp','Đại diện kiểm kê']].forEach(([vai,nhan])=>{
-    const c=el('div','kyso-cell');c.appendChild(el('div','kyso-vai',nhan));const sg=ck[vai];
-    if(!sg){c.appendChild(el('div','kyso-chua',kkCoGT(s)?'Số đã chỉnh, chưa ký lại':vai==='kt'&&s.status==='Đã duyệt'?'Duyệt trước khi áp dụng ký số':'Chưa ký'));luoi.appendChild(c);return;}
+    const c=el('div','kyso-cell');c.appendChild(el('div','kyso-vai',nhan));const cu=kkKyCu(s,vai),sg=ck[vai]||(cu&&cu.sg);
+    if(!sg){c.appendChild(el('div','kyso-chua',vai==='kt'&&s.status==='Đã duyệt'?'Duyệt trước khi áp dụng ký số':'Chưa ký'));luoi.appendChild(c);return;}
     const sv=el('div','kyso-sv');c.appendChild(sv);
     const t=el('div','kyso-ten');t.textContent=(sg.ten||'')+(sg.kyThay?' (ký thay '+sg.kyThay+')':'');c.appendChild(t);
     const p2=el('div','kyso-phu2');p2.textContent='Mã NV: '+(sg.maNv||'—')+' · Ký lúc: '+gioKySo(sg.luc);c.appendChild(p2);
     const v=el('div','kyso-xt');c.appendChild(v);luoi.appendChild(c);
     (async()=>{if(await taiMauKy([sg.chuKyId]))sv.innerHTML=svgChuKy(_mauKy[sg.chuKyId],46);else sv.textContent='⚠ Chưa tải được nét ký — mở lại khi có mạng';
-      try{const b=await sha256Hex(noiDungKK(s));if(b===sg.bam){v.textContent=(sg.xacThuc==='PHIEU_GIAY'?'✓ Ký trên phiếu giấy (số hóa) · ':'✓ Nội dung khớp · ')+maBamNgan(sg.bam);v.className='kyso-xt ok';}
+      try{const b=await sha256Hex(noiDungKK(cu?cu.s:s));if(b===sg.bam){v.textContent=(cu?'✓ Ký trên số đếm ban đầu · ':sg.xacThuc==='PHIEU_GIAY'?'✓ Ký trên phiếu giấy (số hóa) · ':'✓ Nội dung khớp · ')+maBamNgan(sg.bam);v.className='kyso-xt ok';}
         else{v.textContent='⚠ Số đã đổi sau khi ký';v.className='kyso-xt bad';}}catch(e){v.textContent=maBamNgan(sg.bam);}})();
   });
   const nut=el('div','kyso-nutp');box.appendChild(nut);
@@ -19803,16 +19808,14 @@ function khoiKyKK(s){
     const b=el('button','btn btn-primary btn-sm','✍ Ký biên bản (bộ phận kiểm kê)');
     b.onclick=async()=>{b.disabled=true;const k=await kyBienBan([s],'bp');b.disabled=false;if(k&&k.ky&&k.ky[s.id]){toast('✓ Đã ký biên bản '+s.id);showDetail(s);}};nut.appendChild(b);
   }
-  [['bp','✍ Ký lại biên bản (bộ phận kiểm kê)'],['kt','✍ Kế toán ký lại biên bản']].forEach(([vai,ten])=>{if(!kkCanKyLai(s,vai))return;
-    const b=el('button','btn btn-primary btn-sm',ten);b.type='button';b.dataset.kylai=vai;
-    b.onclick=async()=>{b.disabled=true;const k=await kyBienBan([s],vai);b.disabled=false;if(k&&k.ky&&k.ky[s.id]){toast('✓ Đã ký biên bản '+s.id);showDetail(s);}};nut.appendChild(b);});
   const bP=el('button','btn btn-ghost btn-sm','📄 Biên bản PDF (có chữ ký)');bP.onclick=()=>inBienBanPDF(s,false);nut.appendChild(bP);
   if(s.zones&&s.zones.length){const bZ=el('button','btn btn-ghost btn-sm','📄 PDF tách tiểu kho');bZ.onclick=()=>inBienBanPDF(s,true);nut.appendChild(bZ);}
   return box;
 }
 /* PDF BIÊN BẢN KIỂM KÊ — đúng mẫu Excel công ty (exportBBKK), thêm hai chữ ký số ở ô ký. */
 async function inBienBanPDF(s,byZone){
-  const ck=s.chuKy||{};if(!(await mauKyChoPdf(Object.values(ck).map(x=>x&&x.chuKyId))))return;
+  const kc={bp:kkKyCu(s,'bp'),kt:kkKyCu(s,'kt')},ck=Object.assign({},s.chuKy);['bp','kt'].forEach(v=>{if(kc[v])ck[v]=kc[v].sg;});
+  if(!(await mauKyChoPdf(Object.values(ck).map(x=>x&&x.chuKyId))))return;
   const e=escHtml;const wh=whName(s.plant,s.sloc);
   const d=(s.period&&kyKhoang(s.period)?kyKhoang(s.period).den:null)||parseTs(s.time)||new Date();
   const h2=n=>String(n).padStart(2,'0');
@@ -19829,7 +19832,7 @@ async function inBienBanPDF(s,byZone){
   const oKy=(vai,nhan)=>{const sg=ck[vai];
     if(!sg)return '<td><div class="vai">'+nhan+'</div><div class="it">(Ký, ghi rõ họ tên)</div><div class="trong"></div><div class="ten">'+e(vai==='kt'?(s.approvedBy||''):(s.user||''))+'</div></td>';
     return '<td><div class="vai">'+nhan+'</div><div class="it">'+(sg.xacThuc==='PHIEU_GIAY'?'':'(Ký số trên app)')+'</div><div class="sv">'+svgChuKy(_mauKy[sg.chuKyId],62,'#14213d')+'</div><div class="ten">'+e(sg.ten)+'</div>'
-      +'<div class="phu">Mã NV: '+e(sg.maNv||'—')+' · Ký lúc: '+e(gioKySo(sg.luc))+'</div>'+'<div class="bam">Mã băm: '+e(maBamNgan(sg.bam))+'</div></td>';};
+      +'<div class="phu">Mã NV: '+e(sg.maNv||'—')+' · Ký lúc: '+e(gioKySo(sg.luc))+(kc[vai]?' (trước đính chính)':'')+'</div>'+'<div class="bam">Mã băm: '+e(maBamNgan(sg.bam))+'</div></td>';};
   const css='@page{size:A4;margin:12mm}body{font-family:"Times New Roman",serif;font-size:12.5px;color:#111;margin:0}'
     +'.cty{text-align:center;font-weight:700}h1{text-align:center;font-size:18px;margin:10px 0 8px}.l{margin:3px 0}.b{font-weight:700}'
     +'table{width:100%;border-collapse:collapse}.bang th,.bang td{border:1px solid #000;padding:3px 5px;vertical-align:top}.bang th{background:#f1f1f1}.c{text-align:center}'
@@ -19846,6 +19849,7 @@ async function inBienBanPDF(s,byZone){
     +'<table class="bang" style="margin-top:6px"><thead><tr><th>TT</th><th>Mã vật tư</th><th>Tên hàng</th><th>ĐVT</th>'+zList.map(z=>'<th>'+e(z)+'</th>').join('')
     +'<th>'+(zList.length?'Cộng':'Số lượng kiểm kê')+'</th><th>Ghi chú</th></tr></thead><tbody>'+body+'</tbody></table>'
     +'<div class="l" style="margin-top:8px">Có/Không có hàng hóa kém phẩm chất, hết hạn, gần hết hạn theo xác nhận của bp quản lý kho: .................</div>'
+    +(kc.bp||kc.kt?'<div class="l">'+e(KK_KHONG_KY_LAI)+'</div>':'')
     +'<table class="ky"><tr>'+oKy('kt','ĐẠI DIỆN KẾ TOÁN')+oKy('bp','ĐẠI DIỆN KIỂM KÊ')+'</tr></table>'
     +(s.approvedAt?'<div class="chan">Thời gian duyệt: '+e(s.approvedAt)+'</div>':'')
     +'</section>';

@@ -412,8 +412,8 @@ async function kiemChinhKiemKe() {
   const lay = a => { const i = src.indexOf('\n' + a); if (i < 0) throw new Error('không thấy ' + a); return src.slice(i + 1).match(/^[\s\S]*?\n(?=(?:async )?(?:function|const|let|var|\/\*))/)[0]; };
   try {
     const X = vm.createContext({});
-    vm.runInContext(['function _kdau(', 'function xKd(', 'function xBiaTuoi(', 'const _rd=', 'const CS_0D=', 'function csPhan(', 'function csL0(', 'function csXuCu(', 'function csTinhDong(', 'function csTinh(', 'const PL_KK=', 'function kkChinhGT(', 'function kkCoGT(', 'function kkGhiChinh(', 'function kkTinhChinh(', 'function kkTVDong(', 'function clKKSai('].map(lay).join('\n')
-      + ';function fmtSL(x){return String(x)};globalThis.F={csTinh,kkChinhGT,kkGhiChinh,kkTinhChinh,clKKSai};', X);
+    vm.runInContext(['function _kdau(', 'function xKd(', 'function xBiaTuoi(', 'const _rd=', 'const CS_0D=', 'function csPhan(', 'function csL0(', 'function csXuCu(', 'function csTinhDong(', 'function csTinh(', 'const PL_KK=', 'function kkKyCu(', 'function kkChinhGT(', 'function kkCoGT(', 'function kkGhiChinh(', 'function kkTinhChinh(', 'function kkTVDong(', 'function clKKSai('].map(lay).join('\n')
+      + ';function fmtSL(x){return String(x)};globalThis.F={csTinh,kkChinhGT,kkGhiChinh,kkTinhChinh,clKKSai,kkKyCu};', X);
     const F = X.F, k = { plant: '1', sloc: '2' }, m = (code, cl, o) => Object.assign({ code, ten: 'M' + code, dvt: 'GOI', nhom: '', laNhom: false, td: 750, nhap: 4800, dc: 0, h0: 0, xb: 4050, kk: 1500 + cl, cl, clT: cl, treo: 0, nhan: 'Chấp nhận', pl: 'kiem_ke' }, o || {});
     const a = m('9', 2400, { dcZ55: [{ code: '9', cu: 3900, moi: 1500, sl: -2400 }] }), r = F.csTinh(k, [a])[0];
     P('Bước 4: chỉnh kiểm kê mà xuất bán vẫn đổi', g(r.xb, 4050) && g(r.kk, 1500) && g(r.cl, 0) && r.ok && r.loai === 'kk');
@@ -425,17 +425,22 @@ async function kiemChinhKiemKe() {
     P('lưu lại lần hai trừ chồng', F.kkTinhChinh(y, 'D9', [a], a.dcZ55).changes.length === 0);
     P('đổi số lần hai phải tính từ số đếm gốc', g(F.kkTinhChinh(y, 'D9', [a], [{ code: '9', sl: -2000 }]).items[9], 1900));
     P('bỏ chấp nhận thì về số cũ', g(F.kkTinhChinh(y, 'D9', [a], null).items[9], 3900));
-    P('biên bản thiếu ghi chú đính chính', /31\/12\/2026, số cũ 3900/.test(F.kkGhiChinh(y, '9')) && F.kkGhiChinh(y, '8') === '');
+    P('biên bản thiếu ghi chú đính chính', /KT chấp nhận giải trình 31\/12\/2026, số cũ 3900/.test(F.kkGhiChinh(y, '9')) && F.kkGhiChinh(y, '8') === '');
     P('phiếu khác bảng (chia lại theo nhóm) mà vẫn sửa', !!F.kkTinhChinh({ id: 'KK', items: { 9: 191 }, edits: [] }, 'D9', [a], a.dcZ55).ly);
-    P('nhận số chỉnh quá phần lệch / sai chiều', !!F.clKKSai(a, null, [{ code: '9', cu: 3900, moi: 1400, sl: -2500 }]) && !!F.clKKSai(a, null, [{ code: '9', cu: 3900, moi: 4000, sl: 100 }]) && !F.clKKSai(a, null, a.dcZ55));
-    // cổng ký: phiếu đã duyệt chỉ ký lại được khi số vừa chỉnh theo giải trình
-    const kySrc = fs.readFileSync(path.join(ROOT, "api", "ky.js"), "utf8").replace(/\r\n/g, '\n'), i0 = kySrc.indexOf('async function kyKiemKe('), fn = kySrc.slice(i0, kySrc.indexOf('\n}\n', i0) + 2);
-    const ky = async (row, vai, role) => { let ghiDuoc = 0; const c = vm.createContext({ enc: String, bamSha256: () => 'b', noiDungKK: () => '', nguoiKy: async () => ({ pf: { role }, ns: { ho_ten: 'A' }, mau: { id: 1 } }), xacNhanKy: async () => ({}),
-      supa: async (u, o) => u.startsWith('user_plants') ? [{ plant_code: '1', sloc_code: '2' }] : o.method === 'PATCH' ? (ghiDuoc++, [{ id: 'KK' }]) : [Object.assign({ id: 'KK', plant_code: '1', sloc_code: '2', items: {} }, row)] });
-      vm.runInContext(fn + ';globalThis.kyKiemKe=kyKiemKe', c); const res = { st: 0, status(s) { this.st = s; return this; }, json(j) { this.j = j; return this; } }; await c.kyKiemKe(res, { id: 'u' }, { vai, ids: ['KK'] }); return ghiDuoc === 1; };
-    const gt = [{ kieu: 'gt', gt: 'D9' }];
-    P('phiếu đã duyệt không chỉnh gì mà vẫn ký được', !(await ky({ status: 'Đã duyệt', edits: [{ by: 'x' }] }, 'bp', 'nhan_vien')) && !(await ky({ status: 'Đã duyệt', edits: null }, 'kt', 'admin')));
-    P('phiếu vừa chỉnh không ký lại được', await ky({ status: 'Đã duyệt', edits: gt }, 'bp', 'nhan_vien') && await ky({ status: 'Đã duyệt', edits: gt }, 'kt', 'admin') && await ky({ status: 'Chờ duyệt' }, 'bp', 'nhan_vien'));
+    P('nhận số chỉnh làm lệch không nhỏ đi / chặn số lệch lại chút ít', !F.clKKSai(a, null, [{ code: '9', cu: 3900, moi: 1400, sl: -2500 }]) && !!F.clKKSai(a, null, [{ code: '9', cu: 3900, moi: 4000, sl: 100 }]) && !F.clKKSai(a, null, a.dcZ55));
+    // 4 dòng Khoa chấp nhận 31/12/2026: chỉnh xong lệch chút ít thì tự cân vào xuất bán, hết lệch
+    [[3.5, 14.95, 17.1, 7.1, 1.1, 5.75, 17.35], [12.6, 7, 7.555556, 4.5, 10, -7.544, 9.6], [4.6, 2, 1.72, 1.8, 3.6, -3.08, 3], [4, 0, 0, 10, 0, 6, 4]].forEach(([td, nhap, xb, kk, moi, cl, xb1]) => {
+      const sl = Math.round((moi - kk) * 1000) / 1000, z4 = F.csTinh({ plant: '2118', sloc: '2000' }, [{ code: '7', ten: 'x', dvt: 'KG', td, nhap, dc: 0, h0: 0, xb, kk, cl, nhan: 'Chấp nhận', pl: 'kiem_ke', dcZ55: [{ code: '7', cu: kk, moi, sl }] }])[0];
+      P('chỉnh kiểm kê còn lệch chút mà không cân về 0 (' + kk + ' → ' + moi + ')', z4.cl === 0 && z4.ok && g(z4.kk, moi) && Math.abs(z4.xb - xb1) < 0.002);
+    });
+    // 3112-06: chỉnh số theo giải trình thì không ai phải ký lại; chữ ký hiện ra là chữ ký cũ, đối chiếu với đúng số lúc ký
+    const z = { id: 'KK', status: 'Đã duyệt', items: { 9: 1500, 8: 2 }, chuKy: { kt: { ten: 'moi' } }, edits: [{ by: 'bp', changes: [{ code: '8', from: 1, to: 5 }] },
+      { kieu: 'gt', gt: 'D9', goc: { 9: 3900 }, kyCu: { bp: { ten: 'B' }, kt: { ten: 'K' } }, changes: [{ code: '9', from: 3900, to: 1500 }] }, { kieu: 'gt', gt: 'D8', goc: { 8: 5 }, changes: [{ code: '8', from: 5, to: 2 }] }] };
+    const kc = F.kkKyCu(z, 'bp');
+    P('mất chữ ký cũ sau khi chỉnh số', kc && kc.sg.ten === 'B' && g(kc.s.items[9], 3900) && g(kc.s.items[8], 5) && g(z.items[9], 1500));
+    P('đã có chữ ký mới mà vẫn lấy chữ ký cũ', F.kkKyCu(z, 'kt') === null);
+    P('phiếu chưa duyệt / không chỉnh gì mà hiện chữ ký cũ', F.kkKyCu(Object.assign({}, z, { status: 'Chờ duyệt' }), 'bp') === null && F.kkKyCu({ status: 'Đã duyệt', items: {}, edits: [{ by: 'x' }] }, 'bp') === null);
+    P('còn bắt ký lại phiếu đã chỉnh', !/kkCanKyLai|data-kylai|dataset\.kylai|Nhờ bộ phận ký lại biên bản kiểm kê/.test(src));
   } catch (e) { sai.push(String(e.message || e)); }
   if (sai.length) ghi('Số liệu', 'do', 'Chỉnh số kiểm kê theo giải trình sai', sai.join(' · ')); else ghi('Số liệu', 'ok', 'chỉnh số kiểm kê theo giải trình');
 }
