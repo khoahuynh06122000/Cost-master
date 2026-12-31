@@ -406,6 +406,40 @@ function kiemNhanGiaiTrinh() {
 
 /* Bộ xét giải trình tức thì (clXet, 22/12/2026) chạy thật trên các ca mẫu — đổi luật là phải đổi có chủ ý ở đây.
    Đã so khớp 13.384 ca với agent de_xuat.py trước khi thay. */
+/* Sai số kiểm kê được Khoa châm chước (31/12/2026): sửa phiếu kiểm kê + tồn đầu kỳ sau, xuất bán giữ nguyên, ký lại được mà không phải duyệt lại */
+async function kiemChinhKiemKe() {
+  const src = HTML.replace(/\r\n/g, '\n'), sai = [], P = (t, ok) => { if (!ok) sai.push(t); }, g = (a, b) => Math.abs((a || 0) - b) < 1e-6;
+  const lay = a => { const i = src.indexOf('\n' + a); if (i < 0) throw new Error('không thấy ' + a); return src.slice(i + 1).match(/^[\s\S]*?\n(?=(?:async )?(?:function|const|let|var|\/\*))/)[0]; };
+  try {
+    const X = vm.createContext({});
+    vm.runInContext(['function _kdau(', 'function xKd(', 'function xBiaTuoi(', 'const _rd=', 'const CS_0D=', 'function csPhan(', 'function csL0(', 'function csXuCu(', 'function csTinhDong(', 'function csTinh(', 'const PL_KK=', 'function kkChinhGT(', 'function kkCoGT(', 'function kkGhiChinh(', 'function kkTinhChinh(', 'function kkTVDong(', 'function clKKSai('].map(lay).join('\n')
+      + ';function fmtSL(x){return String(x)};globalThis.F={csTinh,kkChinhGT,kkGhiChinh,kkTinhChinh,clKKSai};', X);
+    const F = X.F, k = { plant: '1', sloc: '2' }, m = (code, cl, o) => Object.assign({ code, ten: 'M' + code, dvt: 'GOI', nhom: '', laNhom: false, td: 750, nhap: 4800, dc: 0, h0: 0, xb: 4050, kk: 1500 + cl, cl, clT: cl, treo: 0, nhan: 'Chấp nhận', pl: 'kiem_ke' }, o || {});
+    const a = m('9', 2400, { dcZ55: [{ code: '9', cu: 3900, moi: 1500, sl: -2400 }] }), r = F.csTinh(k, [a])[0];
+    P('Bước 4: chỉnh kiểm kê mà xuất bán vẫn đổi', g(r.xb, 4050) && g(r.kk, 1500) && g(r.cl, 0) && r.ok && r.loai === 'kk');
+    const r2 = F.csTinh(k, [m('9', 2400, { dcZ55: [{ code: '9', cu: 3900, moi: 1900, sl: -2000 }] })])[0]; P('Bước 4: chỉnh một phần', g(r2.kk, 1900) && g(r2.xb, 3650) && g(r2.cl, 0) && r2.loai === 'kk+xb');
+    const r3 = F.csTinh(k, [m('9', 2400, { nhan: 'Trả BP – giải trình lại', pl: '' })])[0]; P('trả lại: giữ chênh lệch', g(r3.cl, 2400) && g(r3.kk, 3900));
+    const x = { id: 'KK', items: { 9: 3900, 8: 5 }, edits: [] }, t1 = F.kkTinhChinh(x, 'D9', [a], a.dcZ55);
+    P('chỉnh phiếu sai số', t1.items && g(t1.items[9], 1500) && g(t1.items[8], 5) && t1.changes.length === 1 && t1.changes[0].from === 3900);
+    const y = { id: 'KK', items: t1.items, edits: [{ kieu: 'gt', gt: 'D9', at: '12:00 31/12/2026', goc: t1.goc, changes: t1.changes }] };
+    P('lưu lại lần hai trừ chồng', F.kkTinhChinh(y, 'D9', [a], a.dcZ55).changes.length === 0);
+    P('đổi số lần hai phải tính từ số đếm gốc', g(F.kkTinhChinh(y, 'D9', [a], [{ code: '9', sl: -2000 }]).items[9], 1900));
+    P('bỏ chấp nhận thì về số cũ', g(F.kkTinhChinh(y, 'D9', [a], null).items[9], 3900));
+    P('biên bản thiếu ghi chú đính chính', /31\/12\/2026, số cũ 3900/.test(F.kkGhiChinh(y, '9')) && F.kkGhiChinh(y, '8') === '');
+    P('phiếu khác bảng (chia lại theo nhóm) mà vẫn sửa', !!F.kkTinhChinh({ id: 'KK', items: { 9: 191 }, edits: [] }, 'D9', [a], a.dcZ55).ly);
+    P('nhận số chỉnh quá phần lệch / sai chiều', !!F.clKKSai(a, null, [{ code: '9', cu: 3900, moi: 1400, sl: -2500 }]) && !!F.clKKSai(a, null, [{ code: '9', cu: 3900, moi: 4000, sl: 100 }]) && !F.clKKSai(a, null, a.dcZ55));
+    // cổng ký: phiếu đã duyệt chỉ ký lại được khi số vừa chỉnh theo giải trình
+    const kySrc = fs.readFileSync(path.join(ROOT, "api", "ky.js"), "utf8").replace(/\r\n/g, '\n'), i0 = kySrc.indexOf('async function kyKiemKe('), fn = kySrc.slice(i0, kySrc.indexOf('\n}\n', i0) + 2);
+    const ky = async (row, vai, role) => { let ghiDuoc = 0; const c = vm.createContext({ enc: String, bamSha256: () => 'b', noiDungKK: () => '', nguoiKy: async () => ({ pf: { role }, ns: { ho_ten: 'A' }, mau: { id: 1 } }), xacNhanKy: async () => ({}),
+      supa: async (u, o) => u.startsWith('user_plants') ? [{ plant_code: '1', sloc_code: '2' }] : o.method === 'PATCH' ? (ghiDuoc++, [{ id: 'KK' }]) : [Object.assign({ id: 'KK', plant_code: '1', sloc_code: '2', items: {} }, row)] });
+      vm.runInContext(fn + ';globalThis.kyKiemKe=kyKiemKe', c); const res = { st: 0, status(s) { this.st = s; return this; }, json(j) { this.j = j; return this; } }; await c.kyKiemKe(res, { id: 'u' }, { vai, ids: ['KK'] }); return ghiDuoc === 1; };
+    const gt = [{ kieu: 'gt', gt: 'D9' }];
+    P('phiếu đã duyệt không chỉnh gì mà vẫn ký được', !(await ky({ status: 'Đã duyệt', edits: [{ by: 'x' }] }, 'bp', 'nhan_vien')) && !(await ky({ status: 'Đã duyệt', edits: null }, 'kt', 'admin')));
+    P('phiếu vừa chỉnh không ký lại được', await ky({ status: 'Đã duyệt', edits: gt }, 'bp', 'nhan_vien') && await ky({ status: 'Đã duyệt', edits: gt }, 'kt', 'admin') && await ky({ status: 'Chờ duyệt' }, 'bp', 'nhan_vien'));
+  } catch (e) { sai.push(String(e.message || e)); }
+  if (sai.length) ghi('Số liệu', 'do', 'Chỉnh số kiểm kê theo giải trình sai', sai.join(' · ')); else ghi('Số liệu', 'ok', 'chỉnh số kiểm kê theo giải trình');
+}
+
 /* Phần lệch chưa xử (cột khop, 25/12/2026): không bắt bộ phận giải trình, không lọt vào xuất bán, phiếu đã trừ riêng không dùng làm bằng chứng lần nữa */
 function kiemPhanTreo() {
   const src = HTML.replace(/\r\n/g, '\n'), sai = [];
@@ -1143,7 +1177,7 @@ function kiemTroLy() {
 // ------------------------------------------------------------------ chạy
 const NHAN = { ok: '✅', vang: '🟡', do: '🔴' };
 // Mỗi hạng mục chạy riêng: một hạng mục hỏng không được làm mất kết quả các hạng mục khác.
-const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemGiaThanh], ['Lỗi đã biết', kiemPhieuGiay], ['Lỗi đã biết', kiemDuyetLoat], ['Lỗi đã biết', kiemGiaiTrinhChung], ['Lỗi đã biết', kiemNhacGom], ['Lỗi đã biết', kiemDuViec], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Số liệu', kiemPhanTreo], ['Lỗi đã biết', kiemKyMacDinh], ['Lỗi đã biết', kiemPhieuNhamFile], ['Lỗi đã biết', kiemKhoaDC], ['Lỗi đã biết', kiemPhamViDL], ['Lỗi đã biết', kiemHanKiemKe], ['Lỗi đã biết', kiemMotDuong], ['Lỗi đã biết', kiemNhapTre], ['Lỗi đã biết', kiemChotBia], ['Lỗi đã biết', kiemChotThang], ['Lỗi đã biết', kiemMoTuChuong], ['Lỗi đã biết', kiemLechQuaHan], ['Lỗi đã biết', kiemDaXuLy], ['Số liệu', kiemViSaoLech], ['Trợ lý', kiemTroLy], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
+const VIEC = [['Cú pháp', kiemCuPhap], ['Số liệu', kiemChinhKiemKe], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemGiaThanh], ['Lỗi đã biết', kiemPhieuGiay], ['Lỗi đã biết', kiemDuyetLoat], ['Lỗi đã biết', kiemGiaiTrinhChung], ['Lỗi đã biết', kiemNhacGom], ['Lỗi đã biết', kiemDuViec], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Số liệu', kiemPhanTreo], ['Lỗi đã biết', kiemKyMacDinh], ['Lỗi đã biết', kiemPhieuNhamFile], ['Lỗi đã biết', kiemKhoaDC], ['Lỗi đã biết', kiemPhamViDL], ['Lỗi đã biết', kiemHanKiemKe], ['Lỗi đã biết', kiemMotDuong], ['Lỗi đã biết', kiemNhapTre], ['Lỗi đã biết', kiemChotBia], ['Lỗi đã biết', kiemChotThang], ['Lỗi đã biết', kiemMoTuChuong], ['Lỗi đã biết', kiemLechQuaHan], ['Lỗi đã biết', kiemDaXuLy], ['Số liệu', kiemViSaoLech], ['Trợ lý', kiemTroLy], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
   .concat(OFFLINE ? [] : [['Máy chủ', kiemMayChu], ['CSDL', kiemCsdl], ['Số liệu', kiemSoLieu]]);
 for (const [ten, f] of VIEC) {
   try { await f(); }
