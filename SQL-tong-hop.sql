@@ -1066,3 +1066,63 @@ end $$;
 
 -- KIỂM: phải ra 5
 select count(*) as so_bang_da_khoa from pg_policies where policyname = 'dung_kho' and permissive = 'RESTRICTIVE';
+
+-- ================== PHẦN 69 — BẢNG KÊ HÀNG TIỆC (Khoa 31/12/2026, bản 3112-07) ==================
+-- Kho nộp bảng kê chi phí đoàn / tiệc ngay lúc kiểm kê, mỗi đoàn một dòng. Agent xuất kho lấy bảng này để ghi G/L 1381100000 + tên đoàn.
+-- Bộ phận chỉ đọc / ghi kho của mình; kỳ đã chốt thì bộ phận không sửa được nữa. Chạy lại an toàn. Hoàn tác: drop table public.bang_ke_tiec.
+create table if not exists public.bang_ke_tiec (
+  id          text primary key,              -- <kỳ>|<plant>|<sloc>|<ngày>|<tên đoàn>
+  period      text not null,
+  plant_code  text not null,
+  sloc_code   text not null,
+  doan        text not null,
+  ngay        date not null,
+  ten_file    text,
+  kich_thuoc  integer,
+  du_lieu     text,                          -- base64 của file gốc, trần ~1 MB
+  dong        jsonb not null default '[]'::jsonb,   -- [{ma,ten,dvt,sl,gc,tinh}]
+  nop_by      text,
+  nop_uid     uuid,
+  nop_at      timestamptz not null default now(),
+  updated_at  timestamptz not null default now(),
+  check (length(coalesce(du_lieu, '')) <= 1500000)
+);
+create index if not exists bang_ke_tiec_kho_idx on public.bang_ke_tiec (period, plant_code, sloc_code);
+alter table public.bang_ke_tiec enable row level security;
+revoke all on public.bang_ke_tiec from anon;
+grant select, insert, update, delete on public.bang_ke_tiec to authenticated;
+
+create or replace function public.bang_ke_tiec_rao() returns trigger
+language plpgsql security definer set search_path = public as $fn$
+declare r public.bang_ke_tiec;
+begin
+  if tg_op = 'DELETE' then r := old; else r := new; end if;
+  if auth.uid() is not null and not public.is_privileged()
+     and exists (select 1 from public.cl_kho k where k.period = r.period and k.plant_code = r.plant_code and k.sloc_code = r.sloc_code and k.trang_thai = 'da_chot') then
+    raise exception 'ky_da_chot';
+  end if;
+  if tg_op = 'DELETE' then return old; end if;
+  if auth.uid() is not null then new.nop_uid := auth.uid(); end if;
+  new.updated_at := now();
+  return new;
+end $fn$;
+drop trigger if exists bang_ke_tiec_rao on public.bang_ke_tiec;
+create trigger bang_ke_tiec_rao before insert or update or delete on public.bang_ke_tiec for each row execute function public.bang_ke_tiec_rao();
+
+do $$
+begin
+  execute 'drop policy if exists bkt_all on public.bang_ke_tiec';
+  execute 'create policy bkt_all on public.bang_ke_tiec for all to authenticated using (public.trong_kho(plant_code, sloc_code)) with check (public.trong_kho(plant_code, sloc_code))';
+  execute 'drop policy if exists dung_kho on public.bang_ke_tiec';
+  execute 'create policy dung_kho on public.bang_ke_tiec as restrictive for all to authenticated using (public.trong_kho(plant_code, sloc_code)) with check (public.trong_kho(plant_code, sloc_code))';
+  execute 'drop policy if exists pin_cong on public.bang_ke_tiec';
+  execute 'create policy pin_cong on public.bang_ke_tiec as restrictive for all to authenticated using ((select public.pin_mo())) with check ((select public.pin_mo()))';
+  execute 'drop policy if exists ver_cong on public.bang_ke_tiec';
+  execute 'create policy ver_cong on public.bang_ke_tiec as restrictive for all to authenticated using ((select public.ver_ok())) with check ((select public.ver_ok()))';
+  execute 'drop policy if exists tk_cong on public.bang_ke_tiec';
+  execute 'create policy tk_cong on public.bang_ke_tiec as restrictive for all to authenticated using ((select public.tk_hoat_dong())) with check ((select public.tk_hoat_dong()))';
+end $$;
+notify pgrst, 'reload schema';
+
+-- KIỂM: phải ra 5
+select count(*) as so_cong from pg_policies where tablename = 'bang_ke_tiec';

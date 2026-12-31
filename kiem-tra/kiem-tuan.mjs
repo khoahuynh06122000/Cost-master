@@ -1182,7 +1182,27 @@ function kiemTroLy() {
 // ------------------------------------------------------------------ chạy
 const NHAN = { ok: '✅', vang: '🟡', do: '🔴' };
 // Mỗi hạng mục chạy riêng: một hạng mục hỏng không được làm mất kết quả các hạng mục khác.
-const VIEC = [['Cú pháp', kiemCuPhap], ['Số liệu', kiemChinhKiemKe], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemGiaThanh], ['Lỗi đã biết', kiemPhieuGiay], ['Lỗi đã biết', kiemDuyetLoat], ['Lỗi đã biết', kiemGiaiTrinhChung], ['Lỗi đã biết', kiemNhacGom], ['Lỗi đã biết', kiemDuViec], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Số liệu', kiemPhanTreo], ['Lỗi đã biết', kiemKyMacDinh], ['Lỗi đã biết', kiemPhieuNhamFile], ['Lỗi đã biết', kiemKhoaDC], ['Lỗi đã biết', kiemPhamViDL], ['Lỗi đã biết', kiemHanKiemKe], ['Lỗi đã biết', kiemMotDuong], ['Lỗi đã biết', kiemNhapTre], ['Lỗi đã biết', kiemChotBia], ['Lỗi đã biết', kiemChotThang], ['Lỗi đã biết', kiemMoTuChuong], ['Lỗi đã biết', kiemLechQuaHan], ['Lỗi đã biết', kiemDaXuLy], ['Số liệu', kiemViSaoLech], ['Trợ lý', kiemTroLy], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
+// Bảng kê hàng tiệc (Khoa 31/12/2026): đọc đúng đoàn + ngày + kỳ, hàng kho khác không tính, nộp lại không nhân đôi, chưa chạy SQL thì ẩn thẻ, xét lỗi trước dữ liệu
+function kiemBangKeTiec() {
+  const src = HTML.replace(/\r\n/g, '\n'), sai = [];
+  const lay = a => { const i = src.indexOf('\n' + a); if (i < 0) throw new Error('không thấy ' + a); return src.slice(i + 1).match(/^[\s\S]*?\n(?=(?:async )?(?:function|const|let|var|\/\*))/)[0]; };
+  try {
+    const X = vm.createContext({ L: x => x, escHtml: x => x, fmtSL: x => String(x), whName: () => 'NH Beer Plaza', DATA: { materials: [{ code: '10168107', uom: 'LIT' }, { code: '10234935', uom: 'CAI' }] }, XLSX: { utils: { sheet_to_json: w => w } } });
+    vm.runInContext(['const KY_NGAY_CHOT=', 'const KY_MOC_YMD=', 'function _p2(', 'function kyCuaYmd(', 'function periodOfDate(', 'function periodVN(', 'function vnNorm(', 'const _rd=', 'const GT_DVT=', 'function clHanVN(', 'const bktDvt=', 'function bktKhoa(', 'function bktDoc(', 'function bktId('].map(lay).join('\n'), X);
+    const H = ['STT', 'MÃ HÀNG', 'TÊN HÀNG', 'ĐVT', 'SỐ LƯỢNG', 'ĐƠN GIÁ', 'GHI CHÚ'], doc = (td, ...r) => { X.wb = { SheetNames: ['a'], Sheets: { a: [[td], ['Số lượng: 12 PAX'], H, ...r, ['TỔNG TIỀN', null, null, null, 99]] } }; return JSON.parse(vm.runInContext(`JSON.stringify(bktDoc(wb,'1035','2007','2026-12'))`, X)); };
+    const a = doc('CHI PHÍ ĐOÀN RWS NGÀY 12/12/2026', [1, 10168107, 'Bia Helles', 'Lít', 2, 0, 'Xuất từ NH BEER PLAZA'], [2, '10234935', 'Khăn lạnh', 'Cái', '3', 0, 'Xuất từ CỔNG THÀNH 1'], [3, '', 'Suất Ăn Buffet', 'phần', 52, 0, ''], [4, '', 'Bia Sun Legacy', 'Lít', '1,5', 0, '']);
+    const d = (a.bang || [])[0] || { dong: [] };
+    if (d.doan !== 'ĐOÀN RWS' || d.ngay !== '2026-12-12' || d.dong.map(x => x.ma + ':' + x.sl + ':' + x.tinh).join() !== '10168107:2:true,10234935:3:false,:1.5:true') sai.push('đọc bảng kê hàng tiệc sai: ' + JSON.stringify(a).slice(0, 200));
+    if (!doc('CHI PHÍ ĐOÀN A NGÀY 27/12/2026', [1, 10168107, 'Bia', 'Lít', 2, 0, '']).loi) sai.push('đoàn ngày 27/12 vẫn nhận vào kỳ 12');
+    if (!doc('CHI PHÍ ĐOÀN A', [1, 10168107, 'Bia', 'Lít', 2, 0, '']).loi) sai.push('bảng kê không có ngày vẫn nhận');
+    if (doc('CHI PHÍ ĐOÀN A NGÀY 25.12', [1, 10168107, 'Bia', 'Lít', 2, 0, '']).bang?.[0]?.ngay !== '2026-12-25') sai.push('ngày không ghi năm đọc sai');
+    if (vm.runInContext(`bktId('1035','2007','2026-12',{ngay:'2026-12-12',doan:'ĐOÀN RWS'})===bktId('1035','2007','2026-12',{ngay:'2026-12-12',doan:'Đoàn  rws'})`, X) !== true) sai.push('nộp lại cùng đoàn có thể nhân đôi');
+    if (!/r\.error\|\|\(r\.data\|\|\[\]\)\.length!==row\.length/.test(lay('async function bktNap('))) sai.push('lưu bảng kê không còn kiểm số dòng thật');
+    if (!/PGRST205/.test(lay('async function bktTai('))) sai.push('chưa có bảng trên máy chủ mà không ẩn thẻ');
+  } catch (e) { sai.push('không chạy được bộ đọc bảng kê: ' + e.message); }
+  if (sai.length) ghi('Lỗi đã biết', 'do', 'Bảng kê hàng tiệc: ' + sai.join('; '));
+}
+const VIEC = [['Cú pháp', kiemCuPhap], ['Số liệu', kiemChinhKiemKe], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemGiaThanh], ['Lỗi đã biết', kiemPhieuGiay], ['Lỗi đã biết', kiemDuyetLoat], ['Lỗi đã biết', kiemGiaiTrinhChung], ['Lỗi đã biết', kiemNhacGom], ['Lỗi đã biết', kiemDuViec], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Số liệu', kiemPhanTreo], ['Lỗi đã biết', kiemKyMacDinh], ['Lỗi đã biết', kiemPhieuNhamFile], ['Lỗi đã biết', kiemKhoaDC], ['Lỗi đã biết', kiemPhamViDL], ['Lỗi đã biết', kiemHanKiemKe], ['Lỗi đã biết', kiemMotDuong], ['Lỗi đã biết', kiemNhapTre], ['Lỗi đã biết', kiemChotBia], ['Lỗi đã biết', kiemChotThang], ['Lỗi đã biết', kiemMoTuChuong], ['Lỗi đã biết', kiemLechQuaHan], ['Lỗi đã biết', kiemDaXuLy], ['Số liệu', kiemViSaoLech], ['Trợ lý', kiemTroLy], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Lỗi đã biết', kiemBangKeTiec], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
   .concat(OFFLINE ? [] : [['Máy chủ', kiemMayChu], ['CSDL', kiemCsdl], ['Số liệu', kiemSoLieu]]);
 for (const [ten, f] of VIEC) {
   try { await f(); }

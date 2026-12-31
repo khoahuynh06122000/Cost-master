@@ -4247,7 +4247,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='3112-06';
+const APP_VER='3112-07';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -14045,6 +14045,117 @@ async function k0dLuu(p,s,bat,mau,gc,btn){
   toast(L('Đã lưu'));renderView();
 }
 
+/* ============ BẢNG KÊ HÀNG TIỆC (Khoa 31/12/2026, SQL PHẦN 69) ============
+   Kho xuất hàng cho đoàn, tiệc thì nộp bảng kê (mỗi đoàn một file) ngay ở màn Kiểm kê, không có thì bỏ qua. App đọc số trên máy họ,
+   kho xem lại rồi xác nhận. Kế toán xem ở bảng chênh lệch của kho; agent xuất kho lấy bảng này ghi G/L 1381100000 + tên đoàn (dung_z57.py).
+   Nộp lại đúng đoàn + ngày thì thay bảng cũ (mã dòng suy từ nội dung), không nhân đôi. Chỉ tải khi mở thẻ, không tải lúc vào app. */
+const BKT_COT='id,period,plant_code,sloc_code,doan,ngay,ten_file,kich_thuoc,dong,nop_by,nop_uid,nop_at',BKT_MAX=1024*1024;
+let _bkt={};
+function bktKhoa(p,s,per){return per+'|'+p+'|'+s;}
+async function bktTai(p,s,per){
+  const o=_bkt[bktKhoa(p,s,per)]=_bkt[bktKhoa(p,s,per)]||{};let r;
+  try{r=await sb.from('bang_ke_tiec').select(BKT_COT).eq('period',per).eq('plant_code',p).eq('sloc_code',s).order('ngay',{ascending:true}).limit(300);}catch(e){r={error:e};}
+  const m=r.error?String(r.error.message||'')+' '+String(r.error.code||''):'';
+  o.tat=/42P01|PGRST205|schema cache/i.test(m);o.loi=m;if(!r.error)o.ds=r.data||[];
+  return o;
+}
+function bktGhiDuoc(p,s,per){return !clKho.some(k=>k.id===bktKhoa(p,s,per)&&k.tt==='da_chot')&&(isViewer()?f0dDuocMien():(session.wh||[]).some(w=>w.plant===p&&(!w.sloc||w.sloc===s)));}
+const bktDvt=x=>vnNorm(GT_DVT[String(x||'').trim().toUpperCase()]||x);
+/* Đọc các bảng kê trong file: mỗi sheet có tiêu đề MÃ HÀNG + SỐ LƯỢNG là một đoàn. Trả {loi} hoặc {bang:[{doan,ngay,dong,canh}]} */
+function bktDoc(wb,p,s,per){
+  const loi=[],bang=[],an=((wb.Workbook||{}).Sheets)||[],kho=vnNorm(whName(p,s)).replace(/^(nhahang|nh|dban|diemban)/,'');
+  (wb.SheetNames||[]).forEach((n,i)=>{if((an[i]||{}).Hidden)return;
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null,blankrows:true}).map(r=>Array.from(r,x=>typeof x==='string'?x.normalize('NFC').replace(/[\ufeff\u200b]/g,'').trim():x));
+    const d=rows.findIndex(r=>{const h=r.map(vnNorm);return h.includes('mahang')&&h.some(x=>/^soluong/.test(x));});if(d<0)return;
+    const h=rows[d].map(vnNorm),vt=re=>h.findIndex(x=>re.test(x)),cMa=h.indexOf('mahang'),cTen=vt(/^tenhang/),cDvt=vt(/^(dvt|donvi|donvitinh)$/),cSl=vt(/^soluong/),cGc=vt(/^ghichu/);
+    const dau=rows.slice(0,d).flat().filter(x=>typeof x==='string'&&x),td=dau.find(x=>/chi ph[ií]|đoàn|tiệc/i.test(x))||dau[0]||'';
+    const ky=rows.slice(d).flat().map(x=>/ngày\s*(\d{1,2})\s*tháng\s*(\d{1,2})\s*năm\s*(\d{4})/i.exec(String(x==null?'':x))).find(Boolean),m=/(\d{1,2})\s*[\/.\-]\s*(\d{1,2})(?:\s*[\/.\-]\s*(\d{4}|\d{2}))?/.exec(td);
+    let y=m&&m[3]?Number(m[3].length===2?'20'+m[3]:m[3]):0,dd=m?Number(m[1]):ky?Number(ky[1]):0,mm=m?Number(m[2]):ky?Number(ky[2]):0;
+    if(!y)y=!m&&ky?Number(ky[3]):Number(per.slice(0,4))-(mm===12&&per.slice(5)==='01'?1:0);   // tiêu đề không ghi năm: lấy năm của kỳ
+    const doan=td.replace(/^\s*(bảng kê\s*)?(chi phí|bảng kê)\s*/i,'').replace(/\s*(ngày\s*)?\d{1,2}\s*[\/.\-]\s*\d{1,2}.*$/i,'').replace(/\s*ngày\s*$/i,'').trim()||n;
+    const ngay=dd&&mm&&dd<=31&&mm<=12?y+'-'+_p2(mm)+'-'+_p2(dd):'',ten=L('Sheet')+' "'+escHtml(n)+'"';
+    if(!ngay){loi.push(ten+': '+L('không thấy ngày của đoàn. Ghi ngày vào dòng tiêu đề, ví dụ "CHI PHÍ ĐOÀN A NGÀY 12/12/2026".'));return;}
+    if(periodOfDate(ngay)!==per){loi.push(escHtml(doan)+': '+L('ngày')+' '+clHanVN(ngay)+' '+L('thuộc kỳ')+' '+periodVN(periodOfDate(ngay))+', '+L('không phải kỳ')+' '+periodVN(per)+'.');return;}
+    const dong=[],canh=[];
+    for(const r of rows.slice(d+1)){const t=String(r[cTen]==null?'':r[cTen]);if(/^tong/.test(vnNorm(r.filter(x=>typeof x==='string').join(' '))))break;
+      const v=r[cSl],sl=typeof v==='number'?v:/^\s*\d+([.,]\d+)?\s*$/.test(String(v==null?'':v))?Number(String(v).replace(',','.')):0;if(!t||!sl)continue;
+      const ma0=String(r[cMa]==null?'':r[cMa]).replace(/\.0$/,'').trim(),dvt=String(cDvt>=0&&r[cDvt]||''),gc=String(cGc>=0&&r[cGc]||'');
+      if(sl<0){loi.push(escHtml(t)+': '+L('số âm')+'.');continue;}
+      if(!/\d{6}/.test(ma0)&&/^suatan/.test(vnNorm(t))){canh.push(t+' ('+fmtSL(sl)+' '+dvt.toLowerCase()+'): '+L('là suất ăn, không phải hàng kho nên không tính'));continue;}
+      const vt2=(DATA.materials||[]).find(x=>String(x.code)===ma0),ma=/^\d{6,10}$/.test(ma0)?ma0:'';
+      if(ma0&&!vt2)canh.push(t+': '+L('mã')+' '+ma0+' '+L('chưa có trong danh mục, xem lại mã đã đúng chưa'));
+      if(vt2&&dvt&&bktDvt(vt2.uom)!==bktDvt(dvt))canh.push(t+': '+L('file ghi')+' '+dvt+', '+L('hệ thống tính theo')+' '+(GT_DVT[String(vt2.uom||'').toUpperCase()]||vt2.uom));
+      const g=vnNorm(gc).replace(/^(xuattu|tu)/,'').replace(/^(nhahang|nh|dban|diemban)/,''),khac=/xu[aấ]t\s*t[uừ]/i.test(gc)&&!!g&&!!kho&&!g.includes(kho)&&!kho.includes(g);
+      dong.push({ma,ten:t,dvt,sl:_rd(sl),gc,tinh:!khac});}
+    if(!dong.length){loi.push(escHtml(doan)+': '+L('không có mặt hàng nào có số lượng.'));return;}
+    bang.push({doan,ngay,dong,canh});});
+  if(!loi.length&&!bang.length)loi.push(L('Không thấy bảng có cột MÃ HÀNG và SỐ LƯỢNG. Dùng đúng mẫu bảng chi phí đoàn.'));
+  return loi.length?{loi:[...new Set(loi)]}:{bang};
+}
+function bktId(p,s,per,b){return bktKhoa(p,s,per)+'|'+b.ngay+'|'+vnNorm(b.doan).slice(0,60);}
+/* Bảng xem lại. luu = hàm lưu (chưa xác nhận) hoặc không có (chỉ xem) */
+function bktXem(p,s,per,bang,luu){
+  const cu=document.getElementById('bktXem');if(cu)cu.remove();
+  const nen=el('div','errbox-scrim f0d-xem');nen.id='bktXem';nen.style.zIndex=10000;const h=el('div','f0d-hop');h.setAttribute('role','dialog');h.setAttribute('aria-modal','true');
+  const td=el('div','f0d-hd');td.textContent=L(luu?'Xem lại bảng kê hàng tiệc trước khi xác nhận':'Bảng kê hàng tiệc')+' · '+periodVN(per);h.appendChild(td);
+  const th=el('div','f0d-than');h.appendChild(th);const ph=el('div','cell-sub');ph.textContent=whName(p,s)+(luu?' · '+L('bỏ tick những dòng không xuất từ kho này'):'');th.appendChild(ph);
+  const o=[];
+  bang.forEach(b=>{
+    const daCo=luu&&((_bkt[bktKhoa(p,s,per)]||{}).ds||[]).find(x=>x.id===bktId(p,s,per,b)),canh=(b.canh||[]).concat(daCo?[L('Đoàn này đã nộp')+' ('+daCo.nop_by+' · '+fmt(daCo.nop_at)+'), '+L('xác nhận thì thay bảng cũ')]:[]);
+    const t=el('div','f0d-cot'),a=el('b'),n=el('span','cell-sub');a.textContent=b.doan;n.textContent=clHanVN(b.ngay)+' · '+b.dong.length+' '+L('mặt hàng');t.append(a,n);th.appendChild(t);
+    if(canh.length){const c=el('div','f0d-canh'),u=el('ul');canh.forEach(x=>{const li=el('li');li.textContent=x;u.appendChild(li);});c.appendChild(u);th.appendChild(c);}
+    b.dong.forEach(x=>{const r=el('div','f0d-r'),g=el('div'),te=el('label'),ma=el('div','cell-sub'),sl=el('div','f0d-sl');let ck=null,ip=null;
+      if(luu){ck=el('input');ck.type='checkbox';ck.checked=x.tinh;ck.style.marginRight='8px';te.appendChild(ck);}
+      te.appendChild(document.createTextNode(x.ten));g.appendChild(te);
+      if(luu&&!x.ma){ip=el('input','input');ip.inputMode='numeric';ip.placeholder=L('Ghi mã hàng');ip.setAttribute('aria-label',L('Mã hàng')+' · '+x.ten);ip.style.cssText='max-width:170px;margin-top:4px';g.appendChild(ip);
+        ip.oninput=()=>{const v=(DATA.materials||[]).find(z=>String(z.code)===ip.value.trim());ma.textContent=v?v.name:'';};}
+      else ma.textContent=x.ma+(x.gc?' · '+x.gc:'')+(luu||x.tinh?'':' · '+L('không tính vào kho này'));
+      g.appendChild(ma);sl.textContent=fmtSL(x.sl)+' '+x.dvt;r.append(g,sl);th.appendChild(r);o.push({x,ck,ip});});});
+  const f=el('div','f0d-ft');
+  if(luu){const ok=el('button','btn btn-primary');ok.type='button';ok.id='bktXacNhan';ok.textContent='✓ '+L('Xác nhận bảng kê này đúng');
+    ok.onclick=()=>{const thieu=[];o.forEach(({x,ck,ip})=>{x.tinh=ck.checked;if(!ip)return;const v=(DATA.materials||[]).find(z=>String(z.code)===ip.value.trim());x.ma=v?String(v.code):'';if(!v&&x.tinh)thieu.push(escHtml(x.ten));});
+      o.forEach(({x,ip})=>{if(ip&&!ip.value.trim())x.ma='';});
+      if(thieu.length){errBox('Còn dòng chưa có mã hàng',thieu.concat([L('Ghi đúng mã hàng, hoặc bỏ tick nếu không xuất từ kho này.')]));return;}
+      luu(ok,()=>nen.remove());};f.appendChild(ok);}
+  const x=el('button','btn btn-ghost');x.type='button';x.textContent=L(luu?'Huỷ':'Đóng');x.onclick=()=>nen.remove();f.appendChild(x);
+  h.appendChild(f);nen.appendChild(h);document.body.appendChild(nen);
+}
+async function bktNap(p,s,per,file,ve){
+  if(!file)return;
+  if(!mangOK){errBox('Chưa đọc được file',[L('Cần có mạng để lưu bảng kê. Kết nối mạng rồi bấm lại.')]);return;}
+  if(!bktGhiDuoc(p,s,per)){errBox('Chưa lưu được',[L('Kế toán đã chốt kỳ này, cần thêm bảng kê thì báo kế toán.')]);return;}
+  if(file.size>BKT_MAX){errBox('File quá lớn',[L('Bảng kê tối đa 1 MB. Xóa bớt hình trong file rồi chọn lại.')]);return;}
+  let buf,kq;try{buf=new Uint8Array(await file.arrayBuffer());}catch(e){errBox('Chưa đọc được file',[L('Đóng file trong Excel rồi chọn lại.')],String((e&&e.message)||e));return;}
+  if(laVoTrangWeb(buf)){errBox('Không đọc được file Excel',[LOI_VO_WEB]);return;}
+  try{kq=bktDoc(XLSX.read(buf,{type:'array'}),p,s,per);}catch(e){errBox('Không đọc được file Excel',[L('File không phải Excel. Mở bằng Excel, lưu thành .xlsx rồi chọn lại.')],String((e&&e.message)||e));return;}
+  if(kq.loi){errBox('Bảng kê chưa đúng mẫu',kq.loi);return;}
+  bktXem(p,s,per,kq.bang,async(btn,dong)=>{
+    const now=new Date().toISOString(),row=kq.bang.map(b=>({id:bktId(p,s,per,b),period:per,plant_code:p,sloc_code:s,doan:b.doan,ngay:b.ngay,ten_file:file.name,kich_thuoc:file.size,du_lieu:_b64(buf),dong:b.dong,nop_by:session.name,nop_uid:session.uid||null,nop_at:now}));
+    btn.disabled=true;let r;try{r=await sb.from('bang_ke_tiec').upsert(row,{onConflict:'id'}).select('id');}catch(e){r={error:e};}finally{btn.disabled=false;}
+    if(r.error||(r.data||[]).length!==row.length){errBox('Chưa lưu được bảng kê',[laLoiMang(r.error)?L('Mạng không ổn định, bảng kê chưa lên hệ thống. Bấm xác nhận lại khi có mạng.'):L('Hệ thống chưa nhận. Thử lại sau ít phút.')],String((r.error&&r.error.message)||''));return;}
+    dong();log('Nộp bảng kê hàng tiệc',whName(p,s)+' · kỳ '+periodVN(per)+' · '+kq.bang.map(b=>b.doan+' '+b.ngay).join(', '));toast(L('Đã lưu bảng kê hàng tiệc'));await bktTai(p,s,per);ve();});
+}
+function bktThe(host,p,s,per){
+  if(!sb||!session)return;
+  const c=el('div','card bkt-card');c.style.marginTop='14px';c.hidden=true;host.appendChild(c);
+  const ve=()=>{const o=_bkt[bktKhoa(p,s,per)]||{},ds=o.ds||[],ghi=bktGhiDuoc(p,s,per);c.innerHTML='';c.hidden=!!o.tat||(!ghi&&!ds.length&&!o.loi);if(c.hidden)return;
+    const b=el('div','card-b');c.appendChild(b);const h=el('div','section-eyebrow');h.textContent=L('Bảng kê hàng tiệc kỳ')+' '+periodVN(per)+(ds.length?' · '+ds.length+' '+L('đoàn'):' '+L('(nếu có)'));b.appendChild(h);
+    const t=el('div','f0d-t');t.textContent=o.loi?L('Chưa tải được bảng kê đã nộp. Kiểm tra mạng rồi mở lại màn này.'):ghi?L('Kỳ này có xuất hàng cho đoàn, tiệc thì chọn file bảng kê chi phí của từng đoàn. Không có thì bỏ qua.'):'';if(t.textContent)b.appendChild(t);
+    ds.forEach(x=>{const r=el('div','f0d-r'),g=el('div'),a=el('b'),n=el('div','cell-sub'),bt=el('div');a.textContent=x.doan;n.textContent=clHanVN(x.ngay)+' · '+(x.dong||[]).filter(y=>y.tinh).length+' '+L('mặt hàng')+' · '+(x.nop_by||'')+' · '+fmt(x.nop_at);g.append(a,n);
+      bt.style.cssText='display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end';const nut=(ten,f)=>{const y=el('button','btn btn-ghost btn-sm');y.type='button';y.textContent=L(ten);y.onclick=()=>f(y);bt.appendChild(y);};
+      nut('Xem',()=>bktXem(p,s,per,[x]));
+      if(clLaKT({plant:p,sloc:s}))nut('Tải file',async y=>{y.disabled=true;let q;try{q=await sb.from('bang_ke_tiec').select('du_lieu').eq('id',x.id).maybeSingle();}catch(e){q={error:e};}y.disabled=false;
+        if(q.error||!q.data||!q.data.du_lieu){errBox('Chưa tải được',[L('Chưa lấy được file từ hệ thống. Thử lại sau ít phút.')],String((q.error&&q.error.message)||''));return;}_taiB64(q.data.du_lieu,x.ten_file||'bang-ke.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');});
+      if(ghi)nut('Xóa',async y=>{if(!confirm(L('Xóa bảng kê')+' "'+x.doan+'" '+clHanVN(x.ngay)+'?'))return;y.disabled=true;let q;try{q=await sb.from('bang_ke_tiec').delete().match({id:x.id}).select('id');}catch(e){q={error:e};}y.disabled=false;
+        if(q.error||!(q.data||[]).length){errBox('Chưa xóa được bảng kê',[L('Hệ thống chưa nhận. Thử lại sau ít phút.')],String((q.error&&q.error.message)||''));return;}
+        log('Xóa bảng kê hàng tiệc',whName(p,s)+' · kỳ '+periodVN(per)+' · '+x.doan+' '+x.ngay);await bktTai(p,s,per);ve();});
+      r.append(g,bt);b.appendChild(r);});
+    if(ghi&&!o.loi){const fin=el('input');fin.type='file';fin.accept='.xlsx,.xlsm,.xls';fin.hidden=true;fin.className='bkt-file';const bt=el('button','btn btn-ghost btn-sm');bt.type='button';bt.style.marginTop='10px';bt.textContent='📎 '+L(ds.length?'Thêm bảng kê đoàn khác':'Chọn file bảng kê');
+      bt.onclick=()=>fin.click();fin.onchange=()=>{const fl=fin.files&&fin.files[0];bktNap(p,s,per,fl,ve).finally(()=>{fin.value='';});};b.append(fin,bt);}};
+  const o=_bkt[bktKhoa(p,s,per)];if(o&&(o.ds||o.tat))ve();
+  bktTai(p,s,per).then(()=>{if(c.isConnected)ve();});
+}
+
 /* Đồng bộ nhẹ (rà soát 09/12/2026): bảng chênh lệch / file 0đ không nằm trong vòng tải tăng dần chung,
    nên kế toán trả lại bảng hay miễn file thì máy bộ phận phải tải lại app mới thấy. Mỗi lượt 2 phút hỏi
    các dòng đổi SAU mốc — thường 0 dòng, gần như không tốn dung lượng. */
@@ -14352,6 +14463,7 @@ function clMan(v,id){
   const tt=CL_TT[k.tt]||[k.tt,'amber'];
   const bd=el('span','xll-b '+(clQuaHan(k)?'red':tt[1]));bd.style.cssText='display:inline-block;margin-top:8px';
   bd.textContent=clQuaHan(k)?L('Quá hạn giải trình'):L(tt[0]);hb.appendChild(bd);
+  bktThe(v,k.plant,k.sloc,k.period);
   const host=el('div');v.appendChild(host);
   const c0=_clCache[id];
   if(c0&&!_clMoP[id]&&Date.now()-c0.t<60000){clVe(host,k,c0);try{dichMan(host);dichMan(hb);}catch(e){}return;}
@@ -16762,6 +16874,7 @@ function renderKiemke(v){
   per.innerHTML=`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span><b>Kỳ kiểm kê: tháng ${periodVN(p)}</b>${p===curPeriod()?'':' <b style="color:var(--accent-600)">(kỳ đã chọn — không phải tháng hiện tại)</b>'} · ${kyKhoangVN(p)} · Ngày kiểm kê ghi trên phiếu: <b>${ld.str}</b> (ngày chốt kỳ). Hãy cập nhật số liệu trước hạn để kế toán duyệt. Sau khi kế toán duyệt, tháng này sẽ bị khóa.</span>`;
   v.appendChild(per);
   f0dTheKK(v,kkSel.plant,kkSel.sloc,kkPeriod);
+  bktThe(v,kkSel.plant,kkSel.sloc,kkPeriod);
   // BƯỚC 2 — chọn hình thức kiểm đếm (Up Excel / Kiểm đếm trực tiếp)
   const mCard=el('div','card');mCard.style.marginTop='14px';const mb=el('div','card-b');
   mb.innerHTML=`<div class="section-eyebrow"><span class="step">2</span>Chọn hình thức kiểm đếm</div>
