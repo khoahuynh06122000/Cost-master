@@ -910,6 +910,22 @@ async function kiemHanKiemKe() {
   ghi('Lỗi đã biết', sai.length ? 'do' : 'ok', 'Nhắc hạn gửi kiểm kê' + (sai.length ? ' sai' : ''), sai.join(' · '));
 }
 
+/* Bấm tin ở chuông phải vào thẳng việc (31/12/2026): kế toán / admin dùng màn '…Dash', chạy thật gotoNotif của app. */
+function kiemMoTuChuong() {
+  const src = HTML.replace(/\r\n/g, '\n'), i = src.indexOf('\nfunction gotoNotif('), sai = [];
+  if (i < 0) return ghi('Lỗi đã biết', 'do', 'Mở việc từ chuông: không thấy gotoNotif');
+  const ma = src.slice(i + 1, src.indexOf('\n}', i + 1) + 2);
+  const mo = (viewer, kind) => { const X = vm.createContext({ session: { role: viewer ? 'admin' : 'nhan_vien' }, ROLES: { admin: { tabs: ['opening', 'dieuchuyen'] }, nhan_vien: { tabs: ['opening', 'dieuchuyen'] } },
+    isViewer: () => viewer, hubOpen: {}, activeTab: '', renderNav() {}, renderView() {}, xllVaoKho() {} });
+    vm.runInContext(ma + ';gotoNotif({kind:"' + kind + '",message:"Chờ tôi duyệt"})', X); return X.hubOpen; };
+  try {
+    if (mo(true, 'lechcl').openingDash !== 'xll') sai.push('kế toán bấm tin lệch sau chốt tồn không vào danh sách');
+    if (mo(true, 'transfer').dieuchuyenDash !== 'duyet') sai.push('kế toán bấm tin phiếu chờ duyệt không vào màn duyệt');
+    if (mo(false, 'lechcl').opening !== 'xem') sai.push('bộ phận bấm tin lệch không vào màn xem tồn đầu kỳ');
+  } catch (e) { sai.push('không chạy được: ' + e.message); }
+  if (sai.length) ghi('Lỗi đã biết', 'do', 'Mở việc từ chuông: ' + sai.join('; '));
+}
+
 /* Khoa 24/12/2026: lệch sau chốt tồn quá hạn thì CHƯA khoá, vẫn nhắc nguyên câu. Chạy thật lib/nhac-lech.js với máy chủ giả. */
 async function kiemLechQuaHan() {
   const that = globalThis.fetch, cu = process.env.SUPABASE_SERVICE_ROLE_KEY, sai = [];
@@ -1118,7 +1134,7 @@ function kiemTroLy() {
 // ------------------------------------------------------------------ chạy
 const NHAN = { ok: '✅', vang: '🟡', do: '🔴' };
 // Mỗi hạng mục chạy riêng: một hạng mục hỏng không được làm mất kết quả các hạng mục khác.
-const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemGiaThanh], ['Lỗi đã biết', kiemPhieuGiay], ['Lỗi đã biết', kiemDuyetLoat], ['Lỗi đã biết', kiemGiaiTrinhChung], ['Lỗi đã biết', kiemNhacGom], ['Lỗi đã biết', kiemDuViec], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Số liệu', kiemPhanTreo], ['Lỗi đã biết', kiemKyMacDinh], ['Lỗi đã biết', kiemPhieuNhamFile], ['Lỗi đã biết', kiemKhoaDC], ['Lỗi đã biết', kiemPhamViDL], ['Lỗi đã biết', kiemHanKiemKe], ['Lỗi đã biết', kiemMotDuong], ['Lỗi đã biết', kiemNhapTre], ['Lỗi đã biết', kiemChotBia], ['Lỗi đã biết', kiemChotThang], ['Lỗi đã biết', kiemLechQuaHan], ['Lỗi đã biết', kiemDaXuLy], ['Số liệu', kiemViSaoLech], ['Trợ lý', kiemTroLy], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
+const VIEC = [['Cú pháp', kiemCuPhap], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemGiaThanh], ['Lỗi đã biết', kiemPhieuGiay], ['Lỗi đã biết', kiemDuyetLoat], ['Lỗi đã biết', kiemGiaiTrinhChung], ['Lỗi đã biết', kiemNhacGom], ['Lỗi đã biết', kiemDuViec], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Số liệu', kiemPhanTreo], ['Lỗi đã biết', kiemKyMacDinh], ['Lỗi đã biết', kiemPhieuNhamFile], ['Lỗi đã biết', kiemKhoaDC], ['Lỗi đã biết', kiemPhamViDL], ['Lỗi đã biết', kiemHanKiemKe], ['Lỗi đã biết', kiemMotDuong], ['Lỗi đã biết', kiemNhapTre], ['Lỗi đã biết', kiemChotBia], ['Lỗi đã biết', kiemChotThang], ['Lỗi đã biết', kiemMoTuChuong], ['Lỗi đã biết', kiemLechQuaHan], ['Lỗi đã biết', kiemDaXuLy], ['Số liệu', kiemViSaoLech], ['Trợ lý', kiemTroLy], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
   .concat(OFFLINE ? [] : [['Máy chủ', kiemMayChu], ['CSDL', kiemCsdl], ['Số liệu', kiemSoLieu]]);
 for (const [ten, f] of VIEC) {
   try { await f(); }
