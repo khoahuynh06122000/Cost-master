@@ -863,8 +863,8 @@ function kiemChotBia() {
     // tồn 1000, bán 100, 0đ 700 → sổ còn 200; kiểm kê = 200 + chênh lệch
     const d = (cl, them) => ({ code: '1', ten: '\ufeffBia Wings Dark Lager', dvt: 'LIT', td: 1000, nhap: 0, dc: 0, h0: 700, xb: 100, kk: 200 + cl, cl, nhan: 'Chấp nhận', ...them });
     const c = (kho, x) => { const [plant, sloc] = kho.split('|'), r = X.t({ plant, sloc }, [x])[0]; return [r.xb, r.h0, r.cl].join('/'); };
-    const B = '1035|2007', N = '2329|1000', H = '1048|2025';
-    for (const [t, ra, mong] of [['Beer Plaza dư', c(B, d(30)), '100/670/0'], ['Beer Plaza thiếu', c(B, d(-30)), '100/730/0'], ['1901 dư', c(N, d(30)), '100/670/0'], ['Lễ Hội Bia dư', c(H, d(30)), '100/670/0'],
+    const B = '1035|2007', N = '2329|1000', H = '1048|2025', P = '1040|2017';
+    for (const [t, ra, mong] of [['Beer Plaza dư', c(B, d(30)), '100/670/0'], ['Beer Plaza thiếu', c(B, d(-30)), '100/730/0'], ['1901 dư', c(N, d(30)), '100/670/0'], ['Lễ Hội Bia dư', c(H, d(30)), '100/670/0'], ['La Pensee dư (rót ít)', c(P, d(30)), '100/670/0'], ['La Pensee thiếu cộng xuất bán', c(P, d(-30)), '130/700/0'],
       ['1901 thiếu (xả vòi) cộng xuất bán', c(N, d(-30)), '130/700/0'], ['kho khác', c('1|2', d(30)), '70/700/0'], ['Beer Plaza bia lon', c(B, d(30, { dvt: 'LON' })), '70/700/0'], ['Beer Plaza dư hơn cả 0đ thì giữ', c(B, d(30, { h0: 20, td: 320 })), '100/20/30'],
       ['chưa chấp nhận thì giữ nguyên', c(B, d(-30, { nhan: 'KT xử lý' })), '100/700/-30'], ['hàng tiệc vẫn tách riêng', c(B, d(-30, { pl: 'tiec' })), '100/700/0'],
       ['điều chuyển một phần', c(B, d(-30, { pl: 'dieu_chuyen', dcZ55: [{ code: '1', tu: B, den: '3|4', sl: 10 }] })), '100/720/0']]) if (ra !== mong) sai.push(t + ' (ra ' + ra + ', đúng ' + mong + ')');
@@ -908,9 +908,9 @@ function kiemChotBia() {
     }
     const C4 = chot(B, d(30)), a4 = X.ap(C4, sap(C4.dong[0], 50), true)[0];
     if (f3(a4) !== '720/100/0') sai.push('Beer Plaza (có kho trong bản chốt) SAP thêm 50 phải vào 0đ 720/100/0 (ra ' + f3(a4) + ')');
-    // Ca 5 — quét lưới D = −300..300 cho 3 kho bia + 1 kho thường, đổi tiệc / điều chuyển / cột khác, kiểm 5 bất biến mọi ca
+    // Ca 5 — quét lưới D = −300..300 cho 4 kho bia + 1 kho thường, đổi tiệc / điều chuyển / cột khác, kiểm 5 bất biến mọi ca
     const loi5 = [], bat = (m) => { if (loi5.length < 6) loi5.push(m); }; let soCa = 0;
-    for (const kho of [B, N, H, '1|2']) for (let D = -300; D <= 300; D++) {
+    for (const kho of [B, N, H, P, '1|2']) for (let D = -300; D <= 300; D++) {
       const pl = ['', 'tiec', 'dieu_chuyen'][((D % 3) + 3) % 3], kh = D & 1 ? 15 : 0, nt = ((D * 7) % 61);
       const C = chot(kho, bia(200, 150, D, { kk: 650 + kh + D, pl, dcZ55: pl === 'dieu_chuyen' ? [{ code: '1', tu: kho, den: '9|9', sl: 10 }] : [] })), r = C.dong[0];
       const sp = sap(r, nt), a = X.ap(C, sp, true)[0], aa = X.ap({ ...C, dong: [a] }, sp, true)[0], ve = X.ap({ ...C, dong: [a] }, sap(r, 0), true)[0], ss = X.ss(C, sp, true), id = kho + ' D=' + D + ' SAP+' + nt;
@@ -918,13 +918,13 @@ function kiemChotBia() {
       for (const [g, x] of [['chốt', r], ['áp', a]]) {
         if (!pt(x)) bat(id + ': phương trình kế toán sai sau ' + g);
         if (x.h0 < 0 || x.xb < 0) bat(id + ': âm sau ' + g + ' (' + f3(x) + ')');
-        if ((kho === N || kho === H) && x.h0 > 200 + 5e-4) bat(id + ': 0đ vượt số gốc sau ' + g + ' (' + x.h0 + ')');
+        if ((kho === N || kho === H || kho === P) && x.h0 > 200 + 5e-4) bat(id + ': 0đ vượt số gốc sau ' + g + ' (' + x.h0 + ')');
       }
       if (JSON.stringify(aa) !== JSON.stringify(a)) bat(id + ': áp 2 lần ra khác (' + f3(a) + ' → ' + f3(aa) + ')');
       if (f4(ve) !== f4(r)) bat(id + ': SAP về số cũ không về lúc chốt (' + f4(r) + ' → ' + f4(ve) + ')');
       if (ss.length !== (nt ? 1 : 0) || (nt && f3(ss[0].sau) !== f3(a))) bat(id + ': xem trước khác áp thật (' + (ss[0] ? f3(ss[0].sau) : 'không có') + ' / ' + f3(a) + ')');
     }
-    if (soCa !== 2404) bat('quét lưới thiếu ca (' + soCa + '/2404)');
+    if (soCa !== 3005) bat('quét lưới thiếu ca (' + soCa + '/3005)');
     if (loi5.length) sai.push('quét lưới: ' + loi5.join(' | '));
   } catch (e) { sai.push('không chạy được: ' + e.message); }
   if (sai.length) ghi('Lỗi đã biết', 'do', 'TÁI PHÁT: chốt số bia tươi sai cột: ' + sai.join('; '));

@@ -4247,7 +4247,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='3112-07';
+const APP_VER='0101-01';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -15829,15 +15829,15 @@ async function z55Dung(ky,dong,btn){
    Chốt số: từ kết luận thẩm định tính số final từng mã (bảng cl_chot, mỗi kho một dòng):
    · Chấp nhận + Điều chuyển đi → cột ĐC cộng phần Z55, phần lệch còn lại (nếu có) dồn vào xuất bán
    · Chấp nhận + Hàng tiệc / chi phí chưa treo → tách cột "Tiệc / chi phí" (xuất riêng ở Z57)
-   · Chấp nhận + bia tươi của 3 kho CS_0D → chỉnh cột hàng 0đ, xuất bán giữ nguyên (Khoa 23/12/2026)
+   · Chấp nhận + bia tươi của các kho trong CS_0D → chỉnh cột hàng 0đ, xuất bán giữ nguyên (Khoa 23/12/2026; thêm La Pensee 01/01/2027)
    · Chấp nhận + Sai số kiểm kê (châm chước) → kiểm kê theo số đã chỉnh, xuất bán giữ nguyên (Khoa 31/12/2026)
    · Chấp nhận khác → xuất bán = xuất bán − chênh lệch (chênh lệch về 0); xuất bán âm thì giữ chênh lệch
    · Nhãn khác → giữ chênh lệch (sau post SAP đi vào bảng xử lý lệch)
    MB5B: agent trên PC chạy lại MB5B kỳ, app so tồn đầu + tồn trước xuất bán của SAP với bản chốt, liệt kê mã lệch. */
 let _cs={ky:null,ds:null,loi:'',z55:null,mb:null,mbLoi:'',mo:{},chay:false};
 const _rd=x=>Math.round((Number(x)||0)*1000)/1000;
-/* 1 = dư lẫn thiếu đều vào 0đ (Beer Plaza: bán thường + lên cáp cố định, phần về bếp chỉnh theo giải trình); 0 = chỉ phần dư (1901, Lễ Hội Bia như kỳ 11: xả vòi vẫn cộng xuất bán) */
-const CS_0D={'1035|2007':1,'2329|1000':0,'1048|2025':0};
+/* 1 = dư lẫn thiếu đều vào 0đ (Beer Plaza: bán thường + lên cáp cố định, phần về bếp chỉnh theo giải trình); 0 = chỉ phần dư (1901, Lễ Hội Bia, La Pensee như kỳ 11: rót ít thì trừ bia 0đ, xả vòi vẫn cộng xuất bán) */
+const CS_0D={'1035|2007':1,'2329|1000':0,'1048|2025':0,'1040|2017':0};
 /* Dòng còn phần chưa xử: loại có đuôi "treo" */
 function csLoaiChu(l){const a=String(l||'').split('+');if(a[a.length-1]!=='treo')return CS_LOAI[l]||[l,'amber'];
   const g=a.slice(0,-1).join('+');return g?[L((CS_LOAI[g]||[g])[0])+' · '+L('phần lệch cũ để treo'),(CS_LOAI[g]||['','amber'])[1]==='red'?'red':'amber']:['Chỉ là lệch cũ, để treo','amber'];}
@@ -15849,7 +15849,7 @@ const CS_LOAI={kk:['Chỉnh số kiểm kê','ok'],'kk+xb':['Chỉnh kiểm kê 
 /* Hàm thuần chia phần lệch của một dòng CHẤP NHẬN, luôn tính từ số GỐC lúc chốt (h00 / xb0) nên áp số SAP bao nhiêu lần cũng ra một kết quả (PHIEU-20261223-13B).
    S = td+nhap+dc−tiec+kh−kk (= h0+xb khi hết lệch), D = S−h00−xb0: D > 0 thiếu, D < 0 dư. Trả {h0,xb,cl}.
    · l0 = 1 (Beer Plaza): dư lẫn thiếu đều vào 0đ; 0đ âm thì giữ nguyên, cl = −D.
-   · l0 = 0 (1901, Lễ Hội Bia): thiếu → xuất bán (0đ không vượt h00); dư → 0đ giảm tối đa về 0, phần dư còn lại trừ xuất bán; xuất bán âm thì giữ nguyên h00 / xb0, cl = −D nguyên khối.
+   · l0 = 0 (1901, Lễ Hội Bia, La Pensee): thiếu → xuất bán (0đ không vượt h00); dư → 0đ giảm tối đa về 0, phần dư còn lại trừ xuất bán; xuất bán âm thì giữ nguyên h00 / xb0, cl = −D nguyên khối.
    · còn lại: cả phần lệch vào xuất bán; xuất bán âm thì giữ nguyên, cl = −D. */
 function csPhan(S,h00,xb0,l0){
   const D=_rd(S-h00-xb0),giu={h0:h00,xb:xb0,cl:_rd(-D)};
@@ -15905,7 +15905,7 @@ function csTinh(k,ds){
       else{const c0=Math.abs(p.h0-r.h0)>5e-4,cx=Math.abs(p.xb-r.xb)>5e-4;r.ok=true;
         if(l0!=null){r.h00=r.h0;if(c0||l0===1)r.v0=true;}
         r.h0=p.h0;r.xb=p.xb;r.cl=0;them(c0&&cx?'h0+xb':c0?'h0':'xb');}}
-    else{r.ok=true;if(l0!=null){r.h00=r.h0;if(l0===1)r.v0=true;}}   // bia 3 kho: giữ h00 để SAP đổi về sau tính đúng luật 0đ; Beer Plaza bán thường giữ nguyên
+    else{r.ok=true;if(l0!=null){r.h00=r.h0;if(l0===1)r.v0=true;}}   // bia các kho CS_0D: giữ h00 để SAP đổi về sau tính đúng luật 0đ; Beer Plaza bán thường giữ nguyên
     if(r.tr){r.cl=_rd(r.cl+r.tr);them('treo');}
     r.loai=loai||'khop';out.push(r);});
   return out;
