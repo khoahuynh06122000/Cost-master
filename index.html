@@ -16837,6 +16837,7 @@ async function clXoaCT(k,c,o,sau){
 }
 async function clXemCT(c){
   let r;try{r=await sb.from('cl_chung_tu').select('du_lieu,ten,loai').eq('id',c.id).maybeSingle();}catch(e){r={error:e};}
+  if(!r.error&&r.data&&!r.data.du_lieu){errBox('Ảnh đã chuyển về máy kế toán',[L('Kỳ này đã chốt sổ nên ảnh chứng từ được chuyển về máy kế toán lưu. Cần xem lại thì liên hệ kế toán.')]);return;}   // luu_anh.py dọn sau chốt tồn (Khoa 01/01/2027)
   if(r.error||!r.data||!r.data.du_lieu){errBox('Chưa mở được',[L('Chưa lấy được chứng từ từ hệ thống. Thử lại sau ít phút.')],String((r.error&&r.error.message)||''));return;}
   const moTab=/^image\/|pdf/.test(r.data.loai||'');
   _taiB64(r.data.du_lieu,r.data.ten||c.ten,r.data.loai,moTab);
