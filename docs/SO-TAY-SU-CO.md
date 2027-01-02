@@ -3,7 +3,7 @@
 > File này do bot **tự xuất** từ bảng `so_tay` + `su_co` sau mỗi lượt kiểm (8h, 17h). **Đừng sửa tay** — sửa trong app:
 > *Sự cố hệ thống → Sổ tay & bài học* (chỉ admin). Bài học có **dấu hiệu nhận diện** thì bot tự báo ♻️ TÁI PHÁT khi lỗi quay lại.
 
-Cập nhật: 08:09 01/01/2027 · 10 hướng dẫn · 133 bài học · 10 sự cố 30 ngày
+Cập nhật: 08:02 02/01/2027 · 10 hướng dẫn · 133 bài học · 11 sự cố 30 ngày
 
 ## Mục lục
 - [Hướng dẫn xử lý](#hướng-dẫn-xử-lý)
@@ -1357,13 +1357,14 @@ Cập nhật: 08:09 01/01/2027 · 10 hướng dẫn · 133 bài học · 10 sự
 
 | Mã | Mức | Sự cố | Mở lúc | Đóng | Trạng thái |
 |---|---|---|---|---|---|
-| SC-3112-03 | 🟠 NẶNG | Tái phát: Quét ảnh vẫn báo đọc ảnh quá lâu dù chỉ gửi 1 ảnh | 09:30 31/12/2026 |  | **Đang mở** |
-| SC-3112-02 | 🟠 NẶNG | Tái phát: Quét ảnh vẫn có lúc trả 504 trống không lời giải thích | 09:30 31/12/2026 |  | **Đang mở** |
-| SC-3112-01 | 🟠 NẶNG | Tái phát: Quét ảnh lỗi 504 vì quá giờ | 09:30 31/12/2026 |  | **Đang mở** |
-| SC-3112-04 | 🟠 NẶNG | Tái phát: Quét ảnh phiếu kho tổng báo đọc ảnh quá lâu liên tục | 09:30 31/12/2026 |  | **Đang mở** |
+| SC-0101-01 | 🟠 NẶNG | Nhiều người cùng gặp một lỗi (chi tiết trong app) | 09:30 01/01/2027 |  | **Đang mở** |
+| SC-3112-04 | 🟠 NẶNG | Tái phát: Quét ảnh phiếu kho tổng báo đọc ảnh quá lâu liên tục | 09:30 31/12/2026 | 09:30 01/01/2027 | Đã ổn lại |
+| SC-3112-01 | 🟠 NẶNG | Tái phát: Quét ảnh lỗi 504 vì quá giờ | 09:30 31/12/2026 | 09:30 01/01/2027 | Đã ổn lại |
+| SC-3112-02 | 🟠 NẶNG | Tái phát: Quét ảnh vẫn có lúc trả 504 trống không lời giải thích | 09:30 31/12/2026 | 09:30 01/01/2027 | Đã ổn lại |
+| SC-3112-03 | 🟠 NẶNG | Tái phát: Quét ảnh vẫn báo đọc ảnh quá lâu dù chỉ gửi 1 ảnh | 09:30 31/12/2026 | 09:30 01/01/2027 | Đã ổn lại |
 | SC-2912-01 | 🟠 NẶNG | Tái phát: Lỗi bị nuốt im lặng hoặc chỉ báo bằng toast / Console — người dùng không biết thao tác chưa xong | 09:30 29/12/2026 | 09:30 30/12/2026 | Đã ổn lại |
 | SC-2612-01 | 🟠 NẶNG | Tái phát: Người đang làm việc bị đẩy ra màn chờ duyệt, báo "Chưa ghi được hồ sơ chờ duyệt" | 09:30 26/12/2026 | 09:30 27/12/2026 | Đã ổn lại |
-| SC-1912-02 | 🟠 NẶNG | Tái phát: Ký biên bản / phiếu báo "đã ký" trong khi thực tế chưa ký hết | 09:30 19/12/2026 | 09:30 23/12/2026 | Đã ổn lại |
 | SC-1912-01 | 🟠 NẶNG | Agent nhập kho SAP chưa đẩy số ngày 18/12/2026 | 09:30 19/12/2026 | 09:30 21/12/2026 | Đã ổn lại |
+| SC-1912-02 | 🟠 NẶNG | Tái phát: Ký biên bản / phiếu báo "đã ký" trong khi thực tế chưa ký hết | 09:30 19/12/2026 | 09:30 23/12/2026 | Đã ổn lại |
 | SC-1812-01 | 🟠 NẶNG | Hàm máy chủ /api/ocr lỗi liên tục | 09:30 18/12/2026 | 09:30 19/12/2026 | Đã ổn lại |
 | SC-1612-01 | 🟠 NẶNG | Bot tự huỷ phiếu điều chuyển quá hạn (máy anh 8h30) không chạy | 09:30 16/12/2026 | 09:30 18/12/2026 | Đã ổn lại |
