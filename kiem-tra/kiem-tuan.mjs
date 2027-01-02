@@ -461,6 +461,8 @@ function kiemDuChiPhi() {
     const b = F.csTinh(k, [d('Dĩa gỗ 16cm', 'CAI', 12650, 0, 16162, { code: '10082699' })])[0]; P('dư không có số bán', g(b.xb, 0) && g(b.cl, 3512) && b.loai === 'du' && F.csDem([b]).giu === 1);
     const c = F.csTinh(k, [d('Đường cát trắng', 'KG', 30, 58.885, 15)])[0]; P('dư ít hơn số bán thì giảm xuất bán cho khớp', g(c.xb, 15) && g(c.cl, 0) && c.loai === 'xb');
     const m = F.csTinh(k, [d('Nước ngọt 320ml Coca', 'LON', 10, 5, 20)])[0], m7 = so7(m, 20); P('hàng 1:1 dư bị coi là hàng chi phí', g(m.xb, 5) && g(m.cl, 15) && m.loai === 'am' && !m7.du && m7.chon === '');
+    const l = F.csTinh(k, [d('Ly nhựa đáy bầu in logo 4 màu 500ml', 'CAI', 10853, 26, 10446, { h0: 683, cl: 302 })])[0]; P('ly 1:1 dư hơn số bán thì trừ tiếp hàng 0đ', g(l.xb, 0) && g(l.h0, 407) && g(l.cl, 0) && l.ok && l.loai === 'xb+h0');
+    { const z = JSON.parse(JSON.stringify(l)); z.td = 10900; F.csTinhDong(z, '1|2'); P('áp số SAP lần nữa vẫn tính từ số gốc', g(z.h0, 454) && g(z.xb, 0) && g(z.cl, 0)); z.td = 10853; F.csTinhDong(z, '1|2'); P('SAP về số cũ thì ra lại đúng số', g(z.h0, 407)); z.td = 11200; F.csTinhDong(z, '1|2'); P('hết dư thì 0đ về số gốc', g(z.h0, 683) && g(z.xb, 71)); }
     const t = F.csTinh(k, [d('Muỗng gỗ dùng một lần', 'CAI', 100, 50, 10)])[0]; P('hàng chi phí thiếu vẫn vào xuất bán', g(t.xb, 90) && g(t.cl, 0) && t.loai === 'xb');
     const h = JSON.parse(JSON.stringify(a)); h.nhap = 3200; F.csTinhDong(h, '1|2'); P('SAP ghi thêm phiếu thì tính lại từ số gốc', g(h.xb, 200) && g(h.cl, 0) && h.loai === 'xb'); h.nhap = 0; F.csTinhDong(h, '1|2'); P('áp số SAP hai lần ra khác nhau', g(h.xb, 0) && g(h.cl, 3000) && h.loai === 'du');
     const q = F.csTinh(k, [d('Dĩa gỗ 16cm', 'CAI', 100, 0, 150, { nhan: 'Trả BP – giải trình lại' })])[0]; P('dòng chưa nhận thì giữ nguyên', q.loai === 'giu' && g(q.cl, 50));
@@ -475,7 +477,8 @@ function kiemChotLoat() {
   const lay = a => { const i = src.indexOf('\n' + a); if (i < 0) throw new Error('không thấy ' + a); return src.slice(i + 1).match(/^[\s\S]*?\n(?=(?:async )?(?:function|const|let|var|\/\*))/)[0]; };
   try {
     const X = vm.createContext({});
-    vm.runInContext(['function _kdau(', 'function xKd(', 'const CL_NHAN_BS=', 'function clCanGT(', 'function clGiaThanh(', 'function clChiTreo(', 'function clChuaKL(', 'function clTuDong(', 'function clTomKL('].map(lay).join('\n') + ';globalThis.F=clTomKL;', X);
+    vm.runInContext(['function _kdau(', 'function xKd(', 'const CL_NHAN_BS=', 'function clCanGT(', 'function clGiaThanh(', 'function clChiTreo(', 'function clChuaKL(', 'function clTuDong(', 'function clTomKL(', 'function clSSCua('].map(lay).join('\n') + ';var _clCache={},_clSS={ky:"k",t:1,m:{a:{n:1,chua:1}}};globalThis.F=clTomKL;globalThis.G=clSSCua;globalThis.S=m=>{_clSS.m=m;};', X);
+    { const g = X.G({ id: 'b', period: 'k' }); if (!g || g.n !== 0 || g.chua !== 0) sai.push('kho khớp hết (không còn dòng lệch) không tick chốt được'); if (X.G({ id: 'a', period: 'k' }).chua !== 1) sai.push('kho còn dòng mà coi là khớp hết'); X.S(null); if (X.G({ id: 'b', period: 'k' })) sai.push('chưa đọc được máy chủ mà coi kho là khớp hết'); }
     const d = (nhan, cl, o) => Object.assign({ ten: 'Coca', nhan, cl, td: 1, gtT: 0, chotT: 0 }, o || {}), F = X.F;
     if (F([d('', -3)]).chua !== 1) sai.push('dòng còn lệch chưa kết luận mà coi là xong');
     if (F([d('Chấp nhận', -3, { gt: 'x', gtT: 2, chotT: 1 })]).chua !== 1) sai.push('kho vừa viết lại giải trình mà coi là xong');
