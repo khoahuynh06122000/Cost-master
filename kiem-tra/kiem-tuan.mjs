@@ -412,7 +412,7 @@ async function kiemChinhKiemKe() {
   const lay = a => { const i = src.indexOf('\n' + a); if (i < 0) throw new Error('không thấy ' + a); return src.slice(i + 1).match(/^[\s\S]*?\n(?=(?:async )?(?:function|const|let|var|\/\*))/)[0]; };
   try {
     const X = vm.createContext({});
-    vm.runInContext(['function _kdau(', 'function xKd(', 'function xBiaTuoi(', 'const _rd=', 'const CS_0D=', 'function csPhan(', 'function csL0(', 'function csXuCu(', 'function csTinhDong(', 'function csTinh(', 'const PL_KK=', 'function kkKyCu(', 'function kkChinhGT(', 'function kkCoGT(', 'function kkGhiChinh(', 'function kkTinhChinh(', 'function kkTVDong(', 'function clKKSai('].map(lay).join('\n')
+    vm.runInContext(['function _kdau(', 'function xKd(', 'function xBiaTuoi(', 'const _rd=', 'const CS_0D=', 'const _X_11=', 'const _X_CP=', 'function xMot(', 'function csCP(', 'function csPhan(', 'function csL0(', 'function csXuCu(', 'function csTinhDong(', 'function csTinh(', 'const PL_KK=', 'function kkKyCu(', 'function kkChinhGT(', 'function kkCoGT(', 'function kkGhiChinh(', 'function kkTinhChinh(', 'function kkTVDong(', 'function clKKSai('].map(lay).join('\n')
       + ';function fmtSL(x){return String(x)};globalThis.F={csTinh,kkChinhGT,kkGhiChinh,kkTinhChinh,clKKSai,kkKyCu};', X);
     const F = X.F, k = { plant: '1', sloc: '2' }, m = (code, cl, o) => Object.assign({ code, ten: 'M' + code, dvt: 'GOI', nhom: '', laNhom: false, td: 750, nhap: 4800, dc: 0, h0: 0, xb: 4050, kk: 1500 + cl, cl, clT: cl, treo: 0, nhan: 'Chấp nhận', pl: 'kiem_ke' }, o || {});
     const a = m('9', 2400, { dcZ55: [{ code: '9', cu: 3900, moi: 1500, sl: -2400 }] }), r = F.csTinh(k, [a])[0];
@@ -445,13 +445,37 @@ async function kiemChinhKiemKe() {
   if (sai.length) ghi('Số liệu', 'do', 'Chỉnh số kiểm kê theo giải trình sai', sai.join(' · ')); else ghi('Số liệu', 'ok', 'chỉnh số kiểm kê theo giải trình');
 }
 
+/* Hàng chi phí dư (Khoa 02/01/2027): không xuất bán, không nhập hàng thừa, không đòi đền; theo dõi và báo số dư lúc chốt tồn. Hàng 1:1 dư vẫn để nhập hàng thừa */
+function kiemDuChiPhi() {
+  const src = HTML.replace(/\r\n/g, '\n'), sai = [], P = (t, ok) => { if (!ok) sai.push(t); }, g = (a, b) => Math.abs((a || 0) - b) < 1e-6;
+  const lay = a => { const i = src.indexOf('\n' + a); if (i < 0) throw new Error('không thấy ' + a); return src.slice(i + 1).match(/^[\s\S]*?\n(?=(?:async )?(?:function|const|let|var|\/\*))/)[0]; };
+  try {
+    const X = vm.createContext({});
+    vm.runInContext(['function _kdau(', 'function xKd(', 'function xBiaTuoi(', 'const _rd=', 'const CS_0D=', 'const _X_11=', 'const _X_CP=', 'function xMot(', 'function csCP(', 'function csPhan(', 'function csL0(', 'function csXuCu(', 'function csTinhDong(', 'function csTinh(', 'function csDem(', 'function ctTinh('].map(lay).join('\n')
+      + ';const fmtSL=x=>String(x),ctNgoai=()=>false;globalThis.F={csTinh,csTinhDong,csDem,ctTinh};', X);
+    const F = X.F, k = { plant: '1', sloc: '2' }, d = (ten, dvt, td, xb, kk, o) => Object.assign({ code: '9', ten, dvt, td, nhap: 0, dc: 0, h0: 0, xb, kk, cl: kk - (td - xb), nhan: 'Chấp nhận', pl: 'khac' }, o || {});
+    const so7 = (r, kk) => F.ctTinh({ dong: [r] }, { 9: { ten: r.ten, dvt: r.dvt, cuoi: r.td + r.nhap + r.dc - r.h0 - r.xb } }, { kk: { 9: kk } }).ds[0];
+    const a = F.csTinh(k, [d('Muỗng gỗ dùng một lần', 'CAI', 0, 5504, 3000)])[0], a7 = so7(a, 3000);
+    P('hàng chi phí dư mà vẫn xuất bán', g(a.xb, 0) && g(a.cl, 3000) && a.loai === 'du');
+    P('hàng chi phí dư bị đòi bộ phận xử lý lúc chốt tồn', a7 && a7.du === true && a7.chon === 'kt' && g(a7.lech, -3000));
+    const b = F.csTinh(k, [d('Dĩa gỗ 16cm', 'CAI', 12650, 0, 16162, { code: '10082699' })])[0]; P('dư không có số bán', g(b.xb, 0) && g(b.cl, 3512) && b.loai === 'du' && F.csDem([b]).giu === 1);
+    const c = F.csTinh(k, [d('Đường cát trắng', 'KG', 30, 58.885, 15)])[0]; P('dư ít hơn số bán thì giảm xuất bán cho khớp', g(c.xb, 15) && g(c.cl, 0) && c.loai === 'xb');
+    const m = F.csTinh(k, [d('Nước ngọt 320ml Coca', 'LON', 10, 5, 20)])[0], m7 = so7(m, 20); P('hàng 1:1 dư bị coi là hàng chi phí', g(m.xb, 5) && g(m.cl, 15) && m.loai === 'am' && !m7.du && m7.chon === '');
+    const t = F.csTinh(k, [d('Muỗng gỗ dùng một lần', 'CAI', 100, 50, 10)])[0]; P('hàng chi phí thiếu vẫn vào xuất bán', g(t.xb, 90) && g(t.cl, 0) && t.loai === 'xb');
+    const h = JSON.parse(JSON.stringify(a)); h.nhap = 3200; F.csTinhDong(h, '1|2'); P('SAP ghi thêm phiếu thì tính lại từ số gốc', g(h.xb, 200) && g(h.cl, 0) && h.loai === 'xb'); h.nhap = 0; F.csTinhDong(h, '1|2'); P('áp số SAP hai lần ra khác nhau', g(h.xb, 0) && g(h.cl, 3000) && h.loai === 'du');
+    const q = F.csTinh(k, [d('Dĩa gỗ 16cm', 'CAI', 100, 0, 150, { nhan: 'Trả BP – giải trình lại' })])[0]; P('dòng chưa nhận thì giữ nguyên', q.loai === 'giu' && g(q.cl, 50));
+    const gh = src.slice(src.indexOf('\nasync function ctGhi('), src.indexOf('const TRA_LS=')); P('chốt tồn không báo số dư cho kho', /Cảnh báo hàng dư/.test(gh) && /laDu\(x\)\?duTxt\(x\)/.test(gh));
+  } catch (e) { sai.push(String(e.message || e)); }
+  if (sai.length) ghi('Số liệu', 'do', 'Hàng chi phí dư xử sai luật', sai.join(' · ')); else ghi('Số liệu', 'ok', 'hàng chi phí dư: không xuất bán, theo dõi và báo số dư');
+}
+
 /* Phần lệch chưa xử (cột khop, 25/12/2026): không bắt bộ phận giải trình, không lọt vào xuất bán, phiếu đã trừ riêng không dùng làm bằng chứng lần nữa */
 function kiemPhanTreo() {
   const src = HTML.replace(/\r\n/g, '\n'), sai = [];
   const lay = a => { const i = src.indexOf('\n' + a); if (i < 0) throw new Error('không thấy ' + a); return src.slice(i + 1).match(/^[\s\S]*?\n(?=(?:async )?(?:function|const|let|var|\/\*))/)[0]; };
   try {
     const X = vm.createContext({});
-    vm.runInContext(['function _kdau(', 'function xKd(', 'function xBiaTuoi(', 'const _rd=', 'const CS_0D=', 'function csPhan(', 'function csL0(', 'function csXuCu(', 'function csTinhDong(', 'function csTinh(', 'function csZBu(', 'function csApSap(', 'function _skTach(', 'function clChiTreo(', 'function clCanGT(', 'function ctTinh('].map(x => { try { return lay(x); } catch (e) { if (/csXuCu/.test(x)) return ''; throw e; } }).join('\n')
+    vm.runInContext(['function _kdau(', 'function xKd(', 'function xBiaTuoi(', 'const _rd=', 'const CS_0D=', 'const _X_11=', 'const _X_CP=', 'function xMot(', 'function csCP(', 'function csPhan(', 'function csL0(', 'function csXuCu(', 'function csTinhDong(', 'function csTinh(', 'function csZBu(', 'function csApSap(', 'function _skTach(', 'function clChiTreo(', 'function clCanGT(', 'function ctTinh('].map(x => { try { return lay(x); } catch (e) { if (/csXuCu/.test(x)) return ''; throw e; } }).join('\n')
       + ';const fmtSL=x=>String(x),ctNgoai=()=>false;globalThis.F={csTinh,csApSap,_skTach,clChiTreo,clCanGT,ctTinh};', X);
     const F = X.F, k = { plant: '1', sloc: '2' }, g = (a, b) => Math.abs((a || 0) - b) < 1e-6, P = (t, ok) => { if (!ok) sai.push(t); };
     // tồn SAP 100, bán 40 → sổ 60; kiểm kê 20 → thiếu 40, trong đó 30 là lệch kỳ trước chưa xử
@@ -859,7 +883,7 @@ function kiemChotBia() {
   const lay = a => { const i = src.indexOf('\n' + a); if (i < 0) throw new Error('không thấy ' + a); return src.slice(i + 1).match(/^[\s\S]*?\n(?=(?:async )?(?:function|const|let|var|\/\*))/)[0]; };
   try {
     const X = vm.createContext({ L: x => x, fmtSL: x => String(x) });
-    vm.runInContext(['function _kdau(', 'function xKd(', 'function xBiaTuoi(', 'const _rd=', 'const CS_0D=', 'function csPhan(', 'function csL0(', 'function csXuCu(', 'function csTinhDong(', 'function csTinh(', 'function csZBu(', 'function csSoSanh(', 'function csApSap('].map(lay).join('\n') + ';globalThis.t=csTinh;globalThis.ap=csApSap;globalThis.ss=csSoSanh;', X);
+    vm.runInContext(['function _kdau(', 'function xKd(', 'function xBiaTuoi(', 'const _rd=', 'const CS_0D=', 'const _X_11=', 'const _X_CP=', 'function xMot(', 'function csCP(', 'function csPhan(', 'function csL0(', 'function csXuCu(', 'function csTinhDong(', 'function csTinh(', 'function csZBu(', 'function csSoSanh(', 'function csApSap('].map(lay).join('\n') + ';globalThis.t=csTinh;globalThis.ap=csApSap;globalThis.ss=csSoSanh;', X);
     // tồn 1000, bán 100, 0đ 700 → sổ còn 200; kiểm kê = 200 + chênh lệch
     const d = (cl, them) => ({ code: '1', ten: '\ufeffBia Wings Dark Lager', dvt: 'LIT', td: 1000, nhap: 0, dc: 0, h0: 700, xb: 100, kk: 200 + cl, cl, nhan: 'Chấp nhận', ...them });
     const c = (kho, x) => { const [plant, sloc] = kho.split('|'), r = X.t({ plant, sloc }, [x])[0]; return [r.xb, r.h0, r.cl].join('/'); };
@@ -1021,7 +1045,7 @@ function kiemChotThang() {
   const lay = a => { const i = src.indexOf('\n' + a); if (i < 0) throw new Error('không thấy ' + a); return src.slice(i + 1).match(/^[\s\S]*?\n(?=(?:async )?(?:function|const|let|var|\/\*))/)[0]; };
   try {
     const X = vm.createContext({ L: x => x, fmtSL: x => String(x), maAoMua: () => new Set(), clKho: [], trReqs: [] });
-    vm.runInContext(['function _kdau(', 'function xKd(', 'function xBiaTuoi(', 'const _rd=', 'const CS_0D=', 'function csPhan(', 'function csL0(', 'function csXuCu(', 'function csTinhDong(', 'function csTinh(', 'function csZBu(', 'function csSoSanh(', 'function csApSap(', 'function csKhacTD(', 'function csCu(',
+    vm.runInContext(['function _kdau(', 'function xKd(', 'function xBiaTuoi(', 'const _rd=', 'const CS_0D=', 'const _X_11=', 'const _X_CP=', 'function xMot(', 'function csCP(', 'function csPhan(', 'function csL0(', 'function csXuCu(', 'function csTinhDong(', 'function csTinh(', 'function csZBu(', 'function csSoSanh(', 'function csApSap(', 'function csKhacTD(', 'function csCu(',
       'function z55Soat(', 'function ctNgoai(', 'function ctTinh(', 'function xkKyCua(', 'function xkPostCuaKho(', 'function xkNghiPost(', 'function xkDaRa(', 'function xkNgayBu(', 'function xkSaiNgayGS('].map(lay).join('\n').replace(/^let _z55Lech.*$/m, '')
       + "\nlet _xk={ds:[],ngo:[]};const periodVN=x=>x,kyCuaYmd=(y,m,d)=>{if(d>=26){m++;if(m>12){m=1;y++;}}return y+'-'+String(m).padStart(2,'0');};globalThis.F={csTinh,csSoSanh,csApSap,csKhacTD,csCu,z55Soat,ctTinh,xkPostCuaKho,xkDaRa,xkSaiNgayGS,xkNgayBu,dat:x=>{_xk=x;}};", X);
     const F = X.F, k = { plant: '1', sloc: '2' }, d = (cl, them) => ({ code: '1', ten: 'Bột mì', dvt: 'KG', td: 100, nhap: 0, dc: 0, h0: 0, xb: 40, kk: 60 + cl, cl, nhan: 'Chấp nhận', ...them });
@@ -1052,7 +1076,7 @@ function kiemChotThang() {
     F.dat({ ds: [ls], ngo: [] }); can(F.xkDaRa('2026-12', k).length === 1 && !F.xkDaRa('2026-11', k).length, 'không nhận ra kho đã post Z57');
     F.dat({ ds: [], ngo: [ls] }); can(F.xkDaRa('2026-12', k).length === 1, 'lần post chưa rõ kết quả bị coi như chưa post');
     // 6. Bước 7: chấp nhận mà không đủ xuất bán để trừ thì để anh quyết, không tự giao về bộ phận
-    const c7 = { dong: F.csTinh(k, [d(90)]) }, t7 = F.ctTinh(c7, { 1: { dau: 100, nhap: 0, cuoi: 60 } }, { kk: { 1: 150 } }).ds[0];
+    const c7 = { dong: F.csTinh(k, [d(90, { ten: 'Nước suối', dvt: 'CHAI' })]) }, t7 = F.ctTinh(c7, { 1: { dau: 100, nhap: 0, cuoi: 60 } }, { kk: { 1: 150 } }).ds[0];
     can(t7 && t7.cn && !t7.chon && !/không chấp nhận/i.test(t7.goi), 'dòng đã chấp nhận bị giao về bộ phận ở Bước 7');
     // 7. Ngày ghi sổ
     can(F.xkNgayBu('2026-12') === '01.01.2027' && !F.xkSaiNgayGS('2026-12', '') && !F.xkSaiNgayGS('2026-12', '01.01.2027') && !F.xkSaiNgayGS('2026-12', '25.12.2026'), 'ngày ghi sổ đúng mà bị chặn');
@@ -1202,7 +1226,7 @@ function kiemBangKeTiec() {
   } catch (e) { sai.push('không chạy được bộ đọc bảng kê: ' + e.message); }
   if (sai.length) ghi('Lỗi đã biết', 'do', 'Bảng kê hàng tiệc: ' + sai.join('; '));
 }
-const VIEC = [['Cú pháp', kiemCuPhap], ['Số liệu', kiemChinhKiemKe], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemGiaThanh], ['Lỗi đã biết', kiemPhieuGiay], ['Lỗi đã biết', kiemDuyetLoat], ['Lỗi đã biết', kiemGiaiTrinhChung], ['Lỗi đã biết', kiemNhacGom], ['Lỗi đã biết', kiemDuViec], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Số liệu', kiemPhanTreo], ['Lỗi đã biết', kiemKyMacDinh], ['Lỗi đã biết', kiemPhieuNhamFile], ['Lỗi đã biết', kiemKhoaDC], ['Lỗi đã biết', kiemPhamViDL], ['Lỗi đã biết', kiemHanKiemKe], ['Lỗi đã biết', kiemMotDuong], ['Lỗi đã biết', kiemNhapTre], ['Lỗi đã biết', kiemChotBia], ['Lỗi đã biết', kiemChotThang], ['Lỗi đã biết', kiemMoTuChuong], ['Lỗi đã biết', kiemLechQuaHan], ['Lỗi đã biết', kiemDaXuLy], ['Số liệu', kiemViSaoLech], ['Trợ lý', kiemTroLy], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Lỗi đã biết', kiemBangKeTiec], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
+const VIEC = [['Cú pháp', kiemCuPhap], ['Số liệu', kiemChinhKiemKe], ['Dữ liệu nhúng', kiemNhung], ['Lỗi đã biết', kiemTaiPhat], ['Lỗi đã biết', kiemNhanGiaiTrinh], ['Lỗi đã biết', kiemGiaThanh], ['Lỗi đã biết', kiemPhieuGiay], ['Lỗi đã biết', kiemDuyetLoat], ['Lỗi đã biết', kiemGiaiTrinhChung], ['Lỗi đã biết', kiemNhacGom], ['Lỗi đã biết', kiemDuViec], ['Lỗi đã biết', kiemXetGiaiTrinh], ['Số liệu', kiemDuChiPhi], ['Số liệu', kiemPhanTreo], ['Lỗi đã biết', kiemKyMacDinh], ['Lỗi đã biết', kiemPhieuNhamFile], ['Lỗi đã biết', kiemKhoaDC], ['Lỗi đã biết', kiemPhamViDL], ['Lỗi đã biết', kiemHanKiemKe], ['Lỗi đã biết', kiemMotDuong], ['Lỗi đã biết', kiemNhapTre], ['Lỗi đã biết', kiemChotBia], ['Lỗi đã biết', kiemChotThang], ['Lỗi đã biết', kiemMoTuChuong], ['Lỗi đã biết', kiemLechQuaHan], ['Lỗi đã biết', kiemDaXuLy], ['Số liệu', kiemViSaoLech], ['Trợ lý', kiemTroLy], ['Lỗi đã biết', kiemGuiThang], ['Lỗi đã biết', kiem0d], ['Lỗi đã biết', kiemBangKeTiec], ['Máy chủ', kiemRaoApi], ['Số liệu', kiemPhanTrang], ['Số liệu', kiemXinQua1000]]
   .concat(OFFLINE ? [] : [['Máy chủ', kiemMayChu], ['CSDL', kiemCsdl], ['Số liệu', kiemSoLieu]]);
 for (const [ten, f] of VIEC) {
   try { await f(); }
