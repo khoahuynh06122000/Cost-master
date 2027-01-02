@@ -1991,6 +1991,7 @@
 .cl-sub{font-size:12.5px;color:var(--muted);margin:4px 0 8px}
 .cl-kr{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
 .cl-krt{flex:1 1 220px;min-width:0}
+.cl-loat{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:10px 0}.cl-loat .list-hint{flex:1 1 100%;margin:0}.cl-ktk{width:22px;height:22px;flex:0 0 auto;accent-color:var(--brand-ink);cursor:pointer}.cl-ktk:disabled{opacity:.35;cursor:default}
 .cl-hd .card-b{padding:14px 18px}.cl-h1{font-weight:800;font-size:16px}
 .cl-tom{display:flex;flex-wrap:wrap;gap:6px 14px;margin:14px 0 10px;font-size:13px;font-weight:700}
 .cl-tom span:first-child{color:var(--red)}
@@ -4247,7 +4248,7 @@ function matHit(m,qn){return vnAll(matKey(m),qn);}
 /* PHIÊN BẢN — đổi MỖI LẦN đẩy bản mới lên. Dạng NGÀYTHÁNG-SỐ THỨ TỰ TRONG NGÀY:
    1609-01 = bản thứ nhất của ngày 16/09. Cùng ngày đẩy tiếp thì 1609-02, 1609-03…
    Dùng để khi BP báo lỗi, đọc một dòng là biết họ đang chạy bản nào. */
-const APP_VER='0201-01';
+const APP_VER='0201-02';
 function veVersion(){
   const e=document.getElementById('sbVer');if(!e)return;
   e.textContent='Phiên bản '+APP_VER;
@@ -14392,13 +14393,15 @@ function clTongQuan(v){
   if(dsThat.length)b.appendChild(el('div','list-hint cl-ph',escHtml(clPhanHoiCau(dsThat))));
   if(!dsThat.length)b.appendChild(el('div','list-hint',L('Kỳ này chưa có kho nào được đổ chênh lệch — chọn kỳ khác để xem kỳ cũ.')));
   const veDong=(host,k)=>{
-    const r=el('div','cl-kr');
+    const r=el('div','cl-kr'),ss=clTD(k)&&!clThu(k)?clSSCua(k):null;
+    if(ss){const c=el('input','cl-ktk');c.type='checkbox';c.checked=_clTick.has(k.id);c.disabled=!!ss.chua||!!_clLoat;c.setAttribute('aria-label',L('Chọn')+' '+whName(k.plant,k.sloc));
+      c.onchange=()=>{if(c.checked)_clTick.add(k.id);else _clTick.delete(k.id);renderView();};r.appendChild(c);}
     const t=el('div','cl-krt');const t1=el('b');t1.textContent=whName(k.plant,k.sloc);t.appendChild(t1);
     const t2=el('div','cell-sub');
     [k.soDong+' '+L('dòng'),k.han?(L('hạn')+' '+clHanVN(k.han)):'',k.guiBy?(L('gửi')+' '+k.guiBy+' · '+k.guiAt):'',k.dayAt?(L('đổ lúc')+' '+k.dayAt):'',
       k.tt==='cho_gt'&&k.dayT?L('đang chờ')+' '+clLau(Date.now()-k.dayT):clPhanHoi(k)?L('phản hồi sau')+' '+clLau(clPhanHoi(k)):'']
       .filter(Boolean).forEach((x,i)=>{if(i)t2.appendChild(document.createTextNode(' · '));const sp=el('span');sp.textContent=x;t2.appendChild(sp);});
-    t.appendChild(t2);r.appendChild(t);
+    t.appendChild(t2);if(ss){const t3=el('div','cell-sub');t3.style.cssText='font-weight:600;color:'+(ss.chua?'var(--red)':ss.cho||ss.kt?'var(--accent-ink)':'var(--green)');t3.textContent=clTomCau(ss);t.appendChild(t3);}r.appendChild(t);
     const tt=CL_TT[k.tt]||[k.tt,'amber'];
     const bd=el('span','xll-b '+(clQuaHan(k)?'red':tt[1]));bd.textContent=clQuaHan(k)?L('Quá hạn giải trình'):L(tt[0]);r.appendChild(bd);
     if(clThu(k)){const th=el('span','cl-nh ct');th.textContent=L('Bảng thử');th.title=L('Chỉ admin thấy — bộ phận chưa thấy bảng này');r.insertBefore(th,bd);}
@@ -14406,6 +14409,7 @@ function clTongQuan(v){
     host.appendChild(r);};
   const dsHien=locTQ?dsThat.filter(locTQ):dsThat;
   if(dsThat.length&&!dsHien.length)b.appendChild(el('div','list-hint',L('Không có kho nào ở ô này.')));
+  clLoatThanh(b,dsHien,_clKyKT);
   dsHien.forEach(k=>veDong(b,k));
   if(dsThu.length){const d=el('details','cl-det');d.open=true;d.style.marginTop='14px';
     const sm=el('summary');sm.textContent='🧪 '+L('Khu thử nghiệm')+' · '+dsThu.length+' '+L('bảng — chỉ admin thấy, xoá khi chạy thật');d.appendChild(sm);
@@ -16722,15 +16726,85 @@ async function clChotKho(k,o,btn){
     +'\n\n'+L('Chốt xong agent xuất kho mới lấy số kho này. Dòng chờ chứng từ / trả BP giữ chênh lệch tới khi bộ phận bổ sung.')))return;
   if(!mangOK){errBox('Chưa chốt được',[L('Cần có mạng — kết nối mạng rồi bấm lại.')]);return;}
   if(btn)btn.disabled=true;
-  let res;try{res=await sb.from('cl_kho').update({trang_thai:'da_chot'}).match({id:k.id,trang_thai:k.tt}).select(CLK_COT);}catch(e){res={error:e};}finally{if(btn)btn.disabled=false;}
-  if(res.error||!(res.data||[]).length){errBox('Chưa chốt được',[res.error?L('Hệ thống chưa nhận. Thử lại sau ít phút.'):L('Trạng thái bảng vừa đổi ở máy khác — tải lại app để xem trạng thái mới.')],String((res.error&&res.error.message)||''));return;}
+  const kq=await clChotGhi(k,can);if(btn)btn.disabled=false;
+  if(!kq.ok){errBox('Chưa chốt được',[kq.ly],kq.ct||'');return;}
+  toast(L('Đã chốt kết luận'));try{renderNav();}catch(e){}renderView();
+}
+/* Ghi chốt MỘT kho: chốt lẻ và chốt hàng loạt cùng đi đường này. can = các dòng phải kết luận, đã kiểm đủ nhãn */
+async function clChotGhi(k,can){
+  const dem={};can.forEach(d=>dem[d.nhan]=(dem[d.nhan]||0)+1);
+  let res;try{res=await sb.from('cl_kho').update({trang_thai:'da_chot'}).match({id:k.id,trang_thai:k.tt}).select(CLK_COT);}catch(e){res={error:e};}
+  if(res.error||!(res.data||[]).length)return {ok:false,ly:res.error?L('Hệ thống chưa nhận. Thử lại sau ít phút.'):L('Trạng thái bảng vừa đổi ở máy khác — tải lại app để xem trạng thái mới.'),ct:String((res.error&&res.error.message)||'')};
   const i=clKho.findIndex(x=>x.id===k.id);if(i>=0)clKho[i]=clkMap(res.data[0]);
   clTraBo(k.id);   // tin chốt đã nêu số dòng cần bổ sung
   if(!clThu(k)){const bs=can.filter(d=>CL_NHAN_BS.includes(d.nhan)).length,den=dem['Không chấp nhận – đền hàng']||0;
     try{notifyWh(k.plant,k.sloc,'Kế toán '+session.name+' đã chốt kết luận giải trình chênh lệch kỳ '+periodVN(k.period)+' · '+whName(k.plant,k.sloc)
       +(bs?' · '+bs+' dòng cần bổ sung chứng từ':'')+(den?' · '+den+' dòng đền hàng':''),'clgt','Giải trình chênh lệch',session.name);}catch(e){}}
   log('Chốt kết luận giải trình chênh lệch',whName(k.plant,k.sloc)+' · kỳ '+periodVN(k.period)+' · '+Object.keys(dem).map(n=>n+' '+dem[n]).join(', '));
-  toast(L('Đã chốt kết luận'));try{renderNav();}catch(e){}renderView();
+  return {ok:true};
+}
+/* Chốt kết luận nhiều kho một lần (Khoa 02/01/2027). Từng kho vẫn đọc lại bản trên máy chủ rồi mới chốt; kho còn dòng chưa kết luận thì bỏ qua và nêu tên. */
+/* dòng trống kết luận mà app tự chốt được lúc chốt kho: hàng giá thành, dòng đã hết lệch (cùng luật clXet) */
+function clTuDong(d){return !d.nhan&&(clGiaThanh(d)||(Math.abs(d.cl)<0.0015&&!(d.laNhom&&d.td==null)));}
+function clTomKL(ds){
+  const can=clCanGT(ds),chua=can.filter(clChuaKL),xong=can.filter(d=>!clChuaKL(d));
+  return {n:can.length,chua:chua.filter(d=>!clTuDong(d)).length,tu:chua.filter(clTuDong).length,cho:xong.filter(d=>CL_NHAN_BS.includes(d.nhan)).length,kt:xong.filter(d=>d.nhan==='KT xử lý').length,den:xong.filter(d=>d.nhan==='Không chấp nhận – đền hàng').length};
+}
+function clTomCau(t){
+  if(t.chua)return 'còn '+t.chua+' dòng chưa kết luận';
+  return ['đủ kết luận',t.cho?t.cho+' dòng chờ kho trả lời':'',t.kt?t.kt+' dòng kế toán xử lý':'',t.den?t.den+' dòng đền hàng':''].filter(Boolean).join(' · ');
+}
+let _clTick=new Set(),_clSS={ky:'',t:0,m:null,loi:'',dang:false},_clLoat='';
+function clSSCua(k){const c=_clCache[k.id];return c&&c.t>_clSS.t?clTomKL(c.ds):(_clSS.ky===k.period&&_clSS.m&&_clSS.m[k.id])||null;}
+async function clSSTai(ky){
+  if(_clSS.dang||!mangOK)return;
+  _clSS={ky,t:Date.now(),m:_clSS.ky===ky?_clSS.m:null,loi:'',dang:true};const g={};
+  try{for(let i=0;;i+=1000){
+    const r=await sb.from('cl_dong').select('id,kho_id,code,ten_hang,la_nhom,nhom,nhan,ton_dau,chenh_lech,gt_at,chot_at,giai_trinh,treo:khop->treo').eq('period',ky).order('id',{ascending:true}).range(i,i+999);
+    if(r.error)throw r.error;
+    (r.data||[]).forEach(x=>{(g[x.kho_id]=g[x.kho_id]||[]).push(cldMap(Object.assign({},x,{khop:x.khop||{treo:x.treo}})));});
+    if((r.data||[]).length<1000)break;}
+    _clSS.m=Object.fromEntries(Object.entries(g).map(([id,ds])=>[id,clTomKL(ds)]));
+  }catch(e){_clSS.m=null;_clSS.loi=String((e&&e.message)||e);}
+  _clSS.dang=false;if(session&&!clMo&&!_clLoat&&document.getElementById('clLoat'))renderView();
+}
+function clLoatThanh(b,ds,ky){   // thanh chọn kho ở đầu danh sách
+  const td=ds.filter(clTD);if(!td.length)return;
+  if(!_clLoat&&(_clSS.ky!==ky||Date.now()-_clSS.t>120000))clSSTai(ky);
+  const mo=td.filter(k=>{const t=clSSCua(k);return t&&!t.chua;}),sach=mo.filter(k=>{const t=clSSCua(k);return !t.cho&&!t.kt;});
+  _clTick=new Set(mo.map(k=>k.id).filter(id=>_clTick.has(id)));
+  const h=el('div','cl-loat');h.id='clLoat';
+  const nut=(txt,cl,f)=>{const x=el('button','btn btn-sm '+cl);x.type='button';x.textContent=txt;x.disabled=!!_clLoat;x.onclick=f;h.appendChild(x);return x;};
+  const cau=el('div','list-hint');h.appendChild(cau);
+  cau.textContent=_clLoat||(_clSS.loi?L('Chưa đọc được kho nào đã đủ kết luận.'):!_clSS.m?L('Đang xem kho nào đã đủ kết luận…'):L('Chốt nhiều kho một lần: tick kho đã đủ kết luận rồi bấm Chốt.'));
+  if(_clSS.loi){nut(L('Tải lại'),'btn-ghost',()=>{_clSS.t=0;renderView();}).title=_clSS.loi;b.appendChild(h);return;}
+  if(sach.length)nut(L('Chọn các kho đã xong hết')+' ('+sach.length+')','btn-ghost',()=>{sach.forEach(k=>_clTick.add(k.id));renderView();});
+  if(_clTick.size)nut(L('Bỏ chọn'),'btn-ghost',()=>{_clTick.clear();renderView();});
+  const c=nut('🔒 '+L('Chốt kết luận đã chọn')+' ('+_clTick.size+')','btn-primary',()=>clChotLoat(td.filter(k=>_clTick.has(k.id))));if(!_clTick.size)c.disabled=true;
+  b.appendChild(h);
+}
+async function clChotLoat(ds){
+  if(_clLoat||!ds.length)return;
+  if(!mangOK){errBox('Chưa chốt được',[L('Cần có mạng — kết nối mạng rồi bấm lại.')]);return;}
+  const truoc=new Map(ds.map(k=>[k.id,clSSCua(k)||{cho:0,kt:0}]));
+  if(!confirm(L('Chốt kết luận giải trình')+' '+ds.length+' '+L('kho')+' · '+L('kỳ')+' '+periodVN(ds[0].period)+'?\n\n'
+    +ds.map(k=>'· '+whName(k.plant,k.sloc)+': '+clTomCau(truoc.get(k.id))).join('\n')
+    +'\n\n'+L('Chốt xong agent xuất kho mới lấy số các kho này. Dòng chờ kho trả lời giữ chênh lệch tới khi bộ phận bổ sung.')))return;
+  const xong=[],truot=[];let i=0;
+  try{for(const k0 of ds){
+    _clLoat=L('Đang chốt')+' '+(++i)+'/'+ds.length+': '+whName(k0.plant,k0.sloc);{const e=document.getElementById('clLoat');if(e){e.firstChild.textContent=_clLoat;e.querySelectorAll('button').forEach(x=>{x.disabled=true;});}}
+    const bo=(ly,ct)=>truot.push([whName(k0.plant,k0.sloc),ly,ct||'']);
+    let o,k;try{o=await clTai(k0.id);k=clKho.find(x=>x.id===k0.id)||k0;if(clTD(k))await clTuChot(k,o);}catch(e){bo(L('chưa đọc lại được các dòng của kho'),String((e&&e.message)||e));continue;}
+    if(!clTD(k)){bo(L('trạng thái vừa đổi ở máy khác'));continue;}
+    const t=clTomKL(o.ds),c=truoc.get(k.id);
+    if(t.chua+t.tu){bo('còn '+(t.chua+t.tu)+' dòng chưa có kết luận');continue;}
+    if(t.cho>c.cho||t.kt>c.kt){_clTick.delete(k.id);bo(L('kết luận vừa đổi, xem lại kho này rồi chốt'));continue;}
+    const kq=await clChotGhi(k,clCanGT(o.ds));if(kq.ok){xong.push(k.id);_clTick.delete(k.id);}else bo(kq.ly,kq.ct);
+  }}finally{_clLoat='';_clSS.t=0;}
+  log('Chốt kết luận hàng loạt',xong.length+'/'+ds.length+' kho · kỳ '+periodVN(ds[0].period));
+  try{renderNav();}catch(e){}renderView();
+  if(truot.length)errBox('Có kho CHƯA chốt',['Đã chốt <b>'+xong.length+'/'+ds.length+'</b> kho.','Kho dưới đây <b>chưa chốt</b>:<br>'+truot.map(x=>escHtml(x[0]+': '+x[1])).join('<br>')],truot.map(x=>x[2]).filter(Boolean).join('\n'));
+  else toast(L('Đã chốt kết luận')+' '+xong.length+' '+L('kho'));
 }
 /* txt = phần của người đang ghi. Luôn đọc lại dòng trên máy chủ rồi ghép, chỉ ghi khi dòng chưa đổi kể từ lúc đọc (updated_at) nên không ai đè ai.
    Trả true khi đã lưu, 'them' khi có người khác vừa ghi cùng dòng, false khi chưa lưu. */
